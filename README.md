@@ -59,7 +59,7 @@ Handoff matches people by address and move date instead. Students moving out lis
 
 ### 2.2 User Stories
 
-Each story follows the format "As a [role], I want [action] so that [benefit]," with acceptance criteria listed under it. **MVP** stories are needed for the minimum viable product. **Backlog** stories are saved for a future release.
+
 
 **US-1 (MVP)** As a Northeastern student, I want to sign in with my @northeastern.edu email so that other users know I'm a real student.
 - Only emails ending in @northeastern.edu are accepted, and any other email shows an error right away.
@@ -182,7 +182,7 @@ flowchart TD
 
 ### 2.4 Hi-Fi Wireframes
 
-The hi-fi wireframes are in Figma: [Handoff High-Fidelity Wireframes](https://www.figma.com/design/LBwnvvJXeeYwPVZVkofdeC). They were updated based on instructor feedback, our team's review, and the wireframe user study.
+The hi-fi wireframes are created using Figma. 
 
 | Screen | Wireframe | What it shows | Changed based on feedback |
 |---|---|---|---|
