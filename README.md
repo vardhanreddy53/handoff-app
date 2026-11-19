@@ -166,6 +166,7 @@ flutter test --coverage
 |---|---|
 | [Software Requirements Specification](handoff_srs.md) | User stories, functional and non-functional requirements, project timeline |
 | [App and Workflow Guide](Handoff_App_and_Workflow_Guide.md) | Screen-by-screen workflow, item and request states, privacy rules, data model |
+| [Class Diagram](class_diagram.md) | Entities, repositories, and services, with fields, methods, and relationships |
 | [Wireframes (PDF)](handoff_wireframes.pdf) · [Figma](https://www.figma.com/design/LBwnvvJXeeYwPVZVkofdeC) | Hi-fi wireframes |
 
 ## Team
