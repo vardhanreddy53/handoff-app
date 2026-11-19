@@ -1,0 +1,1 @@
+// Screen: photo capture screen.

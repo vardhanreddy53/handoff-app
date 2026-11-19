@@ -1,0 +1,315 @@
+# Handoff
+
+**Team:** Sai Vardhan Reddy Pathuri, Sai Dheekshit Reddy Antham
+**Course:** Mobile Application Development, Northeastern University
+
+# Software Requirements Specification
+
+## 1. Purpose
+
+### 1.1 Definitions
+
+These terms have a specific meaning in Handoff.
+
+| Term | Meaning |
+|---|---|
+| Handoff | The transfer of furniture and household items from students moving out of an apartment building to students moving into the same building. |
+| Address | An apartment building, identified by its street address in a standard format. An address holds one or more units. |
+| Unit | One apartment inside an address, such as Unit 2. Roommates moving out of the same apartment list their items in the same unit. |
+| Outgoing tenant (seller) | A student moving out of a unit who lists items to leave behind. |
+| Incoming tenant (buyer) | A student moving into any unit at an address, who can browse and request items from every unit at that address. |
+| Item (listing) | One thing offered for sale or for free, with photos, a title, a category, a condition, a description, and a price set by the seller. |
+| Request | A buyer's interest in an item, either to buy at the listed price or to offer a different price. |
+| Counter | A seller's reply to an offer with a different price. |
+| Accept | The seller choosing one request. The item is then hidden from everyone except the seller and that buyer. |
+| Next in line | The other requests on an accepted item, which wait in case the accepted deal falls through. |
+| Confirmation window | The 24 hours a buyer has to confirm an accepted request before the next person in line is offered the item. |
+| Advance (token) | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app. |
+| Sold | The state an item reaches when the seller confirms they received the advance. |
+| Balance | The agreed price minus the advance, paid after the move-in check. |
+| My items | The buyer's list of items bought, grouped by seller and unit, and the seller's list of sold and unsold items with their requests. |
+| Pickup | Collecting an item from another unit in the same building, at a day and time the buyer and seller agree on. |
+| Move-in check | The buyer's check on move-in day that each item is present and matches the seller's photos. |
+| Expiry | The removal of unsold items on the seller's move-out date. |
+| Turnover date | The day a lease ends and the next begins. In Boston, about 70% of leases turn over on September 1. |
+
+### 1.2 Background
+
+Boston's lease cycle concentrates most apartment turnovers onto a single day, September 1. Outgoing tenants have a few days to get rid of beds, desks, and AC units, and much of it ends up on the curb. Incoming tenants, many of them international students who arrive without a car or local contacts, walk into an empty room and have to buy and transport everything again during the most expensive and congested week of the year.
+
+The people who could solve each other's problem live at the same address and move on the same day, but they rarely meet. Existing marketplaces such as Facebook Marketplace, OfferUp, and campus-only apps match buyers and sellers by location or by school, so every sale still needs listing, negotiating, scheduling, and moving items across the city. Managed resellers such as Move Loot tried to solve this with warehouses and trucks and shut down under those costs.
+
+Handoff matches people by address and move date instead. Students moving out list what they are leaving, and students moving into any unit at the same address can see and request those items before they arrive, even from abroad. Items either stay in the room or are carried within the building, so there is no truck or storage. Every account is verified with a @northeastern.edu email, and all payments are made directly between students outside the app.
+
+## 2. Overall Description
+
+### 2.1 User Characteristics
+
+**Technical background:** Comfortable with smartphones and common apps such as Instagram, WhatsApp, Venmo, and Facebook Marketplace. No special technical knowledge is required.
+
+**Primary users:**
+
+- **Outgoing tenants:** Graduating or relocating Northeastern students who need to clear out a room in a few days and would rather recover some money than haul items to the curb.
+- **Incoming tenants:** Northeastern students, many of them international, who sign a lease before arriving in Boston and want a furnished room on day one without a car.
+- **Roommates and co-op students:** Several students moving out of one apartment at once, and students rotating in and out mid-year around co-op cycles (January and July).
+
+**Context of use:** Most outgoing activity happens in the two to four weeks before move-out. Most incoming activity happens remotely, often from another time zone, and on a phone rather than a laptop. Some users are moving out of one apartment and into another at the same time.
+
+**Findings from our wireframe user study:** Many incoming users are non-native English speakers. Our non-technical participant was stopped by unfamiliar words such as "claim," "sign off," and "token," and trusted AI-filled fields without checking them. Our technical participant focused on edge cases such as signing in from a laptop and buildings with two street numbers. The design therefore uses short, plain words and asks users to confirm anything the app fills in for them.
+
+### 2.2 User Stories
+
+Each story follows the format "As a [role], I want [action] so that [benefit]," with acceptance criteria listed under it. **MVP** stories are needed for the minimum viable product. **Backlog** stories are saved for a future release.
+
+**US-1 (MVP)** As a Northeastern student, I want to sign in with my @northeastern.edu email so that other users know I'm a real student.
+- Only emails ending in @northeastern.edu are accepted, and any other email shows an error right away.
+- A one-time sign-in link is sent to my email and expires after 15 minutes. There is no password.
+- If I open the email on another device, I can type the 6-digit code from the email on my phone instead.
+- I can't browse, list, or request items until my email is verified.
+- After my first sign-in, I set a display name, and I can add a photo and a phone number. My phone number stays hidden.
+- After signing in, Home shows every handoff I'm part of, including moving out of one place and into another.
+- From Profile I can edit my name, photo, and phone, change my alert settings, see my past handoffs in History, sign out, or delete my account.
+
+**US-2 (MVP)** As an outgoing tenant, I want to enter my address and unit the way my lease writes them so that my roommates and I end up on the same unit.
+- The street address uses autocomplete so it is saved in one standard format.
+- "Apt #2," "Unit 2," "#2," and "2" are all saved as the same unit, and the form shows the saved value ("Saved as Unit 2").
+- If the address or unit already exists, I'm added to it. If not, it's created.
+- Each item shows who listed it, and only that person can edit or remove it.
+
+**US-3 (MVP)** As an outgoing tenant, I want to photograph an item and have the app draft its listing so that listing my whole room takes minutes.
+- I can add up to five photos from the camera or my gallery.
+- The app drafts the title, category, and description, and highlights each field until I confirm or edit it. Fields it is unsure about are marked "Not sure."
+- If the app can't recognize the item, my photos are kept and I can fill in the details myself.
+- I set the price or mark the item free. The app never suggests a price.
+- I can edit, reprice, or remove the item until it is sold.
+
+**US-4 (MVP)** As an incoming tenant, I want to see what everyone in my new building is leaving so that I can furnish my room before I arrive, without a car.
+- I see items from every unit at my address, filtered by unit.
+- I choose how items are sorted (price, date listed, move-out date, or unit) and in which order, and the app can remember my choice.
+- Each item is tagged "Your unit" or with its unit number, so I know what stays in my room and what needs carrying.
+- Each item shows its photos, condition, price, and seller, and I can ask the seller for more photos.
+- I can switch to a map that shows my building, how far it is from campus, and how many items each unit has.
+- Items accepted or sold for someone else are hidden, and I can report a listing that doesn't match its photos.
+
+**US-5 (MVP)** As an incoming tenant, I want to buy an item at the listed price or offer a different price so that I can negotiate before I arrive.
+- Before sending, I see that the seller will see my name and the unit I'm moving into, but not my phone or email.
+- My request stays open until the item is sold, the listing expires, or I withdraw it.
+- I get an alert when the seller counters or accepts, and I have 24 hours to confirm or pass on an accepted request.
+
+**US-6 (MVP)** As an outgoing tenant, I want to compare every request and ask for an advance so that I sell to a serious buyer.
+- I see each requester's name and the unit they're moving into, I can sort requests, and I can wait for more requests, counter, or accept one.
+- Accepting hides the item from others, and the other requests wait in line in case the deal falls through. I can see who is next in line.
+- I set an advance from $0 up to the full price. Confirming that I received it marks the item sold.
+- I'm reminded 3 days before my move-out date, and unsold items expire on that date.
+- The app never processes, holds, or refunds money.
+
+**US-7 (MVP)** As an incoming tenant, I want to check my items against the seller's photos on move-in day so that I only pay for what's actually there.
+- My items shows everything I bought, grouped by seller and unit, with the advance paid and the balance due.
+- For each item I mark "Here" and "Matches photos," with the seller's photo next to mine.
+- If an item is missing, my balance is recalculated and the seller is notified.
+- I mark the balance paid, and the seller confirms it to complete the handoff.
+
+**US-8 (MVP)** As an incoming tenant, I want to message a seller inside the app so that I can ask questions and plan a pickup without sharing my number.
+- I can message the seller from the item page, before or after sending a request.
+- Each item has a separate chat for each buyer.
+- Phone numbers and emails stay hidden until one of us taps "Share my number."
+- Chats are deleted automatically 10 to 15 days after the later of the seller's move-out and the buyer's move-in, and the deletion date is shown at the top of the chat.
+
+### 2.3 App Workflow
+
+**Part 1: Signing in and adding an address**
+
+```mermaid
+flowchart TD
+    A([Open app]) --> B[Enter Northeastern email]
+    B --> C{"Ends in @northeastern.edu?"}
+    C -- No --> B
+    C -- Yes --> D{Email opened on this phone?}
+    D -- Yes --> D1[Open one-time sign-in link]
+    D -- No --> D2[Type 6-digit code from the email]
+    D1 --> E{Verified?}
+    D2 --> E
+    E -- No --> B
+    E -- Yes --> P0{First sign-in?}
+    P0 -- Yes --> P1[Complete profile: name, optional photo and phone]
+    P0 -- No --> F[Home: all my handoffs]
+    P1 --> F
+    F --> G{Start a handoff as}
+    G -- Moving out --> H[Enter address, unit, and move-out date]
+    G -- Moving in --> I[Enter address, unit, and move-in date]
+    H --> J{Address exists?}
+    I --> J
+    J -- No --> K[Create address]
+    J -- Yes --> L{Unit exists?}
+    K --> L
+    L -- No --> M[Create unit]
+    L -- Yes --> N[Add user to unit]
+    M --> N
+    N --> O{Role}
+    O -- Moving out --> P([Go to Part 2: Listing items])
+    O -- Moving in --> Q([Go to Part 3: Requesting through move-in])
+```
+
+**Part 2: Listing items (outgoing tenant)**
+
+```mermaid
+flowchart TD
+    A([Add item]) --> B[Take or choose up to 5 photos]
+    B --> C[Image recognition drafts title, category, and description]
+    C --> D{Recognized?}
+    D -- No --> E[Enter details by hand]
+    D -- Yes --> F[Confirm or edit each drafted field]
+    E --> G[Pick condition and set a price or mark free]
+    F --> G
+    G --> H[Publish item]
+    H --> I{More items?}
+    I -- Yes --> A
+    I -- No --> J([Wait for requests])
+```
+
+**Part 3: Requesting through move-in**
+
+```mermaid
+flowchart TD
+    A([Browse items from every unit at my address, as a list or on a map, sorted my way]) --> B[Open an item and optionally chat with the seller]
+    B --> C[Buy at listed price or offer a price]
+    C --> D{Seller response}
+    D -- Counter --> C
+    D -- Wait for more requests --> D
+    D -- Move-out date passes --> X([Unsold item expires, seller and requesters notified])
+    D -- Accept and set advance --> E[Item hidden from others, other requests wait in line]
+    E --> F{Buyer confirms within 24 hours?}
+    F -- "No, or passes" --> G[Next in line notified, item visible again]
+    G --> D
+    F -- Yes --> H[Buyer pays advance outside the app and marks it sent]
+    H --> I{Seller received advance?}
+    I -- No --> H
+    I -- Yes --> J[Item marked sold and added to buyer's list]
+    J --> K[Move-in day: check each item against seller's photos]
+    K --> L[Balance recalculated for missing items]
+    L --> M[Buyer pays balance outside the app and marks it paid]
+    M --> N[Seller confirms receipt]
+    N --> O([Handoff complete, added to History])
+```
+
+## 3. Requirements
+
+Each requirement is marked **MVP** (critical for the minimum viable product) or **Backlog** (saved for a future release). The Story column links each requirement to the user stories in Section 2.2. In-app payments, delivery or moving services, storage, and exporting unclaimed items to other marketplaces are out of scope.
+
+### 3.1 Functional Requirements
+
+| ID | Requirement | Description | Priority | Story |
+|---|---|---|---|---|
+| FR-1 | Email-link sign-in | The system shall sign users in without a password through a one-time link emailed to a @northeastern.edu address. | MVP | US-1 |
+| FR-2 | Sign-in code | The system shall include a 6-digit code in the sign-in email so that users can finish signing in on another device. | MVP | US-1 |
+| FR-3 | Home | The system shall show every handoff a user is part of, including moving out and moving in at the same time. | MVP | US-1 |
+| FR-4 | Profile | The system shall let users edit their name, photo, and phone, change alert settings, open History, sign out, and delete their account. | MVP | US-1 |
+| FR-5 | Address matching | The system shall save addresses and unit numbers in one standard format and reuse existing ones. | MVP | US-2 |
+| FR-6 | Shared units | The system shall let roommates list items in the same unit and let only the person who listed an item edit it. | MVP | US-2 |
+| FR-7 | Building aliases | The system shall treat a building with two street numbers as one address. | Backlog | US-2 |
+| FR-8 | Photo capture | The system shall let sellers add up to five photos per item from the camera or gallery. | MVP | US-3 |
+| FR-9 | AI listing draft | The system shall draft the title, category, and description from the photos, and the seller shall confirm each field or enter details by hand. | MVP | US-3 |
+| FR-10 | Seller pricing | The system shall require sellers to set every price or mark an item free, and shall never suggest a price. | MVP | US-3 |
+| FR-11 | Listing management | The system shall let sellers edit, reprice, or remove an item until it is sold. | MVP | US-3 |
+| FR-12 | Photo requests | The system shall let buyers ask a seller for more photos and notify the buyer when they are added. | MVP | US-4 |
+| FR-13 | Building-wide browsing | The system shall show buyers items from every unit at their address, filtered by unit. | MVP | US-4 |
+| FR-14 | Item details | The system shall show each item's photos, condition, price, unit, and seller. | MVP | US-4 |
+| FR-15 | Requests | The system shall let buyers buy at the listed price or offer a different price, and keep requests open until resolved. | MVP | US-5 |
+| FR-16 | Request review | The system shall show sellers each requester's name and unit, and let them counter or wait for more requests. | MVP | US-6 |
+| FR-17 | Custom sorting | The system shall let users choose the sort field (price, date listed, move-out date, or unit) and order on Browse and Requests, and remember the choice. | MVP | US-4, US-6 |
+| FR-18 | Accept and queue | The system shall hide an accepted item from others and keep the other requests in line. | MVP | US-6 |
+| FR-19 | Next-in-line view | The system shall show sellers who is next in line under an accepted item. | MVP | US-6 |
+| FR-20 | Confirmation window | The system shall give buyers 24 hours to confirm an accepted request, then offer it to the next person in line. | MVP | US-5 |
+| FR-21 | Advance | The system shall let the seller set an advance from $0 to the full price, and mark the item sold when the seller confirms it. | MVP | US-6 |
+| FR-22 | No in-app payments | The system shall never process, hold, or refund payments. | MVP | US-6 |
+| FR-23 | My items | The system shall show buyers their items bought and balance due, and sellers their sold and unsold items with requests. | MVP | US-6, US-7 |
+| FR-24 | Pickup scheduling | The system shall let buyers and sellers record a pickup time for items in other units. | Backlog | US-7 |
+| FR-25 | Expiry | The system shall expire unsold items on the seller's move-out date and remind the seller 3 days before. | MVP | US-6 |
+| FR-26 | Move-in check | The system shall let buyers check each item against the seller's photos and recalculate the balance for missing items. | MVP | US-7 |
+| FR-27 | Move-in undo | The system shall let buyers undo a move-in confirmation within 24 hours. | Backlog | US-7 |
+| FR-28 | Closing the handoff | The system shall let the buyer mark the balance paid and the seller confirm it. | MVP | US-7 |
+| FR-29 | Payment shortcuts | The system shall open Venmo or Zelle with the amount filled in. | Backlog | US-7 |
+| FR-30 | Notifications | The system shall send push alerts for every change on a user's handoffs, each with an action, following the user's alert settings. | MVP | US-5, US-6 |
+| FR-31 | Listing reports | The system shall let users report a listing and hide it until it is reviewed. | MVP | US-4 |
+| FR-32 | User reports | The system shall let users report another user from their profile. | Backlog | US-4 |
+| FR-33 | Reliability record | The system shall show completed handoffs and cancellations on profiles. | Backlog | US-6 |
+| FR-34 | Help | The system shall provide a help section that explains each step of a handoff. | MVP | None |
+| FR-35 | Ads | The system shall show banner ads only on Browse and My items. | MVP | None |
+| FR-36 | In-app chat | The system shall provide a temporary chat for each item and buyer, with contact details hidden until a user taps "Share my number." | MVP | US-8 |
+| FR-37 | Localization | The system shall support languages other than English. | Backlog | None |
+| FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo and phone number, after a user's first sign-in. | MVP | US-1 |
+| FR-39 | History | The system shall list a user's past handoffs with each item bought or sold, its amount, its date, and how it ended. | Backlog | US-1 |
+| FR-40 | Map view | The system shall show the address on a map with its distance to campus and the number of items in each unit, and open directions. | Backlog | US-4 |
+
+### 3.2 Non-Functional Requirements
+
+| ID | Requirement | Description | Priority |
+|---|---|---|---|
+| NFR-1 | Performance | Drafts appear within 5 seconds, Home opens within 3 seconds, and updates reach the other user within 5 seconds. | MVP |
+| NFR-2 | Recognition accuracy | Image recognition identifies the right category for at least 80% of common furniture photos. | MVP |
+| NFR-3 | Privacy | Unit numbers, contact details, and requester information are shown only to the people involved. | MVP |
+| NFR-4 | Security | Data is transmitted securely, and no payment card or bank information is stored. | MVP |
+| NFR-5 | Usability | A first-time seller can add an address and publish an item in under 3 minutes. | MVP |
+| NFR-6 | Accessibility | Every button, image, and input has a screen-reader label for TalkBack and VoiceOver. Text contrast meets WCAG 2.1 AA: at least 4.5:1 for normal text, and at least 3:1 for large text (18 pt, or 14 pt bold), icons, and other UI parts. The app has light and dark themes that follow the phone's setting, and both meet these ratios. Layouts still work with the system text size at 200%. Touch targets are at least 44 × 44 pt on iOS and 48 × 48 dp on Android. Color is never the only way information is shown. | MVP |
+| NFR-7 | Plain language | Labels use one fixed set of words across the app (such as "Buy," "Offer a price," and "Advance"), and messages are short sentences that non-native English speakers can understand. | MVP |
+| NFR-8 | Time zones | Deadlines and dates are shown in local time and Boston time. | MVP |
+| NFR-9 | Compatibility | Built with Flutter, the course's mobile platform, for iOS and Android. | MVP |
+| NFR-10 | Error recovery | Failed uploads or syncs show a retry option without losing what the user entered. | MVP |
+| NFR-11 | Offline access | My items and the move-in check work without a connection and sync later. | Backlog |
+| NFR-12 | Reliability | The app runs without crashing in at least 99% of sessions. | Backlog |
+| NFR-13 | Scalability | Supports at least 1,000 concurrent users during the week before September 1. | Backlog |
+| NFR-14 | Extensibility | Sign-in is limited to @northeastern.edu at launch, and another university's email domain can be added through configuration without code changes. | Backlog |
+| NFR-15 | Testability | Business logic has at least 70% line coverage, measured with `flutter test --coverage`. Unit tests use Mockito to mock services and data sources. | MVP |
+
+## 4. Gantt Chart (Draft)
+
+```mermaid
+gantt
+    title Handoff Project Plan (Draft)
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+
+    section Planning and design
+    Project proposal                      :done, d1, 2026-09-28, 2026-10-06
+    Draft SRS                             :done, d2, 2026-10-07, 2026-10-19
+    Low and medium-fidelity wireframes    :done, d3, 2026-10-07, 2026-10-20
+    Wireframe user study                  :done, d4, 2026-10-19, 2026-10-22
+    Hi-fi wireframes and final SRS        :done, d5, 2026-10-23, 2026-10-30
+    SRS and wireframe revisions           :active, d6, 2026-11-17, 2026-11-21
+
+    section Setup
+    MVP scope review with instructor      :s1, 2026-10-30, 3d
+    Flutter project and repository setup  :s2, after s1, 3d
+    Backend and services decision         :s3, after s1, 4d
+
+    section Sprint 1
+    Sign-in and verification              :a1, 2026-11-06, 5d
+    Home and profile                      :a2, after a1, 3d
+    Address and unit matching             :a3, 2026-11-09, 6d
+
+    section Sprint 2
+    Photo capture and image recognition   :b1, 2026-11-16, 5d
+    Review, publish, and edit listings    :b2, after b1, 3d
+    My items selling list                 :b3, 2026-11-20, 4d
+
+    section Sprint 3
+    Browse and item detail                :c1, 2026-11-24, 4d
+    Chat                                  :c2, 2026-11-24, 6d
+    Requests, counters, accept, and queue :c3, after c1, 5d
+
+    section Sprint 4
+    Advance and marking sold              :e1, 2026-12-01, 3d
+    My items buying list and expiry       :e2, 2026-12-01, 4d
+    Move-in check and paying the balance  :e3, after e1, 3d
+    Alerts, reporting, help, and ads      :e4, 2026-12-03, 4d
+
+    section Testing and pitch
+    Unit tests with Mockito and coverage  :t0, 2026-12-04, 4d
+    Testing and bug fixes                 :t1, 2026-12-06, 4d
+    Usability test with a clickable build :t2, 2026-12-07, 3d
+    Pitch deck and demo                   :t3, 2026-12-08, 3d
+    Final pitch                           :milestone, m1, 2026-12-11, 0d
+
+    section Future release
+    Backlog features                      :f1, 2027-01-11, 21d
+```

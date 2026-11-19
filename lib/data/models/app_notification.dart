@@ -1,0 +1,1 @@
+// Model: Alert feed entry.

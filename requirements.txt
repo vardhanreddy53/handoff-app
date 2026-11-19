@@ -1,0 +1,47 @@
+# Handoff - project requirements (consistent with handoff_srs.md)
+#
+# NOTE: Flutter does not read this file. Dart packages are installed from
+# pubspec.yaml with `flutter pub get`. This file lists everything a teammate
+# needs installed to build and run the project.
+
+# ---------- Tooling (install manually) ----------
+flutter>=3.47.5            # stable channel, includes Dart >=3.13 (NFR-9)
+xcode>=16                  # iOS builds (macOS only), with CocoaPods
+cocoapods>=1.16
+android-studio             # Android SDK 34+, emulator
+java-jdk==17
+node>=20                   # Firebase CLI and Cloud Functions
+firebase-tools>=14         # npm install -g firebase-tools
+flutterfire_cli>=1.3       # dart pub global activate flutterfire_cli
+
+# ---------- Firebase services (enable in console) ----------
+firebase-authentication    # Email-link sign-in (northeastern.edu only)
+cloud-firestore
+cloud-storage
+cloud-messaging            # push alerts (FR-30)
+cloud-functions            # expiry + 3-day reminder (FR-25), 24 h window (FR-20), chat deletion (FR-36); Blaze plan
+firebase-ai-logic          # image recognition for AI listing drafts (FR-9)
+
+# ---------- Dart packages (mirrors pubspec.yaml) ----------
+firebase_core==^5.2.0
+firebase_auth==^7.1.0
+cloud_firestore==^7.2.0
+firebase_storage==^14.1.0
+firebase_messaging==^17.1.0
+cloud_functions==^7.1.0
+firebase_ai==^5.2.0
+provider==^6.1.5+1         # state management
+go_router==^18.1.4         # navigation
+image_picker==^1.2.4       # camera and gallery (FR-8)
+google_mobile_ads==^9.2.0  # AdMob banners (FR-35)
+shared_preferences==^2.5.6 # remembered sort choice (FR-17)
+intl==^0.20.3              # dates, currency
+timezone==^0.11.2          # Boston time + local time (NFR-8)
+cached_network_image==^4.0.7
+uuid==^4.6.0
+
+# ---------- Dev packages ----------
+flutter_test               # sdk
+flutter_lints==^6.0.0
+mockito==^5.8.1            # mocks for unit tests (NFR-15)
+build_runner==^2.16.2      # generates mockito mocks
