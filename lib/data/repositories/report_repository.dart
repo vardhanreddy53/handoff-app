@@ -1,1 +1,1 @@
-// Repository: Listing reports.
+// Interface: ReportRepository (FR-31).

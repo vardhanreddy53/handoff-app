@@ -286,24 +286,32 @@ Transitions back: if the buyer passes or the confirmation window runs out, an Ac
 
 ## 9. Data Model
 
-The main entities stored in Firestore, with their key fields.
+The main entities stored in Firestore, with their key fields. Names match the [class diagram](class_diagram.md), which also lists each entity's methods and enums. Money is stored as whole cents, and all times are stored in UTC.
 
 | **Entity** |** Key fields** |
 | --- | --- |
-| User | id, name, email, emailVerified, photoUrl, phone (hidden), alertSettings, sortPreference, createdAt |
-| Address | id, normalizedAddress (canonical key), displayAddress, city, zip, latitude, longitude |
-| Unit | id, addressId, normalizedUnit (for example "2") |
-| Handoff | id, userId, unitId, role (moving out or moving in), moveDate. One user can have several. |
-| Item | id, unitId, sellerId, title, category, condition, description, price, photoUrls, status, createdAt (date listed), expiresAt (seller's move-out), aiConfirmed |
-| PhotoRequest | id, itemId, buyerId, note, status (open or answered), createdAt, answeredAt |
-| Request | id, itemId, buyerId, buyerUnitId, type (buy or offer), amount, counterAmount, status, createdAt, acceptedAt, confirmBy, cancelledBy |
-| Advance | id, requestId, amount (set by the seller on accept), changeRequested, method (Venmo, Zelle, or cash), sentAt, confirmedAt, status (pending, received, not received) |
-| Chat | id, itemId, buyerId, sellerId, contactsShared, deleteAt (10 to 15 days after the later of move-out and move-in) |
-| Message | id, chatId, senderId, text, sentAt |
-| MoveInCheck | id, buyerId, itemId, present, matchesPhotos, buyerPhotoUrls, note, confirmedAt |
-| Payment record | id, buyerId, sellerId, balance, method (Venmo, Zelle, or cash), buyerMarkedPaidAt, sellerConfirmedAt |
-| Report | id, reporterId, targetType (listing or user), targetId, reason, details, status |
-| Notification | id, userId, type, refId, read, createdAt |
+| User | id, name, email, emailVerified, profileComplete, photoUrl, phone (hidden until shared in chat), timeZone, notificationPrefs, savedBrowseSort, savedRequestSort, deviceTokens, createdAt |
+| NotificationPreferences | pushEnabled, requestsAndOffers, dealUpdates, messages, reminders (part of User) |
+| Address | id, normalizedKey (canonical key), displayAddress, street, city, state, zip, latitude, longitude, timeZone, createdAt |
+| Unit | id, addressId, normalizedUnit (for example "2"), displayLabel ("Unit 2"), createdAt |
+| Handoff | id, userId, addressId, unitId, role (moving out or moving in), moveDate, status, createdAt, closedAt. One user can have several. |
+| Item | id, sellerId, sellerHandoffId, addressId, unitId, title, category, condition, description, priceCents, isFree, photos, aiDraft, status, acceptedRequestId, dealId, expiresAt (seller's move-out), createdAt (date listed), publishedAt |
+| Photo | id, url, storagePath, uploadedBy, kind (listing or move-in), order, takenAt |
+| PhotoRequest | id, itemId, buyerId, note, status, createdAt, fulfilledAt |
+| Request | id, itemId, sellerId, buyerId, buyerHandoffId, buyerUnitId, isSameUnit, type (buy or offer), message, status, offers, queuePosition, createdAt, acceptedAt, confirmBy, closedAt |
+| Offer | id, from (buyer or seller), amountCents, message, createdAt. A request's price history: the buyer's offer, then counters. |
+| Deal | id, itemId, requestId, sellerId, buyerId, isSameUnit, agreedPriceCents, advance, status, confirmBy (24 hours after accept), confirmedAt, soldAt, checkedAt, completedAt, endedAt |
+| Advance | requestedCents (set by the seller), changeRequestedCents, changeRequestNote, sentCents, method (Venmo, Zelle, or cash; record only), status, sentAt, confirmedAt, notReceivedAt (part of Deal) |
+| Cancellation | id, dealId, cancelledBy, cancelledByRole (buyer or seller), stage, reason, itemReopened, createdAt |
+| MoveInCheck | id, buyerId, buyerHandoffId, entries, status, startedAt, confirmedAt |
+| MoveInEntry | dealId, itemId, sellerId, present, matchesPhotos, buyerPhotos, note, originalBalanceCents (part of MoveInCheck) |
+| BalancePayment | id, buyerId, sellerId, dealIds, amountCents, method (Venmo, Zelle, or cash; record only), status, buyerMarkedPaidAt, sellerConfirmedAt |
+| Chat | id, itemId, sellerId, buyerId, contactsSharedBy, lastMessagePreview, lastMessageAt, deleteAt (10 to 15 days after the later of move-out and move-in), createdAt |
+| Message | id, chatId, senderId, text, sentAt, readAt |
+| Report | id, reporterId, itemId, reason, details, status, reviewerNote, createdAt, reviewedAt |
+| Notification | id, userId, type, refType, refId, title, body, actionLabel, read, pushed, createdAt |
+
+History (FR-39) is not stored separately. It is built from a user's closed Handoffs, Deals, and expired Items.
 
 ## 10. Technology
 

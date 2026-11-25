@@ -1,1 +1,1 @@
-// Repository: Chats and messages.
+// Interface: ChatRepository (FR-36).

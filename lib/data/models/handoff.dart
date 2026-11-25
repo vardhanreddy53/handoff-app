@@ -1,1 +1,1 @@
-// Model: A user's role (moving in/out) at a unit with a move date.
+// Model: Handoff, HandoffRole, HandoffStatus. A user's move in or out at a unit (FR-3).

@@ -1,1 +1,1 @@
-// Model: Listing or user report.
+// Model: Report, ReportReason, ReportStatus. Listing reports (FR-31).

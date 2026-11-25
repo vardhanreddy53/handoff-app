@@ -76,26 +76,26 @@ flowchart LR
 
 ## Architecture
 
-Handoff uses a **feature-first layered architecture**. UI and state stay inside each feature. All data access goes through repositories, so screens never talk to Firebase directly and every layer can be unit-tested with mocks.
+Handoff uses a **feature-first layered architecture** that follows the [class diagram](class_diagram.md). UI and state stay inside each feature. All data access goes through repositories, so screens never talk to Firebase directly and every layer can be unit-tested with mocks.
 
 ```
-Screens / Widgets  ──▶  Controllers (ChangeNotifier)  ──▶  Repositories  ──▶  Services (Firebase, AI, Ads)
+Screens / Widgets  ──▶  Controllers (ChangeNotifier)  ──▶  Services (workflow logic)  ──▶  Repositories  ──▶  Firebase
 ```
 
 ```
 lib/
 ├── main.dart
-├── app/                  # App root, routing, dependency injection
+├── app/                  # App root, routing, dependency injection, Firebase setup
 ├── core/
 │   ├── constants/        # Email domain, timers, Firestore paths
 │   ├── theme/            # Light and dark themes
-│   ├── utils/            # Validators, unit normalizer, dates, money
+│   ├── utils/            # Validators, time formatter (Boston + local), money
 │   ├── errors/
 │   └── widgets/          # Shared UI components
 ├── data/
-│   ├── models/           # User, Address, Unit, Handoff, Item, Request, Advance, Chat, ...
-│   ├── repositories/     # One per domain area
-│   └── services/         # Firebase, Storage, Vision, Places, Maps, Push, Ads, Preferences
+│   ├── models/           # User, Address, Unit, Handoff, Item, Request, Offer, Deal, Advance, ...
+│   └── repositories/     # Repository interfaces; the only layer that touches Firestore and Storage
+├── services/             # Auth, Listing, Browse, Request, Deal, MoveIn, Payment, Chat, Maps, ...
 └── features/
     ├── auth/             # Sign in, enter code, complete profile
     ├── home/             # Every handoff the user is part of
@@ -109,7 +109,7 @@ lib/
     ├── chat/
     ├── alerts/
     └── profile/          # Profile, alert settings, history, help
-test/                     # Mirrors lib/
+test/                     # Mirrors lib/ (core, data, services, features)
 functions/                # Cloud Functions
 firestore.rules
 storage.rules

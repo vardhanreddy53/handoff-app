@@ -1,1 +1,1 @@
-// Model: Chat message.
+// Model: Message (FR-36).

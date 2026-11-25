@@ -1,1 +1,1 @@
-// Repository: Find-or-create address and unit, join handoff.
+// Interface: AddressRepository. Find or create by normalized key (FR-5).

@@ -1,1 +1,1 @@
-// Repository: User profile CRUD and account deletion.
+// Interface: UserRepository (FR-4, FR-38).

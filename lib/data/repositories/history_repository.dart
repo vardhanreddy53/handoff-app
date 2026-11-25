@@ -1,1 +1,1 @@
-// Repository: past handoffs for History (FR-39).
+// Interface: HistoryRepository (FR-39).
