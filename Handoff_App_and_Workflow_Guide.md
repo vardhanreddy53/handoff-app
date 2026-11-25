@@ -40,7 +40,7 @@ Existing marketplaces match strangers by location or by school, so every sale st
 | Request | A buyer's interest in an item. It is either "Buy" at the listed price or "Offer a price" with a different amount. |
 | Counter | A seller's reply to an offer with a different price. |
 | Accept | The seller choosing one request. The item is then hidden from everyone except the seller and that buyer. |
-| Confirmation window | The 24 hours after the seller accepts, in which the buyer pays the advance outside the app and marks it sent (or simply confirms a $0 advance). If the buyer passes or time runs out, the item reopens to everyone at the address. |
+| Confirmation window | The 24 hours after the seller accepts, in which the buyer pays the advance outside the app and marks it sent (or simply confirms a $0 advance). It ends at the seller's move-out time if that comes first. If the buyer passes or time runs out, the item reopens to everyone at the address, or expires if the seller has moved out. |
 | Advance | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app, and the buyer can ask the seller to change it. The buyer marks it sent, and the seller confirms it was received. Confirming the advance marks the item sold. |
 | Sold | The state an item reaches when the seller confirms the advance, or as soon as the buyer confirms a $0 advance. A sold item is added to the buyer's list and no longer expires. |
 | Cancel | The buyer or the seller ending a deal before the handoff is complete. The item reopens if it hasn't expired, and any money already paid is settled between the two students. |
@@ -80,7 +80,7 @@ A complete handoff for one item moves through these stages. Section 5 explains e
 | 5 | Chat (optional) | Ask the seller questions or request more photos. | Both |
 | 6 | Request | Buy at the listed price or offer a different price. | Buyer |
 | 7 | Choose | Compare all requests, wait for more if you like, and accept one. | Seller |
-| 8 | Confirm | Within 24 hours, pay the advance outside the app and mark it sent, or pass. | Buyer |
+| 8 | Confirm | Within 24 hours (or by the seller's move-out, if sooner), pay the advance outside the app and mark it sent, or pass. | Buyer |
 | 9 | Mark sold | Confirm the advance arrived. The item is now sold. A $0 advance is sold as soon as the buyer confirms. | Seller |
 | 10 | Move-in check | On move-in day, check each item against the seller's photos. | Buyer |
 | 11 | Pay and close | Pay the balance outside the app. The seller confirms receipt. | Both |
@@ -166,7 +166,7 @@ Accepting opens a confirmation sheet where the seller sets the advance, from $0 
 
 ### 5.9 Confirming (buyer)
 
-The buyer is notified that their request was accepted and opens the advance step. It shows the item, the agreed price, the advance the seller asked for, and the 24-hour deadline in Boston time and local time (NFR-8). Within those 24 hours, the buyer confirms by paying the advance outside the app and tapping "I've sent $10," or taps "Pass on this item" (no penalty). If the advance is $0, the buyer just confirms and the item is sold right away. If the buyer passes or the 24 hours run out, the item reopens to everyone at the address, the people in line are notified, and the seller can accept another request (FR-20).
+The buyer is notified that their request was accepted and opens the advance step. It shows the item, the agreed price, the advance the seller asked for, and the deadline in Boston time and local time (NFR-8). The deadline is 24 hours after acceptance, or the seller's move-out time if that comes first. Before the deadline, the buyer confirms by paying the advance outside the app and tapping "I've sent $10," or taps "Pass on this item" (no penalty). If the advance is $0, the buyer just confirms and the item is sold right away. If the buyer passes or the deadline passes, the item reopens to everyone at the address, the people in line are notified, and the seller can accept another request (FR-20). If the deadline was the seller's move-out, the item expires instead, and the buyer and the people in line are notified (FR-25).
 
 ### 5.10 The advance
 
@@ -234,7 +234,7 @@ Safety comes from several layers: every user has a verified Northeastern email; 
 | --- | --- | --- |
 | Draft | Photos taken, AI draft not yet confirmed or published. | Seller only |
 | Available | Published with no accepted request. May have open requests. | Everyone at the address |
-| Accepted | Seller accepted a request; waiting for the buyer to confirm (24 hours). | Seller and that buyer |
+| Accepted | Seller accepted a request; waiting for the buyer to confirm (24 hours, or until the seller's move-out if sooner). | Seller and that buyer |
 | Advance pending | Buyer confirmed and marked the advance sent; waiting for the seller. | Seller and that buyer |
 | Sold | Seller confirmed the advance. On both My items lists. | Seller and that buyer |
 | Checked | Buyer completed the move-in check (present, missing, or not as described). | Seller and that buyer |
@@ -250,10 +250,10 @@ Transitions back: if the buyer passes or the confirmation window runs out, an Ac
 | --- | --- |
 | Open | Sent and waiting. No timer. |
 | Countered | The seller proposed a different price. The buyer can accept it, offer again, or withdraw. |
-| Accepted | The seller chose this request. The buyer has 24 hours to pay the advance and mark it sent, or to pass. |
+| Accepted | The seller chose this request. The buyer has 24 hours (or until the seller's move-out, if sooner) to pay the advance and mark it sent, or to pass. |
 | Confirmed | The buyer marked the advance sent, or confirmed a $0 advance. |
 | Queued | Another request was accepted. This one waits in line in case that deal falls through. |
-| Passed or timed out | The buyer declined, or didn't confirm within 24 hours. |
+| Passed or timed out | The buyer declined, or didn't confirm before the deadline. |
 | Withdrawn | The buyer cancelled the request before it was accepted. |
 | Cancelled | The buyer or the seller cancelled the deal after acceptance. The item reopens if it hasn't expired. |
 | Closed | The item was sold to someone else or expired. The buyer is notified. |
@@ -277,7 +277,7 @@ Transitions back: if the buyer passes or the confirmation window runs out, an Ac
 | --- | --- |
 | Sign-in link | Expires 15 minutes after it is sent |
 | Request | No timer. Open until sold, expired, or withdrawn |
-| Buyer confirmation window | 24 hours after the seller accepts, to pay the advance and mark it sent |
+| Buyer confirmation window | 24 hours after the seller accepts, or the seller's move-out time if that comes first, to pay the advance and mark it sent |
 | Expiry reminder | 3 days before the seller's move-out date |
 | Listing expiry | Unsold items disappear on the seller's move-out date |
 | Chat deletion | 10 to 15 days after the later of the seller's move-out and the buyer's move-in |
@@ -300,7 +300,7 @@ The main entities stored in Firestore, with their key fields. Names match the [c
 | PhotoRequest | id, itemId, buyerId, note, status, createdAt, fulfilledAt |
 | Request | id, itemId, sellerId, buyerId, buyerHandoffId, buyerUnitId, isSameUnit, type (buy or offer), message, status, offers, queuePosition, createdAt, acceptedAt, confirmBy, closedAt |
 | Offer | id, from (buyer or seller), amountCents, message, createdAt. A request's price history: the buyer's offer, then counters. |
-| Deal | id, itemId, requestId, sellerId, buyerId, isSameUnit, agreedPriceCents, advance, status, confirmBy (24 hours after accept), confirmedAt, soldAt, checkedAt, completedAt, endedAt |
+| Deal | id, itemId, requestId, sellerId, buyerId, isSameUnit, agreedPriceCents, advance, status, confirmBy (24 hours after accept, or the seller's move-out if sooner), confirmedAt, soldAt, checkedAt, completedAt, endedAt |
 | Advance | requestedCents (set by the seller), changeRequestedCents, changeRequestNote, sentCents, method (Venmo, Zelle, or cash; record only), status, sentAt, confirmedAt, notReceivedAt (part of Deal) |
 | Cancellation | id, dealId, cancelledBy, cancelledByRole (buyer or seller), stage, reason, itemReopened, createdAt |
 | MoveInCheck | id, buyerId, buyerHandoffId, entries, status, startedAt, confirmedAt |
@@ -343,7 +343,8 @@ Handoff is free and earns money through Google AdMob banner ads on Browse and My
 | User moving out of one place and into another | Both handoffs appear on Home, and My items shows Buying and Selling. |
 | Same unit typed differently ("Apt #2" vs "2") | Normalized to one unit. The form shows "Saved as Unit 2." |
 | Seller waits for more requests | Allowed. Requests have no timer, but the expiry reminder prompts the seller before move-out. |
-| Buyer doesn't confirm within 24 hours | The item reopens to everyone, the people in line are notified, and the seller can accept another request. |
+| Buyer doesn't confirm in time | The item reopens to everyone, the people in line are notified, and the seller can accept another request. |
+| Seller accepts close to move-out | The buyer's deadline is the seller's move-out time instead of 24 hours. If the buyer doesn't confirm by then, the item expires. |
 | Advance is $0 | The item is sold as soon as the buyer confirms. |
 | Buyer wants a different advance | The buyer taps "Ask to change," and the seller can update it. |
 | Advance not received | The seller taps "Not received" and the buyer is told to check and resend. |

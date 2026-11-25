@@ -23,7 +23,7 @@ These terms have a specific meaning in Handoff.
 | Counter | A seller's reply to an offer with a different price. |
 | Accept | The seller choosing one request. The item is then hidden from everyone except the seller and that buyer. |
 | Next in line | The other requests on an accepted item, which wait in case the accepted deal falls through. If it does, the item reopens and they are notified. |
-| Confirmation window | The 24 hours after the seller accepts a request, in which the buyer confirms by paying the advance and marking it sent (or simply confirms if the advance is $0). If the buyer passes or the window runs out, the item reopens to everyone at the address. |
+| Confirmation window | The 24 hours after the seller accepts a request, in which the buyer confirms by paying the advance and marking it sent (or simply confirms if the advance is $0). The window ends at the seller's move-out time instead if that comes first. If the buyer passes or the window runs out, the item reopens to everyone at the address, unless the seller has moved out, in which case it expires. |
 | Advance | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app, and the buyer can ask the seller to change it. The app always says "advance" and never "token," because the user study found "token" confusing (NFR-7). |
 | Sold | The state an item reaches when the seller confirms they received the advance, or as soon as the buyer confirms if the advance is $0. |
 | Cancel | The buyer or the seller ending a deal before the handoff is complete. The item reopens if it hasn't expired. Any money already paid is settled between the two students, not by the app. |
@@ -97,7 +97,7 @@ Each story follows the format "As a [role], I want [action] so that [benefit]," 
 - My request stays open until the item is sold, the listing expires, or I withdraw it.
 - I get an alert when the seller counters or accepts.
 - I can ask the seller to change the advance they set.
-- I have 24 hours to confirm an accepted request by paying the advance outside the app and marking it sent, or to pass on it with no penalty. If the advance is $0, confirming marks the item sold right away.
+- I have 24 hours, or until the seller's move-out time if that comes first, to confirm an accepted request by paying the advance outside the app and marking it sent, or to pass on it with no penalty. If the advance is $0, confirming marks the item sold right away.
 - I can cancel a deal before the handoff is complete. Any money already paid is settled between me and the seller.
 
 **US-6 (MVP)** As an outgoing tenant, I want to compare every request and ask for an advance so that I sell to a serious buyer.
@@ -189,8 +189,9 @@ flowchart TD
     D -- Accept and set advance --> E[Item hidden from others, other requests wait in line]
     E -- Buyer asks to change advance --> E1[Seller updates the advance]
     E1 --> E
-    E --> F{"Within 24 hours, buyer pays the advance outside the app and marks it sent?"}
+    E --> F{"Before the deadline (24 hours, or the seller's move-out if sooner), buyer pays the advance outside the app and marks it sent?"}
     F -- "No, passes, or time runs out" --> G[Item reopens, people in line notified]
+    F -- "Time runs out at the seller's move-out" --> X
     G --> D
     F -- Yes --> Z{Advance is $0?}
     Z -- Yes --> J
@@ -233,7 +234,7 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-17 | Custom sorting | The system shall let users choose the sort field and order, and remember the choice: on Browse by price, date listed, move-out date, or unit; on Requests by amount, newest, or unit. | MVP | US-4, US-6 |
 | FR-18 | Accept and queue | The system shall hide an accepted item from others and keep the other requests in line. | MVP | US-6 |
 | FR-19 | Next-in-line view | The system shall show sellers who is next in line under an accepted item. | MVP | US-6 |
-| FR-20 | Confirmation window | The system shall give buyers 24 hours after acceptance to confirm by marking the advance sent, or by confirming a $0 advance. If the buyer passes or the window ends, the system shall reopen the item to everyone at the address and notify the requests in line. | MVP | US-5, US-6 |
+| FR-20 | Confirmation window | The system shall give buyers 24 hours after acceptance to confirm by marking the advance sent, or by confirming a $0 advance. The window shall end at the seller's move-out time if that comes first. If the buyer passes or the window ends, the system shall reopen the item to everyone at the address and notify the requests in line; if the window ended at the seller's move-out, the item shall expire instead (FR-25). | MVP | US-5, US-6 |
 | FR-21 | Advance | The system shall let the seller set an advance from $0 to the full price when accepting, let the buyer ask to change it, and mark the item sold when the seller confirms receiving it, or immediately when the buyer confirms a $0 advance. The buyer records how they paid (Venmo, Zelle, or cash); these buttons only record the method and do not open any app (see FR-29). | MVP | US-5, US-6 |
 | FR-22 | No in-app payments | The system shall never process, hold, or refund payments. | MVP | US-6 |
 | FR-23 | My items | The system shall show buyers their items bought and balance due, and sellers their sold and unsold items with requests. | MVP | US-6, US-7 |
