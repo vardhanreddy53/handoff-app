@@ -1,11 +1,15 @@
 # Handoff: Class Diagram
 
+This diagram follows the final SRS in [handoff_srs.md](handoff_srs.md). Only MVP requirements are modeled. Backlog features (FR-7 building aliases, FR-24 pickup scheduling, FR-27 move-in undo, FR-29 payment shortcuts, FR-32 user reports, FR-33 reliability record, FR-37 localization, NFR-11 offline access) are intentionally left out.
+
 ## Conventions
 
 - Money is stored as `int` cents (`priceCents`, `amountCents`) to avoid rounding errors.
-- All `DateTime` values are stored in UTC. `TimeFormatter` shows them in Boston time and the user's local time.
+- All `DateTime` values are stored in UTC. `TimeFormatter` shows them in Boston time and the user's local time (NFR-8).
 - `?` marks a nullable field. `$` marks a static member.
 - Entities hold their own state changes (for example, `Request.accept()`). Services coordinate between entities, repositories, and notifications.
+- The app never processes, holds, or refunds money (FR-22). `PaymentMethod` only records how the buyer paid outside the app.
+- The payment the seller asks for on acceptance is always called the **advance**, never "token" (NFR-7). `deviceTokens` are push-notification (FCM) device tokens and are unrelated.
 - Relationship arrows: `*--` composition (the part cannot exist without the whole), `o--` aggregation, `-->` association, `..>` dependency, `..|>` implements.
 
 ## Contents
@@ -14,11 +18,11 @@
 2. [Accounts, addresses, and handoffs](#2-accounts-addresses-and-handoffs)
 3. [Listings](#3-listings)
 4. [Requests, deals, and advances](#4-requests-deals-and-advances)
-5. [Move-in check and balance payment](#5-move-in-check-and-balance-payment)
-6. [Safety, notifications, and ads](#6-safety-notifications-and-ads)
-7. [Repositories](#7-repositories)
-8. [Services](#8-services)
-9. [Backlog: chat](#9-backlog-chat)
+5. [Move-in check, balance payment, and history](#5-move-in-check-balance-payment-and-history)
+6. [Chat](#6-chat)
+7. [Safety, notifications, and ads](#7-safety-notifications-and-ads)
+8. [Repositories](#8-repositories)
+9. [Services](#9-services)
 
 ---
 
@@ -38,15 +42,17 @@ classDiagram
     Item "1" *-- "0..1" AiDraft : drafted by
     Item "1" --> "0..*" PhotoRequest : receives
     Item "1" --> "0..*" Request : receives
+    Item "1" --> "0..*" Chat : one per buyer
+    Chat "1" *-- "0..*" Message : contains
     User "1" --> "0..*" Request : sends
     Request "1" *-- "1..*" Offer : price history
     Request "1" --> "0..1" Deal : becomes
     Deal "1" *-- "1" Advance : has
-    Deal "1" *-- "0..1" PickupPlan : has
-    Deal "1" --> "0..*" Cancellation : records
+    Deal "1" --> "0..1" Cancellation : records
     MoveInCheck "1" *-- "1..*" MoveInEntry : contains
     MoveInEntry "0..*" --> "1" Deal : checks
     BalancePayment "0..*" --> "1..*" Deal : settles
+    User "1" --> "0..*" HistoryEntry : past handoffs
     User "1" --> "0..*" Report : files
     User "1" --> "0..*" Notification : receives
 ```
@@ -64,49 +70,47 @@ classDiagram
         +String name
         +String email
         +bool emailVerified
+        +bool profileComplete
         +String? photoUrl
         -String? phone
-        -String? venmoHandle
-        -String? zelleContact
         +String timeZone
         +NotificationPreferences notificationPrefs
+        +BrowseSort? savedBrowseSort
+        +RequestSort? savedRequestSort
         +List~String~ deviceTokens
-        +int itemsBoughtCount
-        +int itemsSoldCount
-        +int cancellationCount
         +DateTime createdAt
         +DateTime lastActiveAt
         +isNortheasternEmail(String email) bool$
-        +updateProfile(String name, String? photoUrl) void
-        +updatePaymentHandles(String? venmo, String? zelle) void
+        +completeProfile(String name, String? photoUrl, String? phone, bool pushEnabled) void
+        +updateProfile(String name, String? photoUrl, String? phone) void
+        +rememberBrowseSort(BrowseSort sort) void
+        +rememberRequestSort(RequestSort sort) void
         +addDeviceToken(String token) void
         +removeDeviceToken(String token) void
-        +incrementBought() void
-        +incrementSold() void
-        +incrementCancellations() void
     }
 
     class NotificationPreferences {
         +bool pushEnabled
         +bool requestsAndOffers
         +bool dealUpdates
+        +bool messages
         +bool reminders
+        +setPushEnabled(bool enabled) void
         +isEnabled(NotificationType type) bool
     }
 
     class Address {
         +String id
         +String normalizedKey
-        +List~String~ aliasKeys
         +String displayAddress
         +String street
         +String city
         +String state
         +String zip
+        +double latitude
+        +double longitude
         +String timeZone
         +DateTime createdAt
-        +matches(String key) bool
-        +addAlias(String key) void
         +normalize(AddressSuggestion suggestion) String$
     }
 
@@ -143,6 +147,8 @@ classDiagram
         +String city
         +String state
         +String zip
+        +double latitude
+        +double longitude
     }
 
     class JoinResult {
@@ -192,9 +198,13 @@ classDiagram
 ```
 
 **Notes**
-- `Address.normalizedKey` is the unique key for a building. `aliasKeys` lets one building with two street numbers (for example, 242 and 244) resolve to a single address (U10).
-- `Unit.normalize()` maps "Apt #2", "Unit 2", "#2", and "2" to `"2"`. `JoinResult.savedAsLabel()` returns "Saved as Unit 2".
-- `phone`, `venmoHandle`, and `zelleContact` are private. They are only revealed through `VisibilityPolicy` (Section 8).
+- Implements FR-1 to FR-6, FR-38, and part of FR-4, FR-17, FR-30, and FR-40 (US-1, US-2).
+- `Address.normalizedKey` is the unique key for a building, so existing addresses are reused (FR-5). `latitude` and `longitude` come from the autocomplete result and place the building on the map (FR-40).
+- `Unit.normalize()` maps "Apt #2", "Unit 2", "#2", and "2" to `"2"`. `JoinResult.savedAsLabel()` returns "Saved as Unit 2" (FR-5).
+- `User.completeProfile()` runs after the first sign-in: display name, optional photo and phone, and whether push alerts are on (FR-38). `NotificationPreferences` holds the alert settings that users change from Profile (FR-4) and that every push alert follows (FR-30).
+- `savedBrowseSort` and `savedRequestSort` remember the user's sort choice (FR-17). `BrowseSort` and `RequestSort` are defined in Section 9.
+- `phone` is private. It is only revealed when its owner taps "Share my number" in a chat (Section 6, FR-36, NFR-3).
+- `Handoff` lets one user be moving out and moving in at the same time, all shown on Home (FR-3).
 
 ---
 
@@ -244,6 +254,7 @@ classDiagram
         +isLocked() bool
         +isAvailable() bool
         +isExpired(DateTime now) bool
+        +matchesKeyword(String keyword) bool
     }
 
     class Photo {
@@ -359,15 +370,20 @@ classDiagram
 ```
 
 **Notes**
-- `Item.canPublish()` requires at least one photo, a title, a category, a condition, a set price (or `isFree`), and `aiDraft.allConfirmed()`. Publish stays disabled until then ("Confirm 2 fields to publish").
-- `AiField.isUnsure()` returns `confidence < unsureThreshold` and drives the "Not sure" badge. The vision model never fills `priceCents`.
-- `expiresAt` is copied from the seller's `Handoff.moveDate`. `isLocked()` is true from `sold` onward, so price and details can no longer be edited.
+- Implements FR-6, FR-8 to FR-12, FR-14, FR-25, FR-31, and FR-41 (US-2, US-3, US-4).
+- `Item.canPublish()` requires at least one photo, a title, a category, a condition, a set price (or `isFree`), and `aiDraft.allConfirmed()`. Publish stays disabled until then ("Confirm 2 fields to publish") (FR-9, FR-10).
+- `AiField.isUnsure()` returns `confidence < unsureThreshold` and drives the "Not sure" badge. The vision model never fills `priceCents` (FR-10).
+- Only `sellerId` can edit or remove an item, even when roommates share the unit (FR-6).
+- `expiresAt` is copied from the seller's `Handoff.moveDate` and is the "move-out date" Browse sorts by (FR-17, FR-25). `publishedAt` is the "date listed". `isLocked()` is true from `sold` onward, so price and details can no longer be edited (FR-11).
+- `matchesKeyword()` checks the keyword against `title`, the `category` label, and `description` (FR-41).
+- `reopen()` returns an `accepted`, `advancePending`, or `sold` item to `available` and clears `acceptedRequestId` and `dealId` (FR-20, FR-42).
+- A reported item goes to `hidden` until it is reviewed (FR-31).
 
 ---
 
 ## 4. Requests, deals, and advances
 
-A **Request** is a buyer's "Buy" or "Offer a price". When the seller accepts one, a **Deal** is created to track that buyer and seller through confirmation, the advance, pickup, and completion. The other open requests move to `queued`.
+A **Request** is a buyer's "Buy" or "Offer a price". When the seller accepts one and sets the advance, a **Deal** is created to track that buyer and seller through the 24-hour confirmation window, the advance, the move-in check, and completion. The other open requests move to `queued` (next in line).
 
 ```mermaid
 classDiagram
@@ -400,6 +416,7 @@ classDiagram
         +confirm() void
         +pass() void
         +timeOut() void
+        +cancel() void
         +queue(int position) void
         +requeue() void
         +withdraw() void
@@ -422,59 +439,59 @@ classDiagram
         +String requestId
         +String sellerId
         +String buyerId
+        +String sellerHandoffId
+        +String buyerHandoffId
         +bool isSameUnit
         +int agreedPriceCents
         +Advance advance
-        +PickupPlan? pickup
         +DealStatus status
-        +bool sellerSharedContact
-        +bool buyerSharedContact
         +DateTime createdAt
+        +DateTime confirmBy
         +DateTime? confirmedAt
         +DateTime? soldAt
         +DateTime? checkedAt
         +DateTime? completedAt
+        +DateTime? endedAt
         +balanceCents() int
-        +confirmByBuyer() void
+        +confirmByBuyer(DateTime now) void
         +markSold(DateTime now) void
         +markChecked() void
         +complete(DateTime now) void
-        +cancel(String userId, String? reason) Cancellation
-        +shareContact(String userId) void
-        +contactsVisibleTo(String userId) bool
-        +needsPickup() bool
+        +pass(DateTime now) void
+        +timeOut(DateTime now) void
+        +canCancel() bool
+        +cancel(String userId, String? reason, DateTime now) Cancellation
+        +otherParty(String userId) String
     }
 
     class Advance {
         +int requestedCents
         +int? sentCents
+        +PaymentMethod? method
         +AdvanceStatus status
         +int attempts
+        +int? changeRequestedCents
+        +String? changeRequestNote
         +DateTime? sentAt
         +DateTime? confirmedAt
         +DateTime? notReceivedAt
-        +markSent(int amountCents, DateTime now) void
+        +isZero() bool
+        +requestChange(int amountCents, String? note) void
+        +update(int amountCents, int maxCents) void
+        +markSent(int amountCents, PaymentMethod method, DateTime now) void
         +confirmReceived(DateTime now) void
         +markNotReceived(DateTime now) void
         +amountCents() int
-    }
-
-    class PickupPlan {
-        +DateTime? scheduledAt
-        +String? note
-        +String? proposedBy
-        +PickupStatus status
-        +propose(String userId, DateTime at, String? note) void
-        +agree(String userId) void
-        +markDone() void
     }
 
     class Cancellation {
         +String id
         +String dealId
         +String cancelledBy
+        +OfferParty cancelledByRole
         +CancellationStage stage
         +String? reason
+        +bool itemReopened
         +DateTime createdAt
     }
 
@@ -493,6 +510,7 @@ classDiagram
         queued
         passed
         timedOut
+        cancelled
         withdrawn
         closed
     }
@@ -506,63 +524,59 @@ classDiagram
     class DealStatus {
         <<enumeration>>
         awaitingConfirmation
-        awaitingAdvance
         advancePending
         sold
         checked
         completed
+        passed
+        timedOut
         cancelled
     }
 
     class AdvanceStatus {
         <<enumeration>>
         notSent
+        notNeeded
         sent
         received
         notReceived
     }
 
-    class PickupStatus {
-        <<enumeration>>
-        notNeeded
-        unscheduled
-        proposed
-        agreed
-        done
-    }
-
     class CancellationStage {
         <<enumeration>>
         beforeConfirmation
-        beforeAdvance
-        afterAdvance
+        advancePending
+        afterSold
+        afterMoveInCheck
     }
 
     Request "1" *-- "1..*" Offer : offers
     Request "1" --> "0..1" Deal : becomes
     Deal "1" *-- "1" Advance : advance
-    Deal "1" *-- "0..1" PickupPlan : pickup
-    Deal "1" --> "0..*" Cancellation : records
+    Deal "1" --> "0..1" Cancellation : records
     Request --> RequestType
     Request --> RequestStatus
     Offer --> OfferParty
+    Cancellation --> OfferParty
     Deal --> DealStatus
     Advance --> AdvanceStatus
-    PickupPlan --> PickupStatus
     Cancellation --> CancellationStage
 ```
 
 **Notes**
-- `Request.offers` is the full price history. The first `Offer` comes from the buyer (the listed price for `buy`), and counters alternate between parties. `currentAmountCents()` is the latest offer.
-- The seller sets `Advance.requestedCents` when accepting, with a default of $0 (U1). The buyer sees it pre-filled. Any amount from $0 to `agreedPriceCents` is valid.
-- `Advance.confirmReceived()` leads to `Deal.markSold()` and `Item.markSold()`. `markNotReceived()` increments `attempts` and returns the advance to `notSent` so the buyer can resend (U9).
-- `confirmWindow` is 24 hours. If the buyer passes or times out, the Deal is cancelled, the Item reopens, and the request at `queuePosition` 1 is notified (U6, U11).
-- `PickupPlan` exists only when `isSameUnit` is false. Its status starts at `unscheduled` (U4).
-- `Cancellation` records feed `User.cancellationCount`, which is shown on profiles (U14).
+- Implements FR-15 to FR-22 and FR-42 (US-5, US-6), with the plain-language rule NFR-7.
+- `Request.offers` is the full price history. The first `Offer` comes from the buyer (the listed price for `buy`), and counters alternate between parties. `currentAmountCents()` is the latest offer (FR-15, FR-16).
+- **Accept (FR-18, FR-21).** The seller sets `Advance.requestedCents` when accepting. Any amount from $0 to `agreedPriceCents` is valid. The item is hidden from everyone else and the other active requests become `queued`; the seller sees who is next in line through `queuePosition` (FR-19).
+- **Changing the advance (FR-21).** The buyer can call `Advance.requestChange()` to ask for a different amount. The seller answers with `Advance.update()`, which clears the change request. The advance can only change while the Deal is `awaitingConfirmation`.
+- **Confirmation window (FR-20).** `confirmWindow` is 24 hours and `Deal.confirmBy` is `acceptedAt + confirmWindow`. Within it the buyer pays the advance outside the app and calls `Advance.markSent()` with the amount and the `PaymentMethod` used (Section 5), which moves the Deal to `advancePending`. If the advance is $0, `Deal.confirmByBuyer()` sets the advance to `notNeeded` and marks the Deal and Item `sold` at once.
+- **Pass or time out (FR-20).** `Deal.pass()` or `Deal.timeOut()` ends the Deal, and the Item **reopens to everyone at the address** (`available`). All `queued` requests go back to `open` through `Request.requeue()` and are notified. The seller then picks again. Nothing is accepted automatically.
+- **Advance received (FR-21).** `Advance.confirmReceived()` leads to `Deal.markSold()` and `Item.markSold()`. `markNotReceived()` increments `attempts` and returns the advance to `notSent` so the buyer can check and resend.
+- **Cancel (FR-42).** Either party can call `Deal.cancel()` while `canCancel()` is true, which is any status before `completed`. A `Cancellation` is recorded, the Item reopens unless it has expired, and the other person and the queued requests are notified. The app does not track or refund money already paid (FR-22).
+- `PaymentMethod` only records how the buyer paid. It never opens Venmo or Zelle.
 
 ---
 
-## 5. Move-in check and balance payment
+## 5. Move-in check, balance payment, and history
 
 ```mermaid
 classDiagram
@@ -572,17 +586,14 @@ classDiagram
         +String buyerHandoffId
         +List~MoveInEntry~ entries
         +MoveInStatus status
-        +bool pendingSync
         +DateTime? startedAt
         +DateTime? confirmedAt
-        +DateTime? undoUntil
-        +Duration undoWindow$
         +entryFor(String dealId) MoveInEntry
         +updateEntry(MoveInEntry entry) void
         +isReadyToConfirm() bool
         +confirm(DateTime now) void
-        +undo(DateTime now) void
-        +canUndo(DateTime now) bool
+        +missingEntries() List~MoveInEntry~
+        +mismatchedEntries() List~MoveInEntry~
         +balancesBySeller() List~SellerBalance~
         +totalDueCents() int
     }
@@ -596,7 +607,8 @@ classDiagram
         +List~Photo~ buyerPhotos
         +String? note
         +int originalBalanceCents
-        +hasIssue() bool
+        +isMissing() bool
+        +isMismatch() bool
         +adjustedBalanceCents() int
     }
 
@@ -622,7 +634,26 @@ classDiagram
         +DateTime? sellerConfirmedAt
         +markPaid(PaymentMethod method, DateTime now) void
         +confirmReceived(DateTime now) void
-        +undoMarkPaid() void
+    }
+
+    class PastHandoff {
+        <<value>>
+        +Handoff handoff
+        +String addressLabel
+        +String unitLabel
+        +List~HistoryEntry~ entries
+    }
+
+    class HistoryEntry {
+        <<value>>
+        +String handoffId
+        +String itemId
+        +String itemTitle
+        +String? dealId
+        +HistoryOutcome outcome
+        +HistoryEnding ending
+        +int amountCents
+        +DateTime date
     }
 
     class MoveInStatus {
@@ -647,34 +678,99 @@ classDiagram
         nothingToPay
     }
 
+    class HistoryOutcome {
+        <<enumeration>>
+        bought
+        sold
+        expired
+    }
+
+    class HistoryEnding {
+        <<enumeration>>
+        completed
+        cancelled
+        expiredUnsold
+    }
+
     MoveInCheck "1" *-- "1..*" MoveInEntry : entries
     MoveInCheck ..> SellerBalance : produces
     MoveInEntry "1" o-- "0..5" Photo : buyerPhotos
     MoveInEntry "0..*" --> "1" Deal : checks
     BalancePayment "1" --> "1" SellerBalance : created from
     BalancePayment "0..*" --> "1..*" Deal : settles
+    PastHandoff "1" *-- "0..*" HistoryEntry : entries
+    PastHandoff --> Handoff
     MoveInCheck --> MoveInStatus
     BalancePayment --> PaymentMethod
     BalancePayment --> PaymentStatus
+    HistoryEntry --> HistoryOutcome
+    HistoryEntry --> HistoryEnding
 ```
 
 **Notes**
-- A buyer gets one `MoveInCheck` per incoming handoff, with one `MoveInEntry` for each sold Deal.
-- `MoveInEntry.adjustedBalanceCents()` returns 0 when the item is missing or doesn't match its photos. `balancesBySeller()` groups the adjusted balances by seller (for example, Maya: $55 becomes $30 when the desk is missing).
-- `pendingSync` supports the offline check: entries save locally and sync when the connection returns.
-- `BalancePayment.confirmReceived()` completes every Deal in `dealIds`, and their Items become `completed`.
+- Implements FR-23, FR-26, FR-28, and FR-39 (US-1, US-7).
+- A buyer gets one `MoveInCheck` per incoming handoff, with one `MoveInEntry` for each sold Deal. My items groups these by seller and unit with the advance paid and balance due (FR-23).
+- **Missing items (FR-26).** `MoveInEntry.isMissing()` is true when `present` is false. `adjustedBalanceCents()` returns 0 only for missing items, and the seller is notified. `balancesBySeller()` groups the adjusted balances by seller (for example, Maya: $55 becomes $30 when the desk is missing).
+- **Mismatched items (FR-26).** `isMismatch()` is true when the item is present but `matchesPhotos` is false. The seller is notified, but `adjustedBalanceCents()` stays equal to `originalBalanceCents`. Any price change is agreed outside the app.
+- **Closing (FR-28).** The buyer pays outside the app and calls `BalancePayment.markPaid()` with the `PaymentMethod` used. This only records the method. The seller then calls `confirmReceived()`, which completes every Deal in `dealIds`, and their Items become `completed`.
+- **History (FR-39).** `PastHandoff` groups a user's finished handoffs. Each `HistoryEntry` is one item bought, sold, or expired, with its amount, date, and how it ended. It is a read model built from Deals and Items, not stored separately.
 
 ---
 
-## 6. Safety, notifications, and ads
+## 6. Chat
+
+Each item has a separate temporary chat for each buyer. Buyers can open it from the item page before or after sending a request. Phone numbers and emails stay hidden until a user taps "Share my number."
+
+```mermaid
+classDiagram
+    class Chat {
+        +String id
+        +String itemId
+        +String sellerId
+        +String buyerId
+        +List~String~ contactsSharedBy
+        +String? lastMessagePreview
+        +DateTime? lastMessageAt
+        +DateTime deleteAt
+        +DateTime createdAt
+        +int minDeleteDays$
+        +int maxDeleteDays$
+        +computeDeleteAt(DateTime sellerMoveOut, DateTime buyerMoveIn) DateTime$
+        +shareMyNumber(String userId) void
+        +hasShared(String userId) bool
+        +isParticipant(String userId) bool
+        +isExpired(DateTime now) bool
+    }
+
+    class Message {
+        +String id
+        +String chatId
+        +String senderId
+        +String text
+        +DateTime sentAt
+        +DateTime? readAt
+        +markRead(DateTime now) void
+    }
+
+    Chat "1" *-- "0..*" Message : messages
+```
+
+**Notes**
+- Implements FR-36 (US-8) and the privacy rule NFR-3.
+- One `Chat` exists per item and buyer. `ChatService.openChat()` (Section 9) finds or creates it.
+- `Chat.shareMyNumber()` adds the user to `contactsSharedBy`. `VisibilityPolicy.canSeeContact()` then reveals that user's phone and email to the other participant.
+- `Chat.computeDeleteAt()` returns 10 to 15 days (`minDeleteDays` to `maxDeleteDays`) after the later of the seller's move-out and the buyer's move-in. `deleteAt` is shown at the top of the chat and recalculated if either move date changes.
+
+---
+
+## 7. Safety, notifications, and ads
 
 ```mermaid
 classDiagram
     class Report {
         +String id
         +String reporterId
-        +ReportTargetType targetType
-        +String targetId
+        +String itemId
         +ReportReason reason
         +String? details
         +ReportStatus status
@@ -706,19 +802,11 @@ classDiagram
         +String position
     }
 
-    class ReportTargetType {
-        <<enumeration>>
-        listing
-        user
-    }
-
     class ReportReason {
         <<enumeration>>
         doesNotMatchPhotos
         unsafeOrProhibited
         spamOrDuplicate
-        noShow
-        notAStudent
         other
     }
 
@@ -736,22 +824,25 @@ classDiagram
         counterReceived
         counterAnswered
         requestAccepted
+        advanceChangeRequested
+        advanceUpdated
         confirmWindowEnding
+        confirmWindowEnded
         buyerConfirmed
         buyerPassed
-        nextInLine
+        itemReopened
         advanceSent
         advanceReceived
         advanceNotReceived
         morePhotosRequested
         photosAdded
-        pickupProposed
-        pickupAgreed
+        newMessage
         itemSoldToOther
         expiryReminder
         itemsExpired
         moveInSoon
-        moveInIssue
+        itemMissing
+        itemMismatch
         balanceMarkedPaid
         balanceConfirmed
         dealCancelled
@@ -764,7 +855,6 @@ classDiagram
         myItemsSelling
     }
 
-    Report --> ReportTargetType
     Report --> ReportReason
     Report --> ReportStatus
     Notification --> NotificationType
@@ -772,14 +862,17 @@ classDiagram
 ```
 
 **Notes**
-- When a listing is reported, its Item goes to `hidden` until `Report.resolve()`. Reports about a person (for example, `noShow`) target a `user`.
-- `AdScreen` lists the only screens allowed to show ads. Sign-in, listing, advance, move-in check, and payment screens are excluded because they are not in the enum.
+- Implements FR-30, FR-31, and FR-35, and follows the alert settings from FR-4 and FR-38.
+- Reports target listings only (FR-31). When a listing is reported, its Item goes to `hidden` until `Report.resolve()`.
+- Every `Notification` carries an `actionLabel` so each alert has an action (FR-30). A push is sent only if `NotificationPreferences.isEnabled(type)` is true.
+- `itemReopened` goes to the queued requesters when the buyer passes, the window ends, or a deal is cancelled (FR-20, FR-42). `dealCancelled` goes to the other party.
+- `AdScreen` lists the only screens allowed to show ads (Browse and My items, FR-35). Sign-in, listing, advance, chat, move-in check, and payment screens are excluded because they are not in the enum.
 
 ---
 
-## 7. Repositories
+## 8. Repositories
 
-Repositories are the only classes that touch storage. Services depend on these interfaces, so the backend can be swapped without changing any logic. `Stream` methods let both phones see claims, counters, and advances within seconds.
+Repositories are the only classes that touch storage. Services depend on these interfaces, so the backend can be swapped and services can be unit-tested with Mockito mocks (NFR-15). `Stream` methods let both phones see requests, counters, advances, and messages within seconds (NFR-1).
 
 ```mermaid
 classDiagram
@@ -826,8 +919,8 @@ classDiagram
         <<interface>>
         +watchForItem(String itemId) Stream~List~Request~~
         +watchForBuyer(String buyerId) Stream~List~Request~~
-        +findConfirmWindowExpired(DateTime now) Future~List~Request~~
         +findActiveForItem(String itemId) Future~List~Request~~
+        +findQueuedForItem(String itemId) Future~List~Request~~
     }
 
     class PhotoRequestRepository {
@@ -839,20 +932,33 @@ classDiagram
         <<interface>>
         +watchForBuyer(String buyerId) Stream~List~Deal~~
         +watchForSeller(String sellerId) Stream~List~Deal~~
+        +findConfirmWindowExpired(DateTime now) Future~List~Deal~~
         +runTransaction(String dealId, Function update) Future~void~
     }
 
     class MoveInCheckRepository {
         <<interface>>
         +getForHandoff(String buyerHandoffId) Future~MoveInCheck?~
-        +saveOffline(MoveInCheck check) Future~void~
-        +syncPending() Future~void~
     }
 
     class BalancePaymentRepository {
         <<interface>>
         +watchForBuyer(String buyerId) Stream~List~BalancePayment~~
         +watchForSeller(String sellerId) Stream~List~BalancePayment~~
+    }
+
+    class ChatRepository {
+        <<interface>>
+        +findForItemAndBuyer(String itemId, String buyerId) Future~Chat?~
+        +watchForUser(String userId) Stream~List~Chat~~
+        +watchMessages(String chatId) Stream~List~Message~~
+        +addMessage(Message message) Future~String~
+        +findDeleteBefore(DateTime now) Future~List~Chat~~
+    }
+
+    class HistoryRepository {
+        <<interface>>
+        +listPastHandoffs(String userId) Future~List~PastHandoff~~
     }
 
     class ReportRepository {
@@ -882,13 +988,18 @@ classDiagram
     DealRepository ..|> Repository
     MoveInCheckRepository ..|> Repository
     BalancePaymentRepository ..|> Repository
+    ChatRepository ..|> Repository
     ReportRepository ..|> Repository
     NotificationRepository ..|> Repository
 ```
 
+**Notes**
+- `ChatRepository` stores chats and their messages (FR-36). `HistoryRepository` is read-only: it builds `PastHandoff` and `HistoryEntry` values from closed Handoffs, Deals, and expired Items, so it does not implement `Repository<T>` (FR-39).
+- `DealRepository.findConfirmWindowExpired()` finds Deals still `awaitingConfirmation` after `confirmBy` (FR-20).
+
 ---
 
-## 8. Services
+## 9. Services
 
 Services hold the workflow logic. Each one depends only on the repositories and helper services it needs. `SchedulerService` runs on the backend on a timer, not on the phone.
 
@@ -906,6 +1017,17 @@ classDiagram
         +Duration linkLifetime$
     }
 
+    class ProfileService {
+        -UserRepository users
+        -PhotoStorage storage
+        -NotificationService notifier
+        +completeProfile(String userId, String name, String? localPhotoPath, String? phone, bool pushEnabled) Future~User~
+        +updateProfile(String userId, String name, String? localPhotoPath, String? phone) Future~void~
+        +updateAlertSettings(String userId, NotificationPreferences prefs) Future~void~
+        +saveBrowseSort(String userId, BrowseSort sort) Future~void~
+        +saveRequestSort(String userId, RequestSort sort) Future~void~
+    }
+
     class AddressService {
         -AddressRepository addresses
         -UnitRepository units
@@ -915,6 +1037,15 @@ classDiagram
         +join(String userId, AddressSuggestion address, String rawUnit, HandoffRole role, DateTime moveDate) Future~JoinResult~
         +unitsAtAddress(String addressId, String userId) Future~List~UnitSummary~~
         +leave(String handoffId) Future~void~
+    }
+
+    class MapsService {
+        -AddressService addressService
+        +double campusLatitude$
+        +double campusLongitude$
+        +distanceToCampusMiles(Address address) double
+        +itemsPerUnit(String addressId, String userId) Future~List~UnitSummary~~
+        +openDirections(Address address) Future~void~
     }
 
     class ListingService {
@@ -944,6 +1075,7 @@ classDiagram
         -VisibilityPolicy visibility
         +watchItems(String userId, BrowseQuery query) Stream~List~Item~~
         +getItem(String userId, String itemId) Future~Item~
+        +defaultQuery(User user, String addressId) BrowseQuery
     }
 
     class BrowseQuery {
@@ -951,15 +1083,28 @@ classDiagram
         +String addressId
         +String? unitId
         +ItemCategory? category
-        +SortOption sort
+        +String? keyword
+        +BrowseSort sort
     }
 
-    class SortOption {
+    class BrowseSort {
+        <<value>>
+        +BrowseSortField field
+        +SortOrder order
+    }
+
+    class BrowseSortField {
         <<enumeration>>
-        newest
-        priceLowToHigh
-        priceHighToLow
-        yourUnitFirst
+        price
+        dateListed
+        moveOutDate
+        unit
+    }
+
+    class SortOrder {
+        <<enumeration>>
+        ascending
+        descending
     }
 
     class RequestService {
@@ -971,19 +1116,23 @@ classDiagram
         +withdraw(String requestId) Future~void~
         +counter(String requestId, int amountCents, String? message) Future~void~
         +respondToCounter(String requestId, bool accept) Future~void~
-        +accept(String requestId, int requestedAdvanceCents) Future~Deal~
-        +confirm(String requestId) Future~void~
-        +pass(String requestId) Future~void~
+        +accept(String requestId, int advanceCents) Future~Deal~
         +nextInLine(String itemId) Future~Request?~
-        +promoteNext(String itemId) Future~void~
+        +reopenItem(String itemId) Future~void~
         +watchRequests(String itemId, RequestSort sort) Stream~List~Request~~
     }
 
     class RequestSort {
+        <<value>>
+        +RequestSortField field
+        +SortOrder order
+    }
+
+    class RequestSortField {
         <<enumeration>>
+        amount
         newest
-        highestAmount
-        yourUnitFirst
+        unit
     }
 
     class DealService {
@@ -991,12 +1140,13 @@ classDiagram
         -ItemRepository items
         -RequestService requestService
         -NotificationService notifier
-        +markAdvanceSent(String dealId, int amountCents) Future~void~
+        +requestAdvanceChange(String dealId, int amountCents, String? note) Future~void~
+        +updateAdvance(String dealId, int amountCents) Future~void~
+        +markAdvanceSent(String dealId, int amountCents, PaymentMethod method) Future~void~
+        +confirmZeroAdvance(String dealId) Future~void~
         +confirmAdvance(String dealId) Future~void~
         +markAdvanceNotReceived(String dealId) Future~void~
-        +proposePickup(String dealId, String userId, DateTime at, String? note) Future~void~
-        +agreePickup(String dealId, String userId) Future~void~
-        +shareContact(String dealId, String userId) Future~void~
+        +pass(String dealId) Future~void~
         +cancel(String dealId, String userId, String? reason) Future~void~
         +watchBuying(String userId) Stream~List~Deal~~
         +watchSelling(String userId) Stream~List~Deal~~
@@ -1009,7 +1159,6 @@ classDiagram
         +start(String buyerHandoffId) Future~MoveInCheck~
         +updateEntry(String checkId, MoveInEntry entry) Future~void~
         +confirm(String checkId) Future~List~SellerBalance~~
-        +undo(String checkId) Future~void~
     }
 
     class PaymentService {
@@ -1017,9 +1166,25 @@ classDiagram
         -DealRepository deals
         -NotificationService notifier
         +createPayments(String buyerId, List~SellerBalance~ balances) Future~List~BalancePayment~~
-        +paymentLink(PaymentMethod method, String sellerId, int amountCents, String note) Future~Uri?~
         +markPaid(String paymentId, PaymentMethod method) Future~void~
         +confirmReceived(String paymentId) Future~void~
+    }
+
+    class ChatService {
+        -ChatRepository chats
+        -HandoffRepository handoffs
+        -NotificationService notifier
+        +openChat(String itemId, String buyerId) Future~Chat~
+        +send(String chatId, String senderId, String text) Future~Message~
+        +watchMessages(String chatId) Stream~List~Message~~
+        +watchChats(String userId) Stream~List~Chat~~
+        +shareMyNumber(String chatId, String userId) Future~void~
+        +deleteExpired(DateTime now) Future~void~
+    }
+
+    class HistoryService {
+        -HistoryRepository history
+        +listPastHandoffs(String userId) Future~List~PastHandoff~~
     }
 
     class NotificationService {
@@ -1036,21 +1201,22 @@ classDiagram
         -ReportRepository reports
         -ItemRepository items
         +reportListing(String reporterId, String itemId, ReportReason reason, String? details) Future~Report~
-        +reportUser(String reporterId, String userId, ReportReason reason, String? details) Future~Report~
         +review(String reportId, ReportStatus outcome, String? note) Future~void~
     }
 
     class SchedulerService {
         -ItemRepository items
-        -RequestRepository requests
+        -DealRepository deals
         -HandoffRepository handoffs
-        -RequestService requestService
+        -DealService dealService
+        -ChatService chatService
         -NotificationService notifier
         +sendExpiryReminders(DateTime now) Future~void~
         +expireListings(DateTime now) Future~void~
         +timeOutConfirmations(DateTime now) Future~void~
         +sendConfirmWindowWarnings(DateTime now) Future~void~
         +sendMoveInReminders(DateTime now) Future~void~
+        +deleteExpiredChats(DateTime now) Future~void~
     }
 
     class VisibilityPolicy {
@@ -1058,7 +1224,7 @@ classDiagram
         +isAtAddress(String userId, String addressId) Future~bool~
         +canSeeItem(String userId, Item item) Future~bool~
         +canSeeUnitNumber(String userId, String addressId) Future~bool~
-        +canSeeContact(String viewerId, Deal deal) bool
+        +canSeeContact(String viewerId, String ownerId, Chat chat) bool
         +canSeeOffer(String viewerId, Request request) bool
     }
 
@@ -1077,76 +1243,62 @@ classDiagram
     ListingService ..> VisionService
     BrowseService ..> VisibilityPolicy
     BrowseService ..> BrowseQuery
-    BrowseQuery --> SortOption
+    BrowseQuery --> BrowseSort
+    BrowseSort --> BrowseSortField
+    BrowseSort --> SortOrder
     RequestService ..> RequestSort
-    DealService ..> RequestService
-    SchedulerService ..> RequestService
+    RequestSort --> RequestSortField
+    RequestSort --> SortOrder
+    ProfileService ..> BrowseSort
+    ProfileService ..> RequestSort
+    MapsService ..> AddressService
+    DealService ..> RequestService : reopens items through
+    SchedulerService ..> DealService
+    SchedulerService ..> ChatService
     MoveInService ..> PaymentService : hands balances to
+    ChatService ..> VisibilityPolicy
+    ProfileService ..> NotificationService
     ListingService ..> NotificationService
     RequestService ..> NotificationService
     DealService ..> NotificationService
     MoveInService ..> NotificationService
     PaymentService ..> NotificationService
+    ChatService ..> NotificationService
     SchedulerService ..> NotificationService
     NotificationService ..> TimeFormatter
 ```
+
+**Notes**
+- `AuthService`: FR-1, FR-2, sign-out and delete from FR-4 (US-1).
+- `ProfileService`: FR-4, FR-38, and the remembered sort choice from FR-17.
+- `AddressService`: FR-3, FR-5, FR-6 (US-2). `MapsService`: FR-40 (US-4). It shows the building, its distance to Northeastern's Boston campus, and the number of items in each unit, and opens directions in the phone's maps app.
+- `ListingService`: FR-8 to FR-12 (US-3). `VisionService`: FR-9, NFR-2.
+- `BrowseService`: FR-13, FR-14, FR-17, FR-41 (US-4). `BrowseQuery.keyword` is matched with `Item.matchesKeyword()`. `defaultQuery()` starts from `User.savedBrowseSort`.
+- `RequestService`: FR-15 to FR-19 (US-5, US-6). `RequestSort` sorts the seller's request list by amount, newest, or unit, in either order (FR-17). `reopenItem()` is the single place that sets the Item back to `available`, returns queued requests to `open`, and sends `itemReopened`. It never accepts a request automatically (FR-20).
+- `DealService`: FR-20, FR-21, FR-22, FR-23, FR-42 (US-5, US-6).
+- `MoveInService` and `PaymentService`: FR-26, FR-28 (US-7). `HistoryService`: FR-39.
+- `ChatService`: FR-36 (US-8). `NotificationService`: FR-30. `ReportService`: FR-31. `AdService`: FR-35. `SchedulerService`: FR-20, FR-25, FR-36. `TimeFormatter`: NFR-8. `VisibilityPolicy`: FR-13, FR-18, NFR-3.
 
 **Key workflows across services**
 
 | Step | Call | What changes |
 | --- | --- | --- |
-| Join an address | `AddressService.join()` | Finds or creates the Address and Unit, then creates the Handoff |
-| List an item | `ListingService.createDraft()` → `runRecognition()` → `confirmField()` → `publish()` | Item goes from `draft` to `available` |
-| Request | `RequestService.sendRequest()` | New Request (`open`), seller notified |
-| Counter | `counter()` → `respondToCounter()` | Offer added; buyer notified (U3) |
-| Accept | `RequestService.accept(requestId, requestedAdvanceCents)` | Request `accepted`, others `queued`, Deal created, Item `accepted` |
-| Confirm | `RequestService.confirm()` | Deal `awaitingAdvance` |
-| Pass or time out | `pass()` or `SchedulerService.timeOutConfirmations()` | Deal cancelled, Item reopened, `promoteNext()` |
-| Advance | `DealService.markAdvanceSent()` → `confirmAdvance()` | Deal and Item `sold`, other requests `closed` |
-| Expiry | `SchedulerService.expireListings()` | Unsold Items `expired`, seller and requesters notified |
-| Move-in | `MoveInService.confirm()` | Deals `checked`, balances recalculated |
-| Pay | `PaymentService.markPaid()` → `confirmReceived()` | Deals and Items `completed` |
-
----
-
-## 9. Backlog: chat
-
-In-app chat is in the backlog, not the MVP. Until then, contact sharing happens through `Deal.shareContact()` and pickup through `PickupPlan`. These classes show how chat would plug in later.
-
-```mermaid
-classDiagram
-    class Chat {
-        <<backlog>>
-        +String id
-        +String itemId
-        +String sellerId
-        +String buyerId
-        +DateTime deleteAt
-        +DateTime createdAt
-        +computeDeleteAt(DateTime sellerMoveOut, DateTime buyerMoveIn) DateTime$
-        +isExpired(DateTime now) bool
-    }
-
-    class Message {
-        <<backlog>>
-        +String id
-        +String chatId
-        +String senderId
-        +String text
-        +DateTime sentAt
-        +DateTime? readAt
-    }
-
-    class ChatService {
-        <<backlog>>
-        +openChat(String itemId, String buyerId) Future~Chat~
-        +send(String chatId, String senderId, String text) Future~Message~
-        +watchMessages(String chatId) Stream~List~Message~~
-        +deleteExpired(DateTime now) Future~void~
-    }
-
-    Chat "1" *-- "0..*" Message : messages
-    ChatService ..> Chat
-```
-
-`Chat.computeDeleteAt()` returns 10 to 15 days after the later of the seller's move-out and the buyer's move-in (U7).
+| Sign in | `AuthService.sendSignInLink()` → `completeWithLink()` or `completeWithCode()` | User verified (FR-1, FR-2) |
+| Profile setup | `ProfileService.completeProfile()` | Name, optional photo and phone, push alerts on or off (FR-38) |
+| Join an address | `AddressService.join()` | Finds or creates the Address and Unit, then creates the Handoff (FR-5) |
+| List an item | `ListingService.createDraft()` → `runRecognition()` → `confirmField()` → `publish()` | Item goes from `draft` to `available` (FR-8 to FR-10) |
+| Browse and search | `BrowseService.watchItems(userId, query)` | Items filtered by unit and keyword, sorted by the chosen field and order (FR-13, FR-17, FR-41) |
+| Map | `MapsService.itemsPerUnit()`, `distanceToCampusMiles()`, `openDirections()` | Read only (FR-40) |
+| Chat | `ChatService.openChat()` → `send()` → `shareMyNumber()` | Chat created per item and buyer; contact revealed only after sharing (FR-36) |
+| Request | `RequestService.sendRequest()` | New Request (`open`), seller notified (FR-15) |
+| Counter | `counter()` → `respondToCounter()` | Offer added; buyer notified (FR-16) |
+| Accept | `RequestService.accept(requestId, advanceCents)` | Request `accepted`, others `queued`, Deal `awaitingConfirmation` with `confirmBy` 24 hours ahead, Item `accepted` (FR-18, FR-21) |
+| Change advance | `DealService.requestAdvanceChange()` → `updateAdvance()` | `Advance.requestedCents` changed by the seller (FR-21) |
+| Confirm | `DealService.markAdvanceSent(dealId, amountCents, method)` or `confirmZeroAdvance()` | Deal and Item `advancePending`, or `sold` right away for a $0 advance (FR-20, FR-21) |
+| Advance received | `DealService.confirmAdvance()` | Deal and Item `sold` (FR-21) |
+| Pass or time out | `DealService.pass()` or `SchedulerService.timeOutConfirmations()` | Deal `passed` or `timedOut`; `RequestService.reopenItem()` reopens the Item to everyone and notifies the queue; the seller picks again (FR-20) |
+| Cancel | `DealService.cancel()` | Deal `cancelled`, Cancellation recorded, Item reopened unless expired, other person and queue notified, no money tracked (FR-42) |
+| Expiry | `SchedulerService.expireListings()` | Unsold Items `expired`, seller and requesters notified (FR-25) |
+| Move-in | `MoveInService.confirm()` | Deals `checked`; balance recalculated for missing items; mismatches reported to the seller with no balance change (FR-26) |
+| Pay | `PaymentService.markPaid(paymentId, method)` → `confirmReceived()` | Method recorded only; Deals and Items `completed` (FR-28) |
+| History | `HistoryService.listPastHandoffs()` | Read only (FR-39) |

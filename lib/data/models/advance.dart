@@ -1,1 +1,1 @@
-// Model: Advance (token) record.
+// Model: Advance record.

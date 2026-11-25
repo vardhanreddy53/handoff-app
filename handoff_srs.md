@@ -22,10 +22,11 @@ These terms have a specific meaning in Handoff.
 | Request | A buyer's interest in an item, either to buy at the listed price or to offer a different price. |
 | Counter | A seller's reply to an offer with a different price. |
 | Accept | The seller choosing one request. The item is then hidden from everyone except the seller and that buyer. |
-| Next in line | The other requests on an accepted item, which wait in case the accepted deal falls through. |
-| Confirmation window | The 24 hours a buyer has to confirm an accepted request before the next person in line is offered the item. |
-| Advance (token) | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app. |
-| Sold | The state an item reaches when the seller confirms they received the advance. |
+| Next in line | The other requests on an accepted item, which wait in case the accepted deal falls through. If it does, the item reopens and they are notified. |
+| Confirmation window | The 24 hours after the seller accepts a request, in which the buyer confirms by paying the advance and marking it sent (or simply confirms if the advance is $0). If the buyer passes or the window runs out, the item reopens to everyone at the address. |
+| Advance | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app, and the buyer can ask the seller to change it. The app always says "advance" and never "token," because the user study found "token" confusing (NFR-7). |
+| Sold | The state an item reaches when the seller confirms they received the advance, or as soon as the buyer confirms if the advance is $0. |
+| Cancel | The buyer or the seller ending a deal before the handoff is complete. The item reopens if it hasn't expired. Any money already paid is settled between the two students, not by the app. |
 | Balance | The agreed price minus the advance, paid after the move-in check. |
 | My items | The buyer's list of items bought, grouped by seller and unit, and the seller's list of sold and unsold items with their requests. |
 | Pickup | Collecting an item from another unit in the same building, at a day and time the buyer and seller agree on. |
@@ -84,29 +85,33 @@ Each story follows the format "As a [role], I want [action] so that [benefit]," 
 - I can edit, reprice, or remove the item until it is sold.
 
 **US-4 (MVP)** As an incoming tenant, I want to see what everyone in my new building is leaving so that I can furnish my room before I arrive, without a car.
-- I see items from every unit at my address, filtered by unit.
+- I see items from every unit at my address, filtered by unit, and I can search them by keyword.
 - I choose how items are sorted (price, date listed, move-out date, or unit) and in which order, and the app can remember my choice.
 - Each item is tagged "Your unit" or with its unit number, so I know what stays in my room and what needs carrying.
 - Each item shows its photos, condition, price, and seller, and I can ask the seller for more photos.
-- I can switch to a map that shows my building, how far it is from campus, and how many items each unit has.
+- I can switch to a map that shows my building, how far it is from Northeastern's Boston campus, and how many items each unit has.
 - Items accepted or sold for someone else are hidden, and I can report a listing that doesn't match its photos.
 
 **US-5 (MVP)** As an incoming tenant, I want to buy an item at the listed price or offer a different price so that I can negotiate before I arrive.
 - Before sending, I see that the seller will see my name and the unit I'm moving into, but not my phone or email.
 - My request stays open until the item is sold, the listing expires, or I withdraw it.
-- I get an alert when the seller counters or accepts, and I have 24 hours to confirm or pass on an accepted request.
+- I get an alert when the seller counters or accepts.
+- I can ask the seller to change the advance they set.
+- I have 24 hours to confirm an accepted request by paying the advance outside the app and marking it sent, or to pass on it with no penalty. If the advance is $0, confirming marks the item sold right away.
+- I can cancel a deal before the handoff is complete. Any money already paid is settled between me and the seller.
 
 **US-6 (MVP)** As an outgoing tenant, I want to compare every request and ask for an advance so that I sell to a serious buyer.
-- I see each requester's name and the unit they're moving into, I can sort requests, and I can wait for more requests, counter, or accept one.
+- I see each requester's name and the unit they're moving into, I can sort requests by amount, newest, or unit, and I can wait for more requests, counter, or accept one.
 - Accepting hides the item from others, and the other requests wait in line in case the deal falls through. I can see who is next in line.
-- I set an advance from $0 up to the full price. Confirming that I received it marks the item sold.
+- If the buyer passes, doesn't confirm within 24 hours, or either of us cancels, the item reopens and the people in line are notified.
+- I set an advance from $0 up to the full price, and I can change it if the buyer asks. Confirming that I received it marks the item sold.
 - I'm reminded 3 days before my move-out date, and unsold items expire on that date.
 - The app never processes, holds, or refunds money.
 
 **US-7 (MVP)** As an incoming tenant, I want to check my items against the seller's photos on move-in day so that I only pay for what's actually there.
 - My items shows everything I bought, grouped by seller and unit, with the advance paid and the balance due.
 - For each item I mark "Here" and "Matches photos," with the seller's photo next to mine.
-- If an item is missing, my balance is recalculated and the seller is notified.
+- If an item is missing, my balance is recalculated and the seller is notified. If an item is here but doesn't match the photos, the seller is notified but the balance doesn't change; any price change is agreed between us outside the app.
 - I mark the balance paid, and the seller confirms it to complete the handoff.
 
 **US-8 (MVP)** As an incoming tenant, I want to message a seller inside the app so that I can ask questions and plan a pickup without sharing my number.
@@ -115,7 +120,11 @@ Each story follows the format "As a [role], I want [action] so that [benefit]," 
 - Phone numbers and emails stay hidden until one of us taps "Share my number."
 - Chats are deleted automatically 10 to 15 days after the later of the seller's move-out and the buyer's move-in, and the deletion date is shown at the top of the chat.
 
-### 2.3 App Workflow
+### 2.3 Wireframes
+
+The hi-fi wireframes are kept in a separate document: [handoff_wireframes.pdf](handoff_wireframes.pdf).
+
+### 2.4 App Workflow
 
 **Part 1: Signing in and adding an address**
 
@@ -178,15 +187,20 @@ flowchart TD
     D -- Wait for more requests --> D
     D -- Move-out date passes --> X([Unsold item expires, seller and requesters notified])
     D -- Accept and set advance --> E[Item hidden from others, other requests wait in line]
-    E --> F{Buyer confirms within 24 hours?}
-    F -- "No, or passes" --> G[Next in line notified, item visible again]
+    E -- Buyer asks to change advance --> E1[Seller updates the advance]
+    E1 --> E
+    E --> F{"Within 24 hours, buyer pays the advance outside the app and marks it sent?"}
+    F -- "No, passes, or time runs out" --> G[Item reopens, people in line notified]
     G --> D
-    F -- Yes --> H[Buyer pays advance outside the app and marks it sent]
-    H --> I{Seller received advance?}
-    I -- No --> H
+    F -- Yes --> Z{Advance is $0?}
+    Z -- Yes --> J
+    Z -- No --> I{Seller received advance?}
+    I -- No --> H[Buyer checks and resends]
+    H --> I
     I -- Yes --> J[Item marked sold and added to buyer's list]
+    J -- Either side cancels --> G
     J --> K[Move-in day: check each item against seller's photos]
-    K --> L[Balance recalculated for missing items]
+    K --> L[Balance recalculated for missing items; mismatches reported to seller]
     L --> M[Buyer pays balance outside the app and marks it paid]
     M --> N[Seller confirms receipt]
     N --> O([Handoff complete, added to History])
@@ -194,7 +208,7 @@ flowchart TD
 
 ## 3. Requirements
 
-Each requirement is marked **MVP** (critical for the minimum viable product) or **Backlog** (saved for a future release). The Story column links each requirement to the user stories in Section 2.2. In-app payments, delivery or moving services, storage, and exporting unclaimed items to other marketplaces are out of scope.
+Each requirement is marked **MVP** (critical for the minimum viable product) or **Backlog** (saved for a future release). The Story column links each requirement to the user stories in Section 2.2. In-app payments, resolving disputes over money or item condition, delivery or moving services, storage, and exporting unclaimed items to other marketplaces are out of scope.
 
 ### 3.1 Functional Requirements
 
@@ -216,18 +230,18 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-14 | Item details | The system shall show each item's photos, condition, price, unit, and seller. | MVP | US-4 |
 | FR-15 | Requests | The system shall let buyers buy at the listed price or offer a different price, and keep requests open until resolved. | MVP | US-5 |
 | FR-16 | Request review | The system shall show sellers each requester's name and unit, and let them counter or wait for more requests. | MVP | US-6 |
-| FR-17 | Custom sorting | The system shall let users choose the sort field (price, date listed, move-out date, or unit) and order on Browse and Requests, and remember the choice. | MVP | US-4, US-6 |
+| FR-17 | Custom sorting | The system shall let users choose the sort field and order, and remember the choice: on Browse by price, date listed, move-out date, or unit; on Requests by amount, newest, or unit. | MVP | US-4, US-6 |
 | FR-18 | Accept and queue | The system shall hide an accepted item from others and keep the other requests in line. | MVP | US-6 |
 | FR-19 | Next-in-line view | The system shall show sellers who is next in line under an accepted item. | MVP | US-6 |
-| FR-20 | Confirmation window | The system shall give buyers 24 hours to confirm an accepted request, then offer it to the next person in line. | MVP | US-5 |
-| FR-21 | Advance | The system shall let the seller set an advance from $0 to the full price, and mark the item sold when the seller confirms it. | MVP | US-6 |
+| FR-20 | Confirmation window | The system shall give buyers 24 hours after acceptance to confirm by marking the advance sent, or by confirming a $0 advance. If the buyer passes or the window ends, the system shall reopen the item to everyone at the address and notify the requests in line. | MVP | US-5, US-6 |
+| FR-21 | Advance | The system shall let the seller set an advance from $0 to the full price when accepting, let the buyer ask to change it, and mark the item sold when the seller confirms receiving it, or immediately when the buyer confirms a $0 advance. The buyer records how they paid (Venmo, Zelle, or cash); these buttons only record the method and do not open any app (see FR-29). | MVP | US-5, US-6 |
 | FR-22 | No in-app payments | The system shall never process, hold, or refund payments. | MVP | US-6 |
 | FR-23 | My items | The system shall show buyers their items bought and balance due, and sellers their sold and unsold items with requests. | MVP | US-6, US-7 |
 | FR-24 | Pickup scheduling | The system shall let buyers and sellers record a pickup time for items in other units. | Backlog | US-7 |
 | FR-25 | Expiry | The system shall expire unsold items on the seller's move-out date and remind the seller 3 days before. | MVP | US-6 |
-| FR-26 | Move-in check | The system shall let buyers check each item against the seller's photos and recalculate the balance for missing items. | MVP | US-7 |
+| FR-26 | Move-in check | The system shall let buyers check each item against the seller's photos and recalculate the balance for missing items. Items that are present but don't match the photos shall be reported to the seller without changing the balance. | MVP | US-7 |
 | FR-27 | Move-in undo | The system shall let buyers undo a move-in confirmation within 24 hours. | Backlog | US-7 |
-| FR-28 | Closing the handoff | The system shall let the buyer mark the balance paid and the seller confirm it. | MVP | US-7 |
+| FR-28 | Closing the handoff | The system shall let the buyer mark the balance paid, recording how they paid (Venmo, Zelle, or cash), and let the seller confirm it. The payment-method buttons only record the method and do not open any app (see FR-29). | MVP | US-7 |
 | FR-29 | Payment shortcuts | The system shall open Venmo or Zelle with the amount filled in. | Backlog | US-7 |
 | FR-30 | Notifications | The system shall send push alerts for every change on a user's handoffs, each with an action, following the user's alert settings. | MVP | US-5, US-6 |
 | FR-31 | Listing reports | The system shall let users report a listing and hide it until it is reviewed. | MVP | US-4 |
@@ -237,9 +251,11 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-35 | Ads | The system shall show banner ads only on Browse and My items. | MVP | None |
 | FR-36 | In-app chat | The system shall provide a temporary chat for each item and buyer, with contact details hidden until a user taps "Share my number." | MVP | US-8 |
 | FR-37 | Localization | The system shall support languages other than English. | Backlog | None |
-| FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo and phone number, after a user's first sign-in. | MVP | US-1 |
-| FR-39 | History | The system shall list a user's past handoffs with each item bought or sold, its amount, its date, and how it ended. | Backlog | US-1 |
-| FR-40 | Map view | The system shall show the address on a map with its distance to campus and the number of items in each unit, and open directions. | Backlog | US-4 |
+| FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo, a phone number, and whether to turn on push alerts, after a user's first sign-in. | MVP | US-1 |
+| FR-39 | History | The system shall list a user's past handoffs with each item bought, sold, or expired, its amount, its date, and how it ended. | MVP | US-1 |
+| FR-40 | Map view | The system shall show the address on a map with its distance to Northeastern's Boston campus and the number of items in each unit, and open directions. | MVP | US-4 |
+| FR-41 | Search | The system shall let buyers search the items at their address by keyword in the title, category, and description. | MVP | US-4 |
+| FR-42 | Cancel a deal | The system shall let either the buyer or the seller cancel a deal before the handoff is complete, reopen the item if it hasn't expired, and notify the other person and the requests in line. The system shall not track or refund money already paid. | MVP | US-5, US-6 |
 
 ### 3.2 Non-Functional Requirements
 
@@ -293,15 +309,16 @@ gantt
     My items selling list                 :b3, 2026-11-20, 4d
 
     section Sprint 3
-    Browse and item detail                :c1, 2026-11-24, 4d
+    Browse, search, and item detail       :c1, 2026-11-24, 4d
     Chat                                  :c2, 2026-11-24, 6d
-    Requests, counters, accept, and queue :c3, after c1, 5d
+    Requests, counters, accept, queue, cancel :c3, after c1, 5d
 
     section Sprint 4
     Advance and marking sold              :e1, 2026-12-01, 3d
     My items buying list and expiry       :e2, 2026-12-01, 4d
     Move-in check and paying the balance  :e3, after e1, 3d
     Alerts, reporting, help, and ads      :e4, 2026-12-03, 4d
+    Map view and History                  :e5, 2026-12-01, 4d
 
     section Testing and pitch
     Unit tests with Mockito and coverage  :t0, 2026-12-04, 4d

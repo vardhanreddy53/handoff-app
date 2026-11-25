@@ -1,1 +1,1 @@
-// Screen: move-in check. 'Here' and 'Matches photos' per item, seller photo beside buyer photo (FR-26).
+// Screen: move-in check. 'Here' and 'Matches photos' per item; balance changes only for missing items (FR-26).

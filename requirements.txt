@@ -19,8 +19,12 @@ firebase-authentication    # Email-link sign-in (northeastern.edu only)
 cloud-firestore
 cloud-storage
 cloud-messaging            # push alerts (FR-30)
-cloud-functions            # expiry + 3-day reminder (FR-25), 24 h window (FR-20), chat deletion (FR-36); Blaze plan
+cloud-functions            # 6-digit code sign-in with custom tokens (FR-2), expiry + 3-day reminder (FR-25), 24 h window (FR-20), chat deletion (FR-36); Blaze plan
 firebase-ai-logic          # image recognition for AI listing drafts (FR-9)
+maps-sdk                   # Google Cloud: Maps SDK for Android and iOS (FR-40)
+places-api                 # Google Cloud: Places API for address autocomplete (FR-5)
+trigger-email-extension    # Firebase extension: sends the sign-in email with the link and 6-digit code (FR-2)
+email-provider             # SMTP account for Trigger Email (e.g. SendGrid or Gmail SMTP)
 
 # ---------- Dart packages (mirrors pubspec.yaml) ----------
 firebase_core==^5.2.0
@@ -34,6 +38,9 @@ provider==^6.1.5+1         # state management
 go_router==^18.1.4         # navigation
 image_picker==^1.2.4       # camera and gallery (FR-8)
 google_mobile_ads==^9.2.0  # AdMob banners (FR-35)
+google_maps_flutter==^2.19.0 # map view (FR-40); needs a Maps API key
+url_launcher==^6.3.3       # open directions in the maps app (FR-40)
+http==^1.6.0               # Google Places API calls (FR-5)
 shared_preferences==^2.5.6 # remembered sort choice (FR-17)
 intl==^0.20.3              # dates, currency
 timezone==^0.11.2          # Boston time + local time (NFR-8)

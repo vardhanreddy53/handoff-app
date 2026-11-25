@@ -27,12 +27,14 @@ About 70% of Boston leases turn over on **September 1**. Outgoing tenants have d
 | 🔐 | **Verified students only** | Passwordless sign-in with a @northeastern.edu email link, or a 6-digit code on another device |
 | 🏢 | **Address and unit matching** | "Apt #2", "Unit 2", "#2", and "2" all resolve to the same unit, so roommates list together |
 | 📸 | **AI-assisted listings** | Snap up to five photos and the app drafts the title, category, and description for the seller to confirm. Sellers always set the price |
-| 🛋️ | **Building-wide browsing** | See every item from every unit at your new address, filtered by unit and sorted your way |
+| 🛋️ | **Building-wide browsing** | See every item from every unit at your new address. Search, filter by unit, and sort your way |
+| 🗺️ | **Map view** | See your building on a map with its distance to Northeastern's Boston campus and items per unit, and get directions |
 | 💬 | **Private chat** | Message sellers without sharing your phone number. Chats delete themselves after the move |
 | 🤝 | **Fair requests** | Buy at the listed price or make an offer. Sellers compare requests, counter, and accept, and the others wait in line |
-| ⏱️ | **24-hour confirmation** | Accepted buyers confirm within 24 hours, or the item goes to the next person in line |
-| 💵 | **Advance (token)** | Sellers can ask for a small advance to lock in a serious buyer. Payments happen outside the app |
+| ⏱️ | **24-hour confirmation** | Accepted buyers confirm within 24 hours by sending the advance, or the item reopens to everyone in the building |
+| 💵 | **Advance** | Sellers can ask for a small advance to lock in a serious buyer, and buyers can ask to change it. Payments happen outside the app |
 | ✅ | **Move-in check** | On move-in day, check each item against the seller's photos. The balance adjusts automatically for anything missing |
+| 🗂️ | **History** | Look back at past handoffs: every item bought or sold, its amount, and how it ended |
 | 🔔 | **Real-time alerts** | Push notifications for every change, shown in Boston time and your local time |
 | 🌗 | **Accessible by design** | Light and dark themes, WCAG 2.1 AA contrast, screen-reader labels, and plain language |
 
@@ -62,12 +64,13 @@ flowchart LR
 | Mobile app | Flutter (Dart), one codebase for iOS and Android |
 | State management | `provider` |
 | Navigation | `go_router` with a persistent bottom tab bar |
-| Authentication | Firebase Authentication (email-link sign-in, domain-restricted) |
+| Authentication | Firebase Authentication (email-link sign-in, domain-restricted), plus a Cloud Function for the 6-digit code |
 | Database | Cloud Firestore |
 | Media | Cloud Storage |
 | Image recognition | Firebase AI Logic (vision model) |
 | Notifications | Firebase Cloud Messaging |
 | Scheduled jobs | Cloud Functions (expiry, reminders, confirmation windows, chat cleanup) |
+| Maps and places | Google Maps (`google_maps_flutter`) and Google Places autocomplete |
 | Ads | Google AdMob |
 | Testing | `flutter_test` and Mockito, with a 70% coverage target on business logic |
 
@@ -92,20 +95,20 @@ lib/
 ├── data/
 │   ├── models/           # User, Address, Unit, Handoff, Item, Request, Advance, Chat, ...
 │   ├── repositories/     # One per domain area
-│   └── services/         # Firebase, Storage, Vision, Places, Push, Ads, Preferences
+│   └── services/         # Firebase, Storage, Vision, Places, Maps, Push, Ads, Preferences
 └── features/
     ├── auth/             # Sign in, enter code, complete profile
     ├── home/             # Every handoff the user is part of
     ├── address/          # Address, unit, and move date
     ├── listing/          # Photo capture, AI draft review, manage item
-    ├── browse/           # Browse, item detail, sorting, reporting
+    ├── browse/           # Browse, item detail, sorting, map view, reporting
     ├── requests/         # Offers, requests, accept, confirmation
     ├── advance/          # Send and confirm the advance
     ├── my_items/         # Buying and selling lists
     ├── move_in/          # Move-in check and closing the handoff
     ├── chat/
     ├── alerts/
-    └── profile/          # Profile, alert settings, help
+    └── profile/          # Profile, alert settings, history, help
 test/                     # Mirrors lib/
 functions/                # Cloud Functions
 firestore.rules
@@ -155,19 +158,18 @@ flutter test --coverage
 - [ ] AI-assisted listings
 - [ ] Browsing, chat, and requests
 - [ ] Advance, My items, and move-in check
-- [ ] Alerts, reporting, help, and ads
+- [ ] Map view, history, alerts, reporting, help, and ads
 - [ ] Testing and usability study
 
-**Planned for a future release:** pickup scheduling, Venmo and Zelle shortcuts, map view, handoff history, move-in undo, offline move-in check, building aliases, user reports, reliability records, and localization.
+**Planned for a future release:** pickup scheduling, Venmo and Zelle shortcuts, move-in undo, offline move-in check, building aliases, user reports, reliability records, and localization.
 
 ## Documentation
 
 | Document | Description |
 |---|---|
-| [Software Requirements Specification](handoff_srs.md) | User stories, functional and non-functional requirements, project timeline |
+| [Software Requirements Specification](handoff_srs.md) | User stories, functional and non-functional requirements, wireframes, project timeline |
 | [App and Workflow Guide](Handoff_App_and_Workflow_Guide.md) | Screen-by-screen workflow, item and request states, privacy rules, data model |
 | [Class Diagram](class_diagram.md) | Entities, repositories, and services, with fields, methods, and relationships |
-| [Wireframes (PDF)](handoff_wireframes.pdf) · [Figma](https://www.figma.com/design/LBwnvvJXeeYwPVZVkofdeC) | Hi-fi wireframes |
 
 ## Team
 

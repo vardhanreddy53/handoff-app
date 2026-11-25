@@ -1,1 +1,1 @@
-// Screen: pay balance. Buyer marks balance paid, seller confirms (FR-28). Venmo/Zelle shortcuts are Backlog (FR-29).
+// Screen: pay balance. Buyer picks how they paid (Venmo, Zelle, cash; record only) and marks paid, seller confirms (FR-28).

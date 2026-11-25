@@ -1,10 +1,10 @@
 # Handoff: App and Workflow Guide
 
-*How the app works, end to end, as designed in Revision 3 of the wireframes*
+*How the app works, end to end*
 
 Sai Vardhan Reddy Pathuri, Sai Dheekshit Reddy Antham. Mobile Application Development, Northeastern University
 
-**How to read this guide.** Sections 1 to 4 explain what Handoff is and the vocabulary it uses. Section 5 walks through every step of the workflow in order, with the screens that support it. Sections 6 to 9 collect the rules in one place: item and request states, who can see what, timing, and the data model. Sections 10 to 15 cover the technology, ads, edge cases, planned changes, open decisions, and scope. Screen numbers refer to Revision 3 of the wireframes.
+**How to read this guide.** Sections 1 to 4 explain what Handoff is and the vocabulary it uses. Section 5 walks through every step of the workflow in order, with the screens that support it. Sections 6 to 9 collect the rules in one place: item and request states, who can see what, timing, and the data model. Sections 10 to 15 cover the technology, ads, edge cases, changes from user testing, open decisions, and scope. Requirement IDs (US-, FR-, NFR-) refer to the SRS, which is also where the wireframes are referenced.
 
 > **The final SRS ([handoff_srs.md](handoff_srs.md)) is the source of truth.** This guide has been updated to match it. Features the SRS marks **Backlog** are labeled that way here and are not part of the MVP.
 
@@ -40,9 +40,10 @@ Existing marketplaces match strangers by location or by school, so every sale st
 | Request | A buyer's interest in an item. It is either "Buy" at the listed price or "Offer a price" with a different amount. |
 | Counter | A seller's reply to an offer with a different price. |
 | Accept | The seller choosing one request. The item is then hidden from everyone except the seller and that buyer. |
-| Confirmation window | The 24 hours a buyer has to confirm an accepted request before the next person in line is offered the item. |
-| Advance (token) | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app. The buyer marks it sent, and the seller confirms it was received. Confirming the advance marks the item sold. |
-| Sold | The state an item reaches when the seller confirms the advance. A sold item is added to the buyer's list and no longer expires. |
+| Confirmation window | The 24 hours after the seller accepts, in which the buyer pays the advance outside the app and marks it sent (or simply confirms a $0 advance). If the buyer passes or time runs out, the item reopens to everyone at the address. |
+| Advance | A payment the seller asks for when accepting a request, from $0 up to the full price, which shows the buyer is serious. It is paid outside the app, and the buyer can ask the seller to change it. The buyer marks it sent, and the seller confirms it was received. Confirming the advance marks the item sold. |
+| Sold | The state an item reaches when the seller confirms the advance, or as soon as the buyer confirms a $0 advance. A sold item is added to the buyer's list and no longer expires. |
+| Cancel | The buyer or the seller ending a deal before the handoff is complete. The item reopens if it hasn't expired, and any money already paid is settled between the two students. |
 | Balance | The agreed price minus the advance. The buyer pays it after checking the item on move-in day. |
 | My items | The tab that holds two lists: Buying (what you have bought, grouped by seller and unit) and Selling (your unsold and sold items, with requests). |
 | Move-in check | The buyer's check on move-in day that each item is present and matches the seller's photos. |
@@ -62,7 +63,7 @@ Students who have signed a lease and want a furnished room on day one. Many are 
 ### Roommates and people with both roles
 
 - Several roommates moving out of the same unit all list into that one unit. Each item belongs to whoever listed it.
-- One account can be moving out of one address and moving into another at the same time. Home shows both handoffs side by side (screen 3).
+- One account can be moving out of one address and moving into another at the same time. Home shows both handoffs side by side.
 
 - Co-op cycles create smaller turnover waves in January and July, when one room changes hands while the rest of the unit stays.
 
@@ -75,35 +76,35 @@ A complete handoff for one item moves through these stages. Section 5 explains e
 | 1 | Sign in | Enter a Northeastern email and open the sign-in link. | Both |
 | 2 | Add address | Enter the street address, unit, and move date. The app finds or creates the address and unit. | Both |
 | 3 | List items | Photograph each item, check the AI draft, set a price, and publish. | Seller |
-| 4 | Browse | See every item from every unit at your address, filtered by unit. | Buyer |
+| 4 | Browse | See every item from every unit at your address, filtered by unit, searched, sorted, or on a map. | Buyer |
 | 5 | Chat (optional) | Ask the seller questions or request more photos. | Both |
 | 6 | Request | Buy at the listed price or offer a different price. | Buyer |
 | 7 | Choose | Compare all requests, wait for more if you like, and accept one. | Seller |
-| 8 | Confirm | Confirm the accepted request within 24 hours. | Buyer |
-| 9 | Advance | Send the agreed advance outside the app and mark it sent. | Buyer |
-| 10 | Mark sold | Confirm the advance arrived. The item is now sold. | Seller |
-| 11 | Move-in check | On move-in day, check each item against the seller's photos. | Buyer |
-| 12 | Pay and close | Pay the balance outside the app. The seller confirms receipt. | Both |
+| 8 | Confirm | Within 24 hours, pay the advance outside the app and mark it sent, or pass. | Buyer |
+| 9 | Mark sold | Confirm the advance arrived. The item is now sold. A $0 advance is sold as soon as the buyer confirms. | Seller |
+| 10 | Move-in check | On move-in day, check each item against the seller's photos. | Buyer |
+| 11 | Pay and close | Pay the balance outside the app. The seller confirms receipt. | Both |
 
 ## 5. The Workflow in Detail
 
 ### 5.1 Signing in
 
-There is no separate sign-up and sign-in. New and returning users both enter their Northeastern email and tap "Email me a sign-in link" (screen 1). If the email doesn't end in @northeastern.edu, an inline error appears immediately and the button stays disabled.
+There is no separate sign-up and sign-in. New and returning users both enter their Northeastern email and tap "Email me a sign-in link". If the email doesn't end in @northeastern.edu, an inline error appears immediately and the button stays disabled.
 
-The app sends a one-time sign-in link that expires after 15 minutes (screen 2). The screen shows the address it was sent to, an "Edit" option for typos, a button to open the mail app, and a resend timer. If the user opens the email on a laptop instead of the phone, the email also contains a 6-digit code they can type into the phone to finish signing in. Until the email is verified, the user cannot list, request, or browse.
+The app sends a one-time sign-in link that expires after 15 minutes. The screen shows the address it was sent to, an "Edit" option for typos, a button to open the mail app, and a resend timer. If the user opens the email on a laptop instead of the phone, the email also contains a 6-digit code they can type into the phone to finish signing in. Until the email is verified, the user cannot list, request, or browse.
 
-After the first sign-in, the user completes their profile (FR-38): a display name, and optionally a photo and a phone number. The phone number stays hidden from other users.
+After the first sign-in, the user completes their profile (FR-38): a display name, and optionally a photo, a phone number, and push alerts on or off. The phone number stays hidden from other users.
 
-*Screen 1: Sign in · Screen 2: Check your inbox · Screen 3: Home*
+The 6-digit code (FR-2) is not a built-in Firebase feature. A Cloud Function sends one email with both the sign-in link and the code, and signs the user in when the code is entered.
+
 
 ### 5.2 Home
 
-After signing in, returning users land on Home (screen 3). It shows every handoff they are part of as a card: the role (moving in or moving out) and the move date, the address and unit, and a summary such as "2 bought," "3 unsold," or "4 requests." Tapping a card opens My items for that handoff. Below the cards are two buttons to start a new handoff, "Moving out" and "Moving in." A bottom tab bar is always visible with Home, Browse, My items, Alerts, and Profile.
+After signing in, returning users land on Home. It shows every handoff they are part of as a card: the role (moving in or moving out) and the move date, the address and unit, and a summary such as "2 bought," "3 unsold," or "4 requests." Tapping a card opens My items for that handoff. Below the cards are two buttons to start a new handoff, "Moving out" and "Moving in." A bottom tab bar is always visible with Home, Browse, My items, Alerts, and Profile.
 
 ### 5.3 Adding an address
 
-Starting a handoff opens the address form (screens 4 and 5). The role the user chose on Home is carried over and shown as a fixed header ("I'm moving out" or "I'm moving in") with a small "Change" link, so the user can't accidentally fill in the wrong role. The form has three fields: the street address, the apartment or unit, and the move-out or move-in date.
+Starting a handoff opens the address form. The role the user chose on Home is carried over and shown as a fixed header ("I'm moving out" or "I'm moving in") with a small "Change" link, so the user can't accidentally fill in the wrong role. The form has three fields: the street address, the apartment or unit, and the move-out or move-in date.
 
 #### How the address and unit are matched
 
@@ -119,80 +120,79 @@ For an outgoing tenant, the next step is adding items. For an incoming tenant, t
 
 Privacy: a unit number is only shown to people who have added themselves to that address.
 
-*Screen 4: Address (moving out) · Screen 5: Address (moving in) · Screen 6: My items: selling*
 
 ### 5.4 Listing an item
 
-From My items (Selling), the seller taps "Add item" and the camera opens (screen 7). They can take up to five photos per item or pick them from the gallery. A strip along the bottom shows taken photos and empty slots, and a hint reminds them to fit the whole item in the frame. "Next: review item" moves on.
+From My items (Selling), the seller taps "Add item" and the camera opens. They can take up to five photos per item or pick them from the gallery. A strip along the bottom shows taken photos and empty slots, and a hint reminds them to fit the whole item in the frame. "Next: review item" moves on.
 
-An off-the-shelf vision model identifies the item and drafts a title, category, and short description (screen 8). Every AI-filled field is highlighted in yellow until the seller taps to confirm or edit it. Fields the model is unsure about carry a "Not sure" badge. Publish stays disabled, with a label such as "Confirm 2 fields to publish," until every highlighted field is confirmed. The seller also picks a condition (Like new, Good, or Fair).
+An off-the-shelf vision model identifies the item and drafts a title, category, and short description. Every AI-filled field is highlighted in yellow until the seller taps to confirm or edit it. Fields the model is unsure about carry a "Not sure" badge. Publish stays disabled, with a label such as "Confirm 2 fields to publish," until every highlighted field is confirmed. The seller also picks a condition (Like new, Good, or Fair).
 
 The seller must set the price. A "Free" toggle sets it to $0 and disables the price field. The app never suggests or sets a price.
 
-If recognition fails or the connection drops, the photos are kept and an error explains what happened (screen 9). The seller can try again or fill in every field by hand, and nothing they entered is lost.
+If recognition fails or the connection drops, the photos are kept and an error explains what happened. The seller can try again or fill in every field by hand, and nothing they entered is lost.
 
-*Screen 7: Photograph item · Screen 8: Review AI draft · Screen 9: Recognition failed · Screen 10: Manage item*
 
 #### Managing an item
 
-Tapping any item on My items (Selling) opens its management page (screen 10). From here the seller can change the price, edit details and photos, view the requests and chats on the item, or remove it. If a buyer has asked for more photos, the request appears at the top with an "Add photos" shortcut. Once an item is sold, its price and details are locked.
+Tapping any item on My items (Selling) opens its management page. From here the seller can change the price, edit details and photos, view the requests and chats on the item, or remove it. If a buyer has asked for more photos, the request appears at the top with an "Add photos" shortcut. Once an item is sold, its price and details are locked.
 
 ### 5.5 Browsing
 
-Browse (screen 11) shows every available item at the buyer's address, from every unit. Filter chips narrow it to "All," "Unit 2 (yours)," "Unit 1," and so on, and every tile carries a tag saying where the item is: "Your unit" if it stays in place, or the unit number if it needs carrying. The buyer chooses the sort field (price, date listed, move-out date, or unit) and the order, and the app can remember the choice (FR-17). A map view of the building is planned for a later release (FR-40, Backlog). Items that have been accepted or sold for someone else are not shown. A banner ad sits just above the tab bar.
+Browse shows every available item at the buyer's address, from every unit. A search box finds items by keyword in the title, category, and description (FR-41). Filter chips narrow it to "All," "Unit 2 (yours)," "Unit 1," and so on, and every tile carries a tag saying where the item is: "Your unit" if it stays in place, or the unit number if it needs carrying. The buyer chooses the sort field (price, date listed, move-out date, or unit) and the order, and the app can remember the choice (FR-17). A List / Map switch shows the building on a map with its distance to Northeastern's Boston campus and the number of items in each unit, and can open directions (FR-40). Items that have been accepted or sold for someone else are not shown. A banner ad sits just above the tab bar.
 
-Tapping an item opens its detail page (screen 12). It shows a photo carousel, title, price, condition, description, location tag, and the seller's name and move-out date. From here the buyer can message the seller, ask for more photos, or report the listing. The two main buttons are "Offer a price" and "Buy for $40."
+Tapping an item opens its detail page. It shows a photo carousel, title, price, condition, description, location tag, and the seller's name and move-out date. From here the buyer can message the seller, ask for more photos, or report the listing. The two main buttons are "Offer a price" and "Buy for $40."
 
-*Screen 11: Browse · Screen 12: Item detail · Screen 13: Offer a price · Screen 14: Chat*
 
 ### 5.6 Chatting
 
-Chat lets a buyer ask about an item before or after requesting it (screen 14). There is a separate chat for each item and each buyer, so a seller with three interested buyers has three separate conversations. Chats are reached from the item page, the seller's item page, and alerts.
+Chat lets a buyer ask about an item before or after requesting it. There is a separate chat for each item and each buyer, so a seller with three interested buyers has three separate conversations. Chats are reached from the item page, the seller's item page, and alerts.
 
 - Phone numbers and emails stay hidden. Either person can tap "Share my number" once they're comfortable, for example after agreeing on a price.
 - Chats are temporary. A chat is deleted automatically 10 to 15 days after the later of the seller's move-out and the buyer's move-in, and the deletion date is shown at the top of every chat.
 
 ### 5.7 Sending a request
 
-The buyer either taps "Buy for $40" to request at the listed price or "Offer a price" to propose a different amount, with an optional message (screen 13). Before sending, the sheet explains two things:
+The buyer either taps "Buy for $40" to request at the listed price or "Offer a price" to propose a different amount, with an optional message. Before sending, the sheet explains two things:
 
 - What the seller sees: the buyer's name and the unit they're moving into, but not their phone or email.
 - How long the request lasts: there is no timer. A request stays open until the item is sold, the listing expires at the seller's move-out, or the buyer withdraws it.
 
 ### 5.8 Choosing a request (seller)
 
-Each item's Requests page (screen 15) lists every request. Each one shows the buyer's name, the unit they're moving into (with a "Your unit" tag for buyers moving into the seller's own unit), whether they asked to buy at the listed price or offered a different amount, and buttons to message, counter, or accept. The seller can handle several requests at once and doesn't have to answer quickly. They can wait until more people have requested and then pick the offer they prefer. Requests can be sorted with the same options as Browse (FR-17).
+Each item's Requests page lists every request. Each one shows the buyer's name, the unit they're moving into (with a "Your unit" tag for buyers moving into the seller's own unit), whether they asked to buy at the listed price or offered a different amount, and buttons to message, counter, or accept. The seller can handle several requests at once and doesn't have to answer quickly. They can wait until more people have requested and then pick the offer they prefer. Requests can be sorted by amount, newest, or unit (FR-17).
 
-Accepting opens a confirmation sheet (screen 16) where the seller sets the advance, from $0 up to the full price (FR-21). The sheet explains the consequences: the item is hidden from everyone else, the buyer has 24 hours to confirm, and the other requesters stay in line. If the deal falls through, the item reappears and those requesters are notified.
+Accepting opens a confirmation sheet where the seller sets the advance, from $0 up to the full price (FR-21). The sheet explains the consequences: the item is hidden from everyone else, the buyer has 24 hours to confirm, and the other requesters stay in line. If the deal falls through, the item reopens to everyone and those requesters are notified, and the seller can accept another request.
 
-*Screen 15: Requests · Screen 16: Accept a request · Screen 17: Offer accepted · Screen 18: Send an advance*
 
 ### 5.9 Confirming (buyer)
 
-The buyer is notified that their request was accepted (screen 17). The screen shows the item, the agreed price, and a countdown for the 24-hour confirmation window. "Confirm and continue" moves to the advance step. If the buyer declines or the window runs out, the item goes to the next person in line, who is notified.
+The buyer is notified that their request was accepted and opens the advance step. It shows the item, the agreed price, the advance the seller asked for, and the 24-hour deadline in Boston time and local time (NFR-8). Within those 24 hours, the buyer confirms by paying the advance outside the app and tapping "I've sent $10," or taps "Pass on this item" (no penalty). If the advance is $0, the buyer just confirms and the item is sold right away. If the buyer passes or the 24 hours run out, the item reopens to everyone at the address, the people in line are notified, and the seller can accept another request (FR-20).
 
-### 5.10 The advance (token)
+### 5.10 The advance
 
 The advance is how Handoff separates real buyers from casual requests. It is a payment the seller asks for when accepting a request, anywhere from $0 to the full price. It is paid outside the app with Venmo, Zelle, or cash.
 
-- On the advance screen (screen 18), the buyer sees the agreed price, the advance the seller asked for, and the balance due at move-in calculated automatically. Deadlines are shown in Boston time and local time (NFR-8), and "Pass on this item" is available with no penalty.
-- The buyer pays the seller outside the app, then taps "I've sent $10."
+- On the advance screen, the buyer sees the agreed price, the advance the seller asked for, and the balance due at move-in calculated automatically. The buyer can tap "Ask to change" to ask the seller for a different advance, and the seller can update it.
+- The buyer pays the seller outside the app, picks how they paid (Venmo, Zelle, or cash), and taps "I've sent $10." These buttons only record the payment method and do not open any app (FR-21).
 
-- The seller is asked "Did you get Arjun's advance?" (screen 19) and checks their payment app.
+- The seller is asked "Did you get Arjun's advance?" and checks their payment app.
 - If the seller taps "Confirm," the item is marked sold. It is added to the buyer's list and moved to "Sold" on the seller's list.
 
 - If the seller taps "Not received," the buyer is told so they can check and resend.
 
 The app takes no responsibility for advances. It doesn't hold, verify, or refund them, and a warning on the advance screen says so. Any dispute over an advance is between the two students.
 
-*Screen 19: Confirm advance · Screen 20: My items: buying · Screen 21: Move-in check · Screen 22: Confirm move-in*
+#### Cancelling a deal
+
+Either the buyer or the seller can cancel a deal at any point before the handoff is complete (FR-42). The other person and the requests in line are notified, and the item reopens if it hasn't expired. The app does not track or refund money already paid. Settling it is the responsibility of both students.
+
 
 ### 5.11 My items
 
 My items is the shared record of every deal, and it replaces the shared checklist from earlier versions. A toggle at the top switches between two lists.
 
-- **Buying (screen 20):** every item the user has bought, grouped by seller and unit (for example, "From Maya C., your unit" and "From Leo M., Unit 1"). Each item shows its price, the advance paid, and the balance due. Pickup scheduling for items in other units is planned for a later release (FR-24, Backlog). The total due at move-in is at the bottom, along with a "Start move-in check" button.
-- **Selling (screen 6):** unsold items with their request counts, and sold items with the buyer's name and advance. A banner warns when unsold items will expire. Under each accepted item, the seller sees who is next in line (FR-19).
+- **Buying:** every item the user has bought, grouped by seller and unit (for example, "From Maya C., your unit" and "From Leo M., Unit 1"). Each item shows its price, the advance paid, and the balance due. Pickup scheduling for items in other units is planned for a later release (FR-24, Backlog). The total due at move-in is at the bottom, along with a "Start move-in check" button.
+- **Selling:** unsold items with their request counts, and sold items with the buyer's name and advance. A banner warns when unsold items will expire. Under each accepted item, the seller sees who is next in line (FR-19).
 
 ### 5.12 Expiry
 
@@ -200,30 +200,29 @@ Listings are tied to the seller's move-out date. Three days before, the seller g
 
 ### 5.13 The move-in check
 
-On move-in day, the buyer opens My items (Buying) and starts the move-in check (screen 21). For each item, they see the seller's photo next to a space for their own photo, and two toggles: "Here" and "Matches photos." If an item is missing or doesn't match, the buyer adds a note, and the seller will be notified. Offline use of the move-in check is planned for a later release (NFR-11, Backlog).
+On move-in day, the buyer opens My items (Buying) and starts the move-in check. For each item, they see the seller's photo next to a space for their own photo, and two toggles: "Here" and "Matches photos." If an item is missing, the buyer marks it and the seller is notified. If an item is here but doesn't match the photos, the buyer adds a note and the seller is notified, but the balance doesn't change; any price change is agreed between the two students outside the app (FR-26). Offline use of the move-in check is planned for a later release (NFR-11, Backlog).
 
-Before confirming, a dialog (screen 22) summarizes what was received and recalculates the balance owed to each seller. For example, if the desk is missing, the balance to Maya changes from $55 to $30. Undoing a confirmation is planned for a later release (FR-27, Backlog).
+Before confirming, a dialog summarizes what was received and recalculates the balance owed to each seller. For example, if the desk is missing, the balance to Maya changes from $55 to $30. Undoing a confirmation is planned for a later release (FR-27, Backlog).
 
 ### 5.14 Paying the balance and closing
 
-The final screen (screen 23) lists each seller with the balance owed. The buyer pays outside the app (Venmo, Zelle, or cash). Sellers with nothing left to pay are marked "Nothing to pay." After paying, the buyer taps "I've paid," and the seller confirms receipt, which closes the handoff. Venmo and Zelle buttons that open with the amount filled in are planned for a later release (FR-29, Backlog).
+The final screen lists each seller with the balance owed. The buyer pays outside the app. Sellers with nothing left to pay are marked "Nothing to pay." After paying, the buyer picks how they paid (Venmo, Zelle, or cash) and taps "I've paid," and the seller confirms receipt, which closes the handoff (FR-28). These buttons only record the payment method and do not open any app. Opening Venmo or Zelle with the amount filled in is planned for a later release (FR-29, Backlog).
 
-*Screen 23: Pay what's left · Screen 24: Alerts · Screen 25: Profile · Screen 26: Report listing*
 
 ### 5.15 Alerts
 
-Alerts (screen 24) cover both roles in one feed, grouped by day, each with an inline action such as "Confirm," "View," or "Reply." They are also sent as push notifications. Users are alerted when:
+Alerts cover both roles in one feed, grouped by day, each with an inline action such as "Confirm," "View," or "Reply." They are also sent as push notifications. Users are alerted when:
 
 - Sellers: a new request, offer, or chat message arrives; a buyer asks for more photos; a buyer confirms or passes; a buyer marks an advance sent; unsold items expire in 3 days; items have expired.
 - Buyers: a request is accepted or countered; the confirmation window is running out; the seller confirms or doesn't receive the advance; new photos are added; an item they requested is sold to someone else; the move-in date is near.
 
 ### 5.16 Profile and help
 
-Profile (screen 25) shows the user's name and verified Northeastern email. From here users can edit their name, photo, and phone, change their alert settings, read "How Handoff works" (FR-34), sign out, or delete their account (FR-4). History of past handoffs (FR-39) and a reliability record (FR-33) are planned for a later release (Backlog).
+Profile shows the user's name and verified Northeastern email. From here users can edit their name, photo, and phone, change their alert settings, open History, read "How Handoff works" (FR-34), sign out, or delete their account (FR-4). History lists past handoffs with each item bought, sold, or expired, its amount, its date, and how it ended (FR-39). A reliability record (FR-33) is planned for a later release (Backlog).
 
 ### 5.17 Reporting and safety
 
-Any listing can be reported from its detail page (screen 26) with a reason: it doesn't match the photos, it's unsafe or prohibited, it's spam or a duplicate, or something else. A reported listing is hidden until reviewed. Reporting a person, such as a no-show, is planned for a later release (FR-32, Backlog).
+Any listing can be reported from its detail page with a reason: it doesn't match the photos, it's unsafe or prohibited, it's spam or a duplicate, or something else. A reported listing is hidden until reviewed. Reporting a person, such as a no-show, is planned for a later release (FR-32, Backlog).
 
 Safety comes from several layers: every user has a verified Northeastern email; buyers pay only a small advance before seeing an item; timestamped condition photos are compared at move-in; contact details stay hidden by default; and no payment data is ever stored. A student-to-student handoff is also safer than taking curbside furniture, which can carry bed bugs.
 
@@ -243,7 +242,7 @@ Safety comes from several layers: every user has a verified Northeastern email; 
 | Expired | Unsold at the seller's move-out date. Removed from Browse. | Seller only |
 | Removed or hidden | Removed by the seller, or hidden after a report pending review. | Seller only |
 
-Transitions back: if the buyer passes or the confirmation window runs out, an Accepted item returns to Available and the next requester is notified. If either side cancels before it is sold, the item also returns to Available.
+Transitions back: if the buyer passes or the confirmation window runs out, an Accepted item returns to Available and the requests in line are notified; the seller can then accept another request. If either side cancels before the handoff is complete, the item also returns to Available unless it has expired. Any money already paid is settled between the two students.
 
 ### Request states
 
@@ -251,11 +250,12 @@ Transitions back: if the buyer passes or the confirmation window runs out, an Ac
 | --- | --- |
 | Open | Sent and waiting. No timer. |
 | Countered | The seller proposed a different price. The buyer can accept it, offer again, or withdraw. |
-| Accepted | The seller chose this request. The buyer has 24 hours to confirm. |
-| Confirmed | The buyer confirmed and moves on to the advance. |
+| Accepted | The seller chose this request. The buyer has 24 hours to pay the advance and mark it sent, or to pass. |
+| Confirmed | The buyer marked the advance sent, or confirmed a $0 advance. |
 | Queued | Another request was accepted. This one waits in line in case that deal falls through. |
 | Passed or timed out | The buyer declined, or didn't confirm within 24 hours. |
-| Withdrawn | The buyer cancelled the request. |
+| Withdrawn | The buyer cancelled the request before it was accepted. |
+| Cancelled | The buyer or the seller cancelled the deal after acceptance. The item reopens if it hasn't expired. |
 | Closed | The item was sold to someone else or expired. The buyer is notified. |
 
 ## 7. Who Can See What
@@ -277,7 +277,7 @@ Transitions back: if the buyer passes or the confirmation window runs out, an Ac
 | --- | --- |
 | Sign-in link | Expires 15 minutes after it is sent |
 | Request | No timer. Open until sold, expired, or withdrawn |
-| Buyer confirmation window | 24 hours after the seller accepts |
+| Buyer confirmation window | 24 hours after the seller accepts, to pay the advance and mark it sent |
 | Expiry reminder | 3 days before the seller's move-out date |
 | Listing expiry | Unsold items disappear on the seller's move-out date |
 | Chat deletion | 10 to 15 days after the later of the seller's move-out and the buyer's move-in |
@@ -291,33 +291,35 @@ The main entities stored in Firestore, with their key fields.
 | **Entity** |** Key fields** |
 | --- | --- |
 | User | id, name, email, emailVerified, photoUrl, phone (hidden), alertSettings, sortPreference, createdAt |
-| Address | id, normalizedAddress (canonical key), displayAddress, city, zip |
+| Address | id, normalizedAddress (canonical key), displayAddress, city, zip, latitude, longitude |
 | Unit | id, addressId, normalizedUnit (for example "2") |
 | Handoff | id, userId, unitId, role (moving out or moving in), moveDate. One user can have several. |
-| Item | id, unitId, sellerId, title, category, condition, description, price, photoUrls, status, expiresAt (seller's move-out), aiConfirmed |
-| Request | id, itemId, buyerId, buyerUnitId, type (buy or offer), amount, counterAmount, advanceAmount (set by seller on accept), status, createdAt, acceptedAt, confirmBy |
-| Advance | id, requestId, amount, sentAt, confirmedAt, status (pending, received, not received) |
+| Item | id, unitId, sellerId, title, category, condition, description, price, photoUrls, status, createdAt (date listed), expiresAt (seller's move-out), aiConfirmed |
+| PhotoRequest | id, itemId, buyerId, note, status (open or answered), createdAt, answeredAt |
+| Request | id, itemId, buyerId, buyerUnitId, type (buy or offer), amount, counterAmount, status, createdAt, acceptedAt, confirmBy, cancelledBy |
+| Advance | id, requestId, amount (set by the seller on accept), changeRequested, method (Venmo, Zelle, or cash), sentAt, confirmedAt, status (pending, received, not received) |
 | Chat | id, itemId, buyerId, sellerId, contactsShared, deleteAt (10 to 15 days after the later of move-out and move-in) |
 | Message | id, chatId, senderId, text, sentAt |
 | MoveInCheck | id, buyerId, itemId, present, matchesPhotos, buyerPhotoUrls, note, confirmedAt |
-| Payment record | id, buyerId, sellerId, balance, buyerMarkedPaidAt, sellerConfirmedAt |
+| Payment record | id, buyerId, sellerId, balance, method (Venmo, Zelle, or cash), buyerMarkedPaidAt, sellerConfirmedAt |
 | Report | id, reporterId, targetType (listing or user), targetId, reason, details, status |
 | Notification | id, userId, type, refId, read, createdAt |
 
 ## 10. Technology
 
 - **App:** Flutter (Dart), one codebase for iOS and Android (NFR-9). State with `provider`, navigation with `go_router`. See the README for the folder layout.
-- **Sign-in:** Firebase Authentication email-link sign-in, restricted to the northeastern.edu domain, with a 6-digit code fallback for other devices.
+- **Sign-in:** Firebase Authentication email-link sign-in, restricted to the northeastern.edu domain. The 6-digit code for other devices needs a Cloud Function that emails the link and code (Firebase Trigger Email extension with an email provider) and signs the user in with a custom token.
 
 - **Database:** Cloud Firestore for users, addresses, units, items, requests, advances, chats, and checks.
 - **Photos:** Cloud Storage. Security rules limit access to people at the same address.
 
-- **Address lookup:** An address autocomplete service, normalized into a canonical address key, plus unit-number normalization.
+- **Address lookup:** Google Places API autocomplete, normalized into a canonical address key with latitude and longitude, plus unit-number normalization.
 - **Item recognition:** An off-the-shelf vision model through Firebase AI Logic that returns a title, category, description, and confidence. No custom training.
 
 - **Notifications:** Firebase Cloud Messaging for push alerts. Scheduled Cloud Functions handle expiry, reminders, confirmation windows, and chat deletion.
 - **Ads:** Google AdMob.
 
+- **Maps:** Google Maps for the map view, with directions opened in the phone's maps app (FR-40).
 - **Payments:** none (FR-22). Venmo and Zelle shortcuts are Backlog (FR-29).
 - **Testing:** `flutter_test` and Mockito, with at least 70% line coverage on business logic (NFR-15).
 
@@ -333,11 +335,14 @@ Handoff is free and earns money through Google AdMob banner ads on Browse and My
 | User moving out of one place and into another | Both handoffs appear on Home, and My items shows Buying and Selling. |
 | Same unit typed differently ("Apt #2" vs "2") | Normalized to one unit. The form shows "Saved as Unit 2." |
 | Seller waits for more requests | Allowed. Requests have no timer, but the expiry reminder prompts the seller before move-out. |
-| Buyer doesn't confirm within 24 hours | The item goes to the next person in line, who is notified. |
+| Buyer doesn't confirm within 24 hours | The item reopens to everyone, the people in line are notified, and the seller can accept another request. |
+| Advance is $0 | The item is sold as soon as the buyer confirms. |
+| Buyer wants a different advance | The buyer taps "Ask to change," and the seller can update it. |
 | Advance not received | The seller taps "Not received" and the buyer is told to check and resend. |
-| Seller or buyer backs out after the advance | The app takes no responsibility for the advance. It is settled between the two students. |
+| Seller or buyer backs out | Either side can cancel before the handoff is complete. The item reopens if it hasn't expired. The app takes no responsibility for money already paid; it is settled between the two students. |
 | No one requests an item | It expires on the move-out date, and the seller decides what to do with it. |
-| Item missing or different on move-in | The buyer marks it, adds a note, and the balance is recalculated. The seller is notified. |
+| Item missing on move-in | The buyer marks it and the balance is recalculated. The seller is notified. |
+| Item different from the photos | The buyer adds a note and the seller is notified. The balance doesn't change; any price change is agreed outside the app. |
 | Buyer confirms move-in by mistake | Backlog (FR-27): undo within 24 hours. |
 | No connection on move-in day | Backlog (NFR-11): offline move-in check that syncs later. |
 | AI recognition fails | Photos are kept, and the seller can retry or enter details by hand. |
@@ -345,12 +350,12 @@ Handoff is free and earns money through Google AdMob banner ads on Browse and My
 | Sign-in link opened on a laptop | Enter the 6-digit code on the phone. |
 | Misleading or unsafe listing | Report it. It is hidden until reviewed. |
 
-## 13. Changes Since Revision 3
+## 13. Changes from User Testing
 
-The wireframe walkthroughs with Ruchit Nagendra and Raga Paramesh, and instructor feedback, led to these changes. They are now part of the final SRS and are reflected above.
+The walkthroughs with Ruchit Nagendra and Raga Paramesh, instructor feedback, and later SRS updates led to these changes. They are now part of the final SRS and are reflected above.
 
-- **In the MVP:** the seller sets the advance when accepting (U1); Counter opens an offer sheet and the buyer is alerted (U3); a "Looks right" button in each yellow AI field (U5); next in line under each accepted item (U6); chat deletion 10 to 15 days after the later of move-out and move-in (U7); Boston time and local time together (U8); clearer "Not received" and "Pass on this item" outcomes (U9, U11); "Listed by" on roommates' items (U12); custom sorting on Browse and Requests (U15); the 6-digit sign-in code, profile setup, and light and dark themes.
-- **Backlog:** pickup scheduling (U4, FR-24), building aliases (U10, FR-7), payment shortcuts and the return prompt (U13, FR-29), cancellations on profiles (U14, FR-33), localization (U16, FR-37), History (FR-39), and the map view (FR-40).
+- **In the MVP:** the seller sets the advance when accepting (U1); Counter opens an offer sheet and the buyer is alerted (U3); a "Looks right" button in each yellow AI field (U5); next in line under each accepted item (U6); chat deletion 10 to 15 days after the later of move-out and move-in (U7); Boston time and local time together (U8); "advance" instead of "token" (NFR-7); clearer "Not received" and "Pass on this item" outcomes (U9, U11); "Listed by" on roommates' items (U12); custom sorting on Browse and Requests (U15); search (FR-41); cancelling a deal by either side (FR-42); asking to change the advance (FR-21); the 6-digit sign-in code, profile setup, History (FR-39), the map view (FR-40), and light and dark themes.
+- **Backlog:** pickup scheduling (U4, FR-24), building aliases (U10, FR-7), payment shortcuts and the return prompt (U13, FR-29), cancellations on profiles (U14, FR-33), and localization (U16, FR-37).
 
 ## 14. Open Decisions
 
@@ -358,18 +363,18 @@ The wireframe walkthroughs with Ruchit Nagendra and Raga Paramesh, and instructo
 - **Same-unit priority.** Whether a buyer moving into the seller's own unit should get first chance at its items, or whether sellers should simply choose (the current design shows the requester's unit and leaves the choice to the seller).
 
 - **Visibility outside the building.** Whether students who aren't moving into an address should ever see its items, for example after a set date.
-- **Chat details.** The final expiry rule and whether photos can be sent in chat.
+- **Chat details.** Whether photos can be sent in chat.
 
 ## 15. Scope
 
 ### In the MVP
 
-Every requirement marked MVP in the SRS: Northeastern email-link sign-in with a 6-digit code, profile setup, address and unit matching, AI-assisted listing with editable drafts, photo requests, building-wide browsing with custom sorting, requests and counters, the confirmation window and next in line, the advance step, My items, temporary chat, expiry, the move-in check and closing, alerts, listing reports, help, banner ads, and light and dark themes.
+Every requirement marked MVP in the SRS: Northeastern email-link sign-in with a 6-digit code, profile setup, address and unit matching, AI-assisted listing with editable drafts, photo requests, building-wide browsing with search, custom sorting, and a map view, requests and counters, the confirmation window and next in line, the advance step with change requests, cancelling a deal, My items, temporary chat, expiry, the move-in check and closing, History, alerts, listing reports, help, banner ads, and light and dark themes.
 
 ### Backlog
 
-Building aliases, pickup scheduling, move-in undo, payment shortcuts, user reports, reliability record, localization, History, map view, and offline access.
+Building aliases, pickup scheduling, move-in undo, payment shortcuts, user reports, reliability record, localization, and offline access.
 
 ### Out of scope
 
-In-app payments of any kind, delivery or moving services, storage, exporting unclaimed items to other marketplaces, and multi-item capture from one photo. Other universities' email domains are Backlog (NFR-14).
+In-app payments of any kind, resolving disputes over money or item condition, delivery or moving services, storage, exporting unclaimed items to other marketplaces, and multi-item capture from one photo. Other universities' email domains are Backlog (NFR-14).
