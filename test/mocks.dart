@@ -6,6 +6,7 @@ import 'package:handoff/data/repositories/balance_payment_repository.dart';
 import 'package:handoff/data/repositories/chat_repository.dart';
 import 'package:handoff/data/repositories/deal_repository.dart';
 import 'package:handoff/data/repositories/handoff_repository.dart';
+import 'package:handoff/data/repositories/history_repository.dart';
 import 'package:handoff/data/repositories/item_repository.dart';
 import 'package:handoff/data/repositories/move_in_check_repository.dart';
 import 'package:handoff/data/repositories/photo_picker.dart';
@@ -21,6 +22,7 @@ import 'package:handoff/services/auth_service.dart';
 import 'package:handoff/services/deal_service.dart';
 import 'package:handoff/services/browse_service.dart';
 import 'package:handoff/services/chat_service.dart';
+import 'package:handoff/services/history_service.dart';
 import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/move_in_service.dart';
 import 'package:handoff/services/payment_service.dart';
@@ -54,6 +56,8 @@ import 'package:mockito/annotations.dart';
   MockSpec<BalancePaymentRepository>(),
   MockSpec<MoveInService>(),
   MockSpec<PaymentService>(),
+  MockSpec<HistoryRepository>(),
+  MockSpec<HistoryService>(),
   MockSpec<BrowseService>(),
   MockSpec<ChatRepository>(),
   MockSpec<ChatService>(),

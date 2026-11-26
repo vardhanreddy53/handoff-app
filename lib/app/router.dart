@@ -43,13 +43,16 @@ import '../features/requests/screens/offer_accepted_screen.dart';
 import '../features/requests/screens/requests_screen.dart';
 import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
+import '../features/profile/controllers/history_controller.dart';
 import '../features/profile/screens/help_screen.dart';
+import '../features/profile/screens/history_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../data/repositories/photo_picker.dart';
 import '../services/address_service.dart';
 import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/deal_service.dart';
+import '../services/history_service.dart';
 import '../services/listing_service.dart';
 import '../services/move_in_service.dart';
 import '../services/payment_service.dart';
@@ -344,8 +347,14 @@ GoRouter createRouter(AuthController auth) {
               routes: [
                 GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
                 GoRoute(path: 'alerts', builder: (_, _) => const AlertSettingsScreen()),
-                // HistoryScreen (FR-39) replaces this.
-                GoRoute(path: 'history', builder: (_, _) => const ComingSoonView(title: 'History')),
+                // Past handoffs with every item bought, sold, or expired (FR-39).
+                GoRoute(
+                  path: 'history',
+                  builder: (context, _) => ChangeNotifierProvider(
+                    create: (_) => HistoryController(context.read<HistoryService>(), userId: auth.user?.id ?? ''),
+                    child: const HistoryScreen(),
+                  ),
+                ),
               ],
             ),
           ]),
