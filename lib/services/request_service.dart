@@ -194,6 +194,7 @@ class RequestService {
         itemPhotoUrl: item.coverUrl,
         sellerName: sellerName,
         buyerName: accepted.buyerName,
+        sellerUnitLabel: item.unitLabel,
       );
 
       accepted.accept(dealId: deal.id, confirmBy: confirmBy, now: now);

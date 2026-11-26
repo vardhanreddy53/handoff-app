@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
+import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
 import 'package:handoff/data/models/request.dart';
@@ -19,6 +20,7 @@ void main() {
   late MockListingService listings;
   late MockAddressService addresses;
   late MockRequestService requests;
+  late MockDealService deals;
   late StreamController<List<Item>> itemStream;
   late StreamController<List<Handoff>> handoffStream;
 
@@ -26,6 +28,7 @@ void main() {
     listings = MockListingService();
     addresses = MockAddressService();
     requests = MockRequestService();
+    deals = MockDealService();
     itemStream = StreamController<List<Item>>.broadcast();
     handoffStream = StreamController<List<Handoff>>.broadcast();
     when(listings.watchSelling('u1')).thenAnswer((_) => itemStream.stream);
@@ -42,7 +45,7 @@ void main() {
       ];
 
   MyItemsController newController({DateTime? now}) {
-    final c = MyItemsController(listings, addresses, requests, userId: 'u1', clock: () => now ?? testNow);
+    final c = MyItemsController(listings, addresses, requests, deals, userId: 'u1', clock: () => now ?? testNow);
     addTearDown(c.dispose);
     return c;
   }
@@ -215,6 +218,38 @@ void main() {
       await tester.tap(find.text('Accepted. Confirm by Aug 21, 10:00 AM Boston.'));
       await tester.pumpAndSettle();
       expect(find.text('Deal deal1'), findsOneWidget);
+    });
+
+    testWidgets('Buying groups bought items by seller and unit, with the total due at move-in (FR-23)', (tester) async {
+      Deal bought(String id, Map<String, Object?> over) =>
+          Deal.fromMap(id, {...testDeal(id: id).toMap(), 'buyerId': 'u1', 'status': 'sold', ...over});
+      when(deals.watchBuying('u1')).thenAnswer((_) => Stream.value([
+            bought('bed', {'advance': {'requestedCents': 1000, 'status': 'received'}}),
+            bought('desk', {'itemTitle': 'Desk', 'agreedPriceCents': 2500, 'status': 'advancePending',
+                'advance': {'requestedCents': 0, 'status': 'notNeeded'}}),
+            bought('lamp', {'itemTitle': 'Desk lamp', 'agreedPriceCents': 0, 'sellerId': 'u7', 'sellerName': 'Leo M.',
+                'isSameUnit': false, 'sellerUnitLabel': 'Unit 1'}),
+            bought('gone', {'status': 'passed'}),
+          ]));
+      final c = newController();
+      await pump(tester, c);
+      itemStream.add(const []);
+      handoffStream.add([testHandoff(role: HandoffRole.movingIn, moveDate: DateTime.utc(2026, 9, 1, 16))]);
+      await tester.pumpAndSettle();
+
+      expect(c.bought, hasLength(3), reason: 'a passed deal is not bought');
+      expect(c.totalDueCents, 5500);
+      expect(find.text(r'$55'), findsOneWidget);
+      expect(find.text('3 items, 2 sellers'), findsOneWidget);
+      expect(find.text('Due at move-in, Sep 1'), findsOneWidget);
+      expect(find.text('FROM MAYA C., YOUR UNIT'), findsOneWidget);
+      expect(find.text(r'$40. Advance $10, due $30'), findsOneWidget);
+      expect(find.text('Advance sent'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('FROM LEO M., UNIT 1'), 200, scrollable: find.byType(Scrollable).first);
+
+      await tester.tap(find.text('Desk lamp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deal lamp'), findsOneWidget);
     });
 
     testWidgets('someone not moving out is asked to add their address', (tester) async {

@@ -7,6 +7,9 @@ import '../core/widgets/loading_view.dart';
 import '../data/models/handoff.dart';
 import '../features/address/controllers/address_controller.dart';
 import '../features/address/screens/add_address_screen.dart';
+import '../features/advance/controllers/advance_controller.dart';
+import '../features/advance/screens/confirm_advance_screen.dart';
+import '../features/advance/screens/send_advance_screen.dart';
 import '../features/auth/controllers/auth_controller.dart';
 import '../features/browse/controllers/browse_controller.dart';
 import '../features/browse/controllers/item_detail_controller.dart';
@@ -205,6 +208,7 @@ GoRouter createRouter(AuthController auth) {
                   context.read<ListingService>(),
                   context.read<AddressService>(),
                   context.read<RequestService>(),
+                  context.read<DealService>(),
                   userId: auth.user?.id ?? '',
                 ),
                 child: MyItemsScreen(initialTab: MyItemsTab.fromParam(state.uri.queryParameters['tab'])),
@@ -253,6 +257,32 @@ GoRouter createRouter(AuthController auth) {
                     ),
                     child: const OfferAcceptedScreen(),
                   ),
+                  routes: [
+                    // The buyer sends the advance (wireframe 08, FR-21).
+                    GoRoute(
+                      path: 'advance',
+                      builder: (context, state) => ChangeNotifierProvider(
+                        create: (_) => AdvanceController(
+                          context.read<DealService>(),
+                          dealId: state.pathParameters['dealId'] ?? '',
+                          userId: auth.user?.id ?? '',
+                        ),
+                        child: const SendAdvanceScreen(),
+                      ),
+                    ),
+                    // The seller answers a change request or checks a sent advance (FR-21).
+                    GoRoute(
+                      path: 'confirm',
+                      builder: (context, state) => ChangeNotifierProvider(
+                        create: (_) => AdvanceController(
+                          context.read<DealService>(),
+                          dealId: state.pathParameters['dealId'] ?? '',
+                          userId: auth.user?.id ?? '',
+                        ),
+                        child: const ConfirmAdvanceScreen(),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

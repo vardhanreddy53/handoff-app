@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/data/models/advance.dart';
+import 'package:handoff/data/models/balance_payment.dart';
 import 'package:handoff/data/models/browse_sort.dart';
 import 'package:handoff/data/models/cancellation.dart';
 import 'package:handoff/data/models/deal.dart';
@@ -191,6 +192,64 @@ void main() {
         ..markAccepted(requestId: 'r1', buyerId: 'u2', dealId: 'd', now: later)
         ..expire(later);
       expect([item.status, item.dealId], [ItemStatus.expired, null]);
+    });
+  });
+
+  group('Advance steps (FR-21)', () {
+    test('the buyer marks a non-zero advance sent before the deadline', () {
+      final deal = testDeal(advanceCents: 1000)..markAdvanceSent(PaymentMethod.zelle, later);
+      expect([deal.status, deal.confirmedAt], [DealStatus.advancePending, later]);
+      expect([deal.advance.status, deal.advance.method, deal.advance.sentCents, deal.advance.sentAt],
+          [AdvanceStatus.sent, PaymentMethod.zelle, 1000, later]);
+      expect(deal.awaitingSellerCheck, isTrue);
+
+      expect(() => testDeal().markAdvanceSent(PaymentMethod.cash, later), throwsStateError, reason: r'$0 is confirmed instead');
+      expect(() => testDeal(advanceCents: 1000).markAdvanceSent(PaymentMethod.cash, testNow.add(const Duration(hours: 24))),
+          throwsStateError);
+    });
+
+    test('the seller confirms it, or says it did not arrive and the buyer sends again', () {
+      final deal = testDeal(advanceCents: 1000)
+        ..markAdvanceSent(PaymentMethod.venmo, later)
+        ..advanceNotReceived(later);
+      expect([deal.needsResend, deal.advance.attempts, deal.advance.notReceivedAt], [true, 1, later]);
+      expect(() => deal.confirmAdvance(later), throwsStateError);
+
+      deal.resendAdvance(PaymentMethod.cash, later);
+      expect([deal.awaitingSellerCheck, deal.advance.method], [true, PaymentMethod.cash]);
+
+      deal.confirmAdvance(later);
+      expect([deal.status, deal.advance.status, deal.soldAt], [DealStatus.sold, AdvanceStatus.received, later]);
+      expect(() => deal.advanceNotReceived(later), throwsStateError);
+      expect(() => testDeal(advanceCents: 1000).resendAdvance(PaymentMethod.cash, later), throwsStateError);
+    });
+
+    test('asking to change, then the seller sets or keeps the amount', () {
+      final advance = Advance(requestedCents: 1000)..requestChange(500, 'Short on cash');
+      expect([advance.hasChangeRequest, advance.changeRequestNote], [true, 'Short on cash']);
+      advance.declineChange();
+      expect([advance.hasChangeRequest, advance.requestedCents], [false, 1000]);
+
+      advance
+        ..requestChange(500, null)
+        ..update(500, 4000);
+      expect([advance.requestedCents, advance.hasChangeRequest], [500, false]);
+      expect(() => advance.update(4001, 4000), throwsRangeError);
+    });
+
+    test('the method and seller unit round-trip', () {
+      final deal = testDeal(advanceCents: 1000)..markAdvanceSent(PaymentMethod.venmo, later);
+      final copy = Deal.fromMap(deal.id, {...deal.toMap(), 'sellerUnitLabel': 'Unit 1'});
+      expect([copy.advance.method, copy.sellerUnitLabel], [PaymentMethod.venmo, 'Unit 1']);
+      expect(PaymentMethod.fromName('nope'), isNull);
+      expect(PaymentMethod.zelle.label, 'Zelle');
+    });
+
+    test('the item waits while the seller checks', () {
+      final item = testItem(published: true)
+        ..markAccepted(requestId: 'r1', buyerId: 'u2', dealId: 'd', now: later)
+        ..markAdvancePending(later);
+      expect([item.status, item.hasPendingDeal, item.isEditable], [ItemStatus.advancePending, true, false]);
     });
   });
 }

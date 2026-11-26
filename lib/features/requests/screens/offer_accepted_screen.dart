@@ -145,7 +145,17 @@ class _OfferAcceptedScreenState extends State<OfferAcceptedScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: c.isBuyer && c.windowOpen
+      bottomNavigationBar: c.isBuyer && deal.needsResend
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: PrimaryButton(
+                  label: 'Send it again',
+                  onPressed: () => context.push(Routes.sendAdvance(deal.id)),
+                ),
+              ),
+            )
+          : c.isBuyer && c.windowOpen
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -155,11 +165,11 @@ class _OfferAcceptedScreenState extends State<OfferAcceptedScreen> {
                   children: [
                     if (deal.advance.isZero())
                       PrimaryButton(label: 'Confirm, it\'s mine', loading: c.busy, onPressed: () => _confirm(context, c))
-                    else ...[
-                      const PrimaryButton(label: 'Send the advance', onPressed: null),
-                      const SizedBox(height: 4),
-                      Text('Sending the advance in the app opens soon.', style: muted, textAlign: TextAlign.center),
-                    ],
+                    else
+                      PrimaryButton(
+                        label: 'Send the ${MoneyUtils.format(deal.advance.requestedCents)} advance',
+                        onPressed: c.busy ? null : () => context.push(Routes.sendAdvance(deal.id)),
+                      ),
                     const SizedBox(height: 4),
                     TextButton(onPressed: c.busy ? null : () => _pass(context, c), child: const Text('Pass on this item')),
                     Text('No penalty. The item reopens to everyone in the building.', style: muted, textAlign: TextAlign.center),
@@ -181,6 +191,10 @@ class _OfferAcceptedScreenState extends State<OfferAcceptedScreen> {
             deal.advance.isZero()
                 ? 'No advance needed. Confirm and the item is yours.'
                 : 'Pay the advance outside the app to keep the item.',
+          ),
+        DealStatus.advancePending when deal.needsResend => (
+            "$seller didn't get the advance",
+            'Check your payment app, then send it again.',
           ),
         DealStatus.advancePending => ('Advance sent', 'Waiting for $seller to confirm they got it.'),
         DealStatus.sold || DealStatus.checked => ('The item is yours', 'Pay the balance after you check it on move-in day.'),

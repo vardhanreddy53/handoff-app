@@ -274,6 +274,12 @@ class Item {
     updatedAt = now;
   }
 
+  /// The buyer says the advance is sent; waiting for the seller to check (FR-21).
+  void markAdvancePending(DateTime now) {
+    status = ItemStatus.advancePending;
+    updatedAt = now;
+  }
+
   void markSold(DateTime now) {
     status = ItemStatus.sold;
     updatedAt = now;

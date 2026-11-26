@@ -1,4 +1,6 @@
 import '../core/errors/app_exception.dart';
+import '../core/utils/money_utils.dart';
+import '../data/models/balance_payment.dart';
 import '../data/models/cancellation.dart';
 import '../data/models/deal.dart';
 import '../data/models/item.dart';
@@ -13,9 +15,13 @@ import '../data/repositories/deal_repository.dart';
 /// passed, in which case the item expires and they close (FR-20, FR-25).
 /// Nothing is accepted automatically: the seller picks again.
 ///
-/// Sending, confirming, and changing a non-zero advance come with the advance
-/// screens (Sprint 4). A scheduled function will also time out deals nobody
-/// opens (Sprint 4); until then the app times them out when either side looks.
+/// A non-zero advance goes: the buyer marks it sent with how they paid, then
+/// the seller confirms it (sold) or says it didn't arrive (the buyer sends
+/// again). Before it's sent, the buyer can ask for a different amount and the
+/// seller can change it (FR-21). Handoff only records these steps (FR-22).
+///
+/// A scheduled function will also time out deals nobody opens; until then the
+/// app times them out when either side looks.
 class DealService {
   DealService({required this._deals, DateTime Function()? clock}) : _now = clock ?? (() => DateTime.now().toUtc());
 
@@ -51,6 +57,95 @@ class DealService {
       _save(tx, d, item, request);
     });
   }
+
+  /// The buyer asks the seller for a different advance (FR-21).
+  Future<void> requestAdvanceChange(Deal deal, {required String buyerId, required int amountCents, String? note}) async {
+    final trimmed = note?.trim();
+    if (trimmed != null && trimmed.length > Request.maxMessageLength) {
+      throw const AppException('Keep the note under ${Request.maxMessageLength} characters.',
+          kind: AppErrorKind.validation);
+    }
+    await _changeDeal(deal, (d, now) {
+      if (d.buyerId != buyerId) throw _notYours;
+      _checkWindowOpen(d, now);
+      _checkAdvanceAmount(d, amountCents);
+      if (amountCents == d.advance.requestedCents) {
+        throw const AppException('That is the advance already asked for.', kind: AppErrorKind.validation);
+      }
+      d.advance.requestChange(amountCents, (trimmed?.isEmpty ?? true) ? null : trimmed);
+    });
+  }
+
+  /// The seller sets a different advance, which answers any change request (FR-21).
+  /// Setting it to $0 lets the buyer confirm and get the item at once.
+  Future<void> updateAdvance(Deal deal, {required String sellerId, required int amountCents}) =>
+      _changeDeal(deal, (d, now) {
+        if (d.sellerId != sellerId) throw _notYours;
+        _checkWindowOpen(d, now);
+        _checkAdvanceAmount(d, amountCents);
+        d.advance.update(amountCents, d.agreedPriceCents);
+      });
+
+  /// The seller keeps the advance they asked for.
+  Future<void> declineAdvanceChange(Deal deal, {required String sellerId}) => _changeDeal(deal, (d, now) {
+        if (d.sellerId != sellerId) throw _notYours;
+        _checkWindowOpen(d, now);
+        d.advance.declineChange();
+      });
+
+  /// "I've sent $10" with how the buyer paid, before the deadline. The item
+  /// waits for the seller to check (FR-20, FR-21). After "Not received", this
+  /// sends it again.
+  Future<void> markAdvanceSent(Deal deal, {required String buyerId, required PaymentMethod method}) async {
+    final now = _now();
+    await _deals.runTransaction((tx) async {
+      final (d, item, request) = await _load(tx, deal);
+      if (d.buyerId != buyerId) throw _notYours;
+      if (d.needsResend) {
+        d.resendAdvance(method, now);
+        tx.saveDeal(d);
+        return;
+      }
+      _checkWindowOpen(d, now);
+      if (d.advance.isZero()) {
+        throw const AppException('No advance is needed. Confirm instead.', kind: AppErrorKind.validation);
+      }
+      d.markAdvanceSent(method, now);
+      item.markAdvancePending(now);
+      request.confirm(now);
+      _save(tx, d, item, request);
+    });
+  }
+
+  /// The seller got the advance: sold to this buyer, and the line closes (FR-21).
+  Future<void> confirmAdvance(Deal deal, {required String sellerId}) async {
+    final now = _now();
+    await _deals.runTransaction((tx) async {
+      final (d, item, _) = await _load(tx, deal);
+      if (d.sellerId != sellerId) throw _notYours;
+      if (!d.awaitingSellerCheck) {
+        throw const AppException('There is no advance to confirm right now.', kind: AppErrorKind.validation);
+      }
+      d.confirmAdvance(now);
+      item.markSold(now);
+      for (final id in d.queuedRequestIds) {
+        tx.setQueuedStatus(id, RequestStatus.closed, now);
+      }
+      d.queuedRequestIds.clear();
+      tx
+        ..saveDeal(d)
+        ..saveItem(item);
+    });
+  }
+
+  /// The seller didn't find the advance. The buyer is asked to check and send again.
+  Future<void> markAdvanceNotReceived(Deal deal, {required String sellerId}) => _changeDeal(deal, (d, now) {
+        if (d.sellerId != sellerId) throw _notYours;
+        if (!d.awaitingSellerCheck) {
+          throw const AppException('There is no advance to check right now.', kind: AppErrorKind.validation);
+        }
+        d.advanceNotReceived(now);
+      });
 
   /// "Pass on this item" (FR-20). No penalty.
   Future<void> pass(Deal deal, {required String buyerId}) async {
@@ -121,6 +216,24 @@ class DealService {
       throw const AppException('This deal no longer exists.', kind: AppErrorKind.notFound);
     }
     return (d, item, request);
+  }
+
+  /// Changes only the deal, reading its latest version first.
+  Future<void> _changeDeal(Deal deal, void Function(Deal d, DateTime now) change) async {
+    final now = _now();
+    await _deals.runTransaction((tx) async {
+      final d = await tx.deal(deal.id);
+      if (d == null) throw const AppException('This deal no longer exists.', kind: AppErrorKind.notFound);
+      change(d, now);
+      tx.saveDeal(d);
+    });
+  }
+
+  static void _checkAdvanceAmount(Deal deal, int amountCents) {
+    if (amountCents < 0 || amountCents > deal.agreedPriceCents) {
+      throw AppException('The advance can be from \$0 to ${MoneyUtils.format(deal.agreedPriceCents)}.',
+          kind: AppErrorKind.validation);
+    }
   }
 
   static void _checkWindowOpen(Deal deal, DateTime now) {

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
 import 'package:handoff/core/widgets/initials_avatar.dart';
+import 'package:handoff/data/models/balance_payment.dart';
 import 'package:handoff/data/models/browse_sort.dart';
 import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/item.dart';
@@ -64,6 +65,7 @@ Future<void> pumpWith<T extends ChangeNotifier>(
     GoRoute(path: '/chat/:id', builder: (_, state) => Text('Chat ${state.pathParameters['id']}')),
     GoRoute(path: '/my-items', builder: (_, state) => Text('My items ${state.uri.queryParameters['tab']}')),
     GoRoute(path: '/my-items/deal/:id', builder: (_, state) => Text('Deal ${state.pathParameters['id']}')),
+    GoRoute(path: '/my-items/deal/:id/advance', builder: (_, state) => Text('Send advance ${state.pathParameters['id']}')),
   ]);
   addTearDown(router.dispose);
   await tester.pumpWidget(MaterialApp.router(
@@ -300,11 +302,23 @@ void main() {
       verify(deals.confirmZeroAdvance(any, buyerId: 'u2')).called(1);
     });
 
-    testWidgets('with an advance: the balance is shown and sending comes next sprint', (tester) async {
+    testWidgets('with an advance: the balance is shown and Send opens the advance screen (FR-21)', (tester) async {
       await pumpWith(tester, buyerDeal(testDeal(advanceCents: 1000)), const OfferAcceptedScreen());
       expect(find.text(r'$30', skipOffstage: false), findsOneWidget);
-      final send = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send the advance'));
-      expect(send.onPressed, isNull);
+      await tester.tap(find.text(r'Send the $10 advance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Send advance deal1'), findsOneWidget);
+    });
+
+    testWidgets("after 'Not received' the buyer is asked to send again", (tester) async {
+      final deal = testDeal(advanceCents: 1000, status: DealStatus.advancePending)
+        ..advance.markSent(PaymentMethod.venmo, testNow)
+        ..advance.markNotReceived(testNow);
+      await pumpWith(tester, buyerDeal(deal), const OfferAcceptedScreen());
+      expect(find.text("Maya didn't get the advance"), findsOneWidget);
+      await tester.tap(find.text('Send it again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Send advance deal1'), findsOneWidget);
     });
 
     testWidgets('pass asks first, then goes back to My items', (tester) async {

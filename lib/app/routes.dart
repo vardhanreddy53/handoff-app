@@ -49,6 +49,12 @@ abstract final class Routes {
   /// One deal after the seller accepts: confirm, pass, or cancel (FR-20, FR-42).
   static String deal(String dealId) => '$myItems/deal/$dealId';
 
+  /// The buyer sends the advance (wireframe 08, FR-21).
+  static String sendAdvance(String dealId) => '${deal(dealId)}/advance';
+
+  /// The seller answers a change request or checks a sent advance (FR-21).
+  static String confirmAdvance(String dealId) => '${deal(dealId)}/confirm';
+
   /// Every chat the user is in (FR-36). Opens over the tabs.
   static const String chats = '/chats';
 
