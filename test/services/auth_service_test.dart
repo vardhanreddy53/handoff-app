@@ -19,7 +19,12 @@ void main() {
   setUp(() {
     gateway = MockAuthGateway();
     users = MockUserRepository();
-    service = AuthService(gateway: gateway, users: users, clock: () => testNow);
+    service = AuthService(
+      gateway: gateway,
+      users: users,
+      clock: () => testNow,
+      localTimeZone: () async => 'Asia/Kolkata',
+    );
   });
 
   group('sendSignInLink', () {
@@ -145,6 +150,41 @@ void main() {
 
       verify(users.create(any)).called(1);
       await sub.cancel();
+    });
+  });
+
+  group('time zone (NFR-8)', () {
+    setUp(() {
+      when(gateway.signInWithCode(email: anyNamed('email'), code: anyNamed('code'))).thenAnswer((_) async => account);
+    });
+
+    test('a new user gets the phone time zone as an IANA name', () async {
+      when(users.getById('u1')).thenAnswer((_) async => null);
+
+      await service.completeWithCode('arjun.r@northeastern.edu', '482173');
+
+      final created = verify(users.create(captureAny)).captured.single as User;
+      expect(created.timeZone, 'Asia/Kolkata');
+    });
+
+    test('an existing user is updated when the phone is in a new time zone', () async {
+      when(users.getById('u1')).thenAnswer((_) async => testUser()..timeZone = 'EST');
+
+      final user = await service.completeWithCode('arjun.r@northeastern.edu', '482173');
+
+      expect(user.timeZone, 'Asia/Kolkata');
+      final saved = verify(users.update(captureAny)).captured.single as User;
+      expect(saved.timeZone, 'Asia/Kolkata');
+    });
+
+    test('no write when the time zone is unchanged or unknown', () async {
+      when(users.getById('u1')).thenAnswer((_) async => testUser()..timeZone = 'Asia/Kolkata');
+      await service.completeWithCode('arjun.r@northeastern.edu', '482173');
+
+      final unknown = AuthService(gateway: gateway, users: users, localTimeZone: () async => '');
+      await unknown.completeWithCode('arjun.r@northeastern.edu', '482173');
+
+      verifyNever(users.update(any));
     });
   });
 

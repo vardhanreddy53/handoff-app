@@ -12,6 +12,7 @@ import '../features/auth/screens/complete_profile_screen.dart';
 import '../features/auth/screens/enter_code_screen.dart';
 import '../features/auth/screens/finish_sign_in_screen.dart';
 import '../features/auth/screens/sign_in_screen.dart';
+import '../features/home/controllers/home_controller.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
@@ -80,7 +81,15 @@ GoRouter createRouter(AuthController auth) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _TabShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.home,
+              builder: (context, _) => ChangeNotifierProvider(
+                create: (_) => HomeController(context.read<AddressService>(), userId: auth.user?.id ?? ''),
+                child: const HomeScreen(),
+              ),
+            ),
+          ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.browse, builder: (_, _) => const ComingSoonView(title: 'Browse', showAppBar: false)),
           ]),

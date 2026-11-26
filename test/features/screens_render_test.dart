@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
+import 'package:handoff/core/utils/time_formatter.dart';
+import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/user.dart';
 import 'package:handoff/features/auth/controllers/auth_controller.dart';
 import 'package:handoff/features/auth/screens/complete_profile_screen.dart';
 import 'package:handoff/features/auth/screens/enter_code_screen.dart';
+import 'package:handoff/features/home/controllers/home_controller.dart';
 import 'package:handoff/features/home/screens/home_screen.dart';
 import 'package:handoff/features/profile/controllers/profile_controller.dart';
 import 'package:handoff/features/profile/screens/alert_settings_screen.dart';
@@ -24,7 +27,7 @@ import '../mocks.dart';
 /// text size, on a small phone, without layout errors (NFR-6).
 void main() {
   final screens = <String, Widget>{
-    'Home': const HomeScreen(),
+    'Home': HomeScreen(now: () => TimeFormatter.bostonToUtc(2026, 8, 29, 12)),
     'Profile': const ProfileScreen(),
     'Edit profile': const EditProfileScreen(),
     'Alert settings': const AlertSettingsScreen(),
@@ -49,7 +52,33 @@ void main() {
           final auth = AuthController(service, clock: () => testNow);
           addTearDown(auth.dispose);
           addTearDown(users.close);
-          users.add(testUser(phone: '6175550142'));
+          users.add(testUser(phone: '6175550142')..timeZone = 'Asia/Kolkata');
+          // Two handoffs, one moving out soon, so Home shows full cards with the expiry warning.
+          final addresses = MockAddressService();
+          when(addresses.watchHandoffs(any)).thenAnswer((_) => Stream.value([
+                Handoff(
+                  id: 'out',
+                  userId: 'u1',
+                  addressId: 'a',
+                  unitId: 'a_5',
+                  role: HandoffRole.movingOut,
+                  moveDate: TimeFormatter.bostonToUtc(2026, 8, 31, 18),
+                  addressLabel: '75 Peterborough St',
+                  unitLabel: 'Unit BASEMENT',
+                  createdAt: testNow,
+                ),
+                Handoff(
+                  id: 'in',
+                  userId: 'u1',
+                  addressId: 'b',
+                  unitId: 'b_2',
+                  role: HandoffRole.movingIn,
+                  moveDate: TimeFormatter.bostonToUtc(2026, 9, 1, 12),
+                  addressLabel: '242 Mission Hill Ave',
+                  unitLabel: 'Unit 2',
+                  createdAt: testNow,
+                ),
+              ]));
           await auth.sendLink('arjun.r@northeastern.edu');
 
           final router = GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => screen)]);
@@ -58,6 +87,7 @@ void main() {
               providers: [
                 ChangeNotifierProvider.value(value: auth),
                 ChangeNotifierProvider(create: (_) => ProfileController(MockProfileService())),
+                ChangeNotifierProvider(create: (_) => HomeController(addresses, userId: 'u1')),
               ],
               child: MaterialApp.router(
                 theme: AppTheme.light,
