@@ -5,6 +5,9 @@
 // Only `available` items expire here. An accepted item's deadline already
 // ends at the move-out (FR-20), so the timeout job expires it. Items whose
 // advance is sent, or that are sold, are never expired.
+//
+// The same run completes a seller's move-out once its time has passed and
+// every item is finished, so it leaves Home and shows in History (FR-39).
 
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
@@ -79,10 +82,30 @@ export async function expireDueItems(db: Firestore, now: Timestamp): Promise<num
   return [...perMove.values()].reduce((sum, m) => sum + m.count, 0);
 }
 
+/** Item states with nothing left to happen. Hidden items can't be relisted after move-out. */
+const FINISHED = ["completed", "expired", "removed", "draft", "hidden"];
+
+/** Completes moves-out whose time has passed and whose items are all finished. Returns how many. */
+export async function completeFinishedMoveOuts(db: Firestore, now: Timestamp): Promise<number> {
+  const moves = await db.collection("handoffs").where("role", "==", "movingOut").where("status", "==", "active").get();
+  let completed = 0;
+  for (const doc of moves.docs) {
+    if ((doc.get("moveDate") as Timestamp).toMillis() > now.toMillis()) continue;
+    const items = await db.collection("items").where("sellerHandoffId", "==", doc.id).get();
+    if (!items.docs.every((i) => FINISHED.includes(i.get("status")))) continue;
+    await doc.ref.update({ status: "completed", closedAt: now });
+    completed++;
+  }
+  return completed;
+}
+
 export const expireListings = onSchedule(
   { schedule: "every 15 minutes", timeZone: "America/New_York", retryCount: 1 },
   async () => {
-    const expired = await expireDueItems(getFirestore(), Timestamp.now());
-    if (expired > 0) logger.info(`Expired ${expired} listings.`);
+    const db = getFirestore();
+    const now = Timestamp.now();
+    const expired = await expireDueItems(db, now);
+    const done = await completeFinishedMoveOuts(db, now);
+    if (expired > 0 || done > 0) logger.info(`Expired ${expired} listings; completed ${done} moves-out.`);
   },
 );

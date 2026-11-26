@@ -8,7 +8,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { initializeApp } from 'firebase-admin/app';
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 
-import { expireDueItems } from '../lib/scheduler/expireListings.js';
+import { completeFinishedMoveOuts, expireDueItems } from '../lib/scheduler/expireListings.js';
 import { sendExpiryReminders } from '../lib/scheduler/remindBeforeExpiry.js';
 import { syncListingsToMoveOut } from '../lib/scheduler/syncMoveOut.js';
 import { runConfirmationJobs } from '../lib/scheduler/timeOutConfirmations.js';
@@ -201,5 +201,31 @@ describe('move-out changes (FR-20, FR-25)', () => {
     const again = await get('deals/deal');
     assert.ok(again.confirmBy.isEqual(at(22)));
     assert.equal(again.windowEndsAtMoveOut, false);
+  });
+});
+
+describe('finished moves-out (FR-39)', () => {
+  const move = (over = {}) => ({ userId: 'maya', role: 'movingOut', status: 'active', moveDate: at(-2), ...over });
+
+  test('a move-out whose time has passed and whose items are all finished is completed', async () => {
+    await db.doc('handoffs/h-maya').set(move());
+    await db.doc('items/bed').set(item({ status: 'completed' }));
+    await db.doc('items/lamp').set(item({ status: 'expired' }));
+    await db.doc('items/old').set(item({ status: 'removed' }));
+
+    assert.equal(await completeFinishedMoveOuts(db, NOW), 1);
+    const h = await get('handoffs/h-maya');
+    assert.equal(h.status, 'completed');
+    assert.ok(h.closedAt.isEqual(NOW));
+  });
+
+  test('waits while an item is still being paid for, or before the move-out', async () => {
+    await db.doc('handoffs/h-maya').set(move());
+    await db.doc('items/bed').set(item({ status: 'checked' }));
+    await db.doc('handoffs/h-later').set(move({ moveDate: at(5) }));
+
+    assert.equal(await completeFinishedMoveOuts(db, NOW), 0);
+    assert.equal((await get('handoffs/h-maya')).status, 'active');
+    assert.equal((await get('handoffs/h-later')).status, 'active');
   });
 });

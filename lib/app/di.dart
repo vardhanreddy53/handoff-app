@@ -12,6 +12,7 @@ import '../data/repositories/chat_repository.dart';
 import '../data/repositories/deal_repository.dart';
 import '../data/repositories/auth_gateway.dart';
 import '../data/repositories/handoff_repository.dart';
+import '../data/repositories/history_repository.dart';
 import '../data/repositories/item_repository.dart';
 import '../data/repositories/move_in_check_repository.dart';
 import '../data/repositories/photo_picker.dart';
@@ -29,6 +30,7 @@ import '../services/auth_service.dart';
 import '../services/deal_service.dart';
 import '../services/browse_service.dart';
 import '../services/chat_service.dart';
+import '../services/history_service.dart';
 import '../services/listing_service.dart';
 import '../services/move_in_service.dart';
 import '../services/payment_service.dart';
@@ -59,6 +61,7 @@ List<SingleChildWidget> buildProviders() {
     Provider<ItemRepository>(create: (_) => FirestoreItemRepository(FirebaseFirestore.instance)),
     Provider<RequestRepository>(create: (_) => FirestoreRequestRepository(FirebaseFirestore.instance)),
     Provider<DealRepository>(create: (_) => FirestoreDealRepository(FirebaseFirestore.instance)),
+    Provider<HistoryRepository>(create: (_) => FirestoreHistoryRepository(FirebaseFirestore.instance)),
     Provider<MoveInCheckRepository>(create: (_) => FirestoreMoveInCheckRepository(FirebaseFirestore.instance)),
     Provider<BalancePaymentRepository>(create: (_) => FirestoreBalancePaymentRepository(FirebaseFirestore.instance)),
     Provider<ChatRepository>(create: (_) => FirestoreChatRepository(FirebaseFirestore.instance)),
@@ -108,6 +111,7 @@ List<SingleChildWidget> buildProviders() {
         storage: context.read<PhotoStorage>(),
       ),
     ),
+    Provider<HistoryService>(create: (context) => HistoryService(history: context.read<HistoryRepository>())),
     Provider<PaymentService>(
       create: (context) => PaymentService(
         deals: context.read<DealRepository>(),
