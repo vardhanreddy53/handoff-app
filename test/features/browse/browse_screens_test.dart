@@ -9,6 +9,7 @@ import 'package:handoff/data/models/browse_sort.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
 import 'package:handoff/data/models/photo_request.dart';
+import 'package:handoff/data/models/report.dart';
 import 'package:handoff/data/models/request.dart';
 import 'package:handoff/data/models/user.dart';
 import 'package:handoff/features/auth/controllers/auth_controller.dart';
@@ -36,6 +37,7 @@ void main() {
   late MockBrowseService browse;
   late MockProfileService profiles;
   late MockListingService listing;
+  late MockReportService reports;
   late MockAuthService authService;
   late StreamController<User?> users;
   late AuthController auth;
@@ -44,6 +46,7 @@ void main() {
     browse = MockBrowseService();
     profiles = MockProfileService();
     listing = MockListingService();
+    reports = MockReportService();
     authService = MockAuthService();
     users = StreamController<User?>();
     when(authService.authChanges()).thenAnswer((_) => users.stream);
@@ -158,7 +161,7 @@ void main() {
           providers: [
             ChangeNotifierProvider.value(value: auth),
             ChangeNotifierProvider(
-              create: (_) => ItemDetailController(browse, listing, itemId: 'bed', userId: buyerId),
+              create: (_) => ItemDetailController(browse, listing, reports, itemId: 'bed', userId: buyerId),
             ),
             ChangeNotifierProvider(
               create: (_) => BuyerRequestController(
@@ -230,7 +233,7 @@ void main() {
           providers: [
             ChangeNotifierProvider.value(value: auth),
             ChangeNotifierProvider(
-              create: (_) => ItemDetailController(browse, listing, itemId: 'mine', userId: buyerId),
+              create: (_) => ItemDetailController(browse, listing, reports, itemId: 'mine', userId: buyerId),
             ),
             ChangeNotifierProvider(
               create: (_) => BuyerRequestController(
@@ -271,7 +274,7 @@ void main() {
           builder: (_, _) => MultiProvider(
             providers: [
               ChangeNotifierProvider(
-                create: (_) => ItemDetailController(browse, listing, itemId: 'bed', userId: buyerId),
+                create: (_) => ItemDetailController(browse, listing, reports, itemId: 'bed', userId: buyerId),
               ),
               ChangeNotifierProvider(
                 create: (_) =>
@@ -361,6 +364,137 @@ void main() {
       await tester.tap(find.text('Message Maya'));
       await tester.pumpAndSettle();
       expect(find.text('Add the address you are moving into before messaging a seller.'), findsOneWidget);
+    });
+  });
+
+  group('Reporting a listing (FR-31)', () {
+    Report filed(ReportReason reason, String? details) => Report(
+          id: 'bed_$buyerId',
+          itemId: 'bed',
+          sellerId: 'seller',
+          addressId: 'addr',
+          itemTitle: 'Bed frame',
+          reporterId: buyerId,
+          reason: reason,
+          details: details,
+          createdAt: testNow,
+        );
+
+    Future<void> pump(WidgetTester tester, {Item? item}) async {
+      phoneSize(tester);
+      when(browse.watchItem('bed')).thenAnswer((_) => Stream.value(item ?? listed('bed', title: 'Bed frame')));
+      when(browse.seller(any)).thenAnswer((_) async => const PublicProfile(id: 'seller', name: 'Maya C.'));
+      final router = GoRouter(initialLocation: '/item', routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('Browse home')),
+          routes: [
+            GoRoute(
+              path: 'item',
+              builder: (_, _) => MultiProvider(
+                providers: [
+                  ChangeNotifierProvider(
+                    create: (_) => ItemDetailController(browse, listing, reports, itemId: 'bed', userId: buyerId),
+                  ),
+                  ChangeNotifierProvider(
+                    create: (_) => BuyerRequestController(
+                      MockRequestService(),
+                      itemId: 'bed',
+                      buyerId: buyerId,
+                      buyerName: 'Arjun R.',
+                    ),
+                  ),
+                ],
+                child: const ItemDetailScreen(ownUnitId: 'addr_2'),
+              ),
+            ),
+          ],
+        ),
+      ]);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: auth,
+          child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder reportButton() => find.widgetWithText(FilledButton, 'Report');
+
+    testWidgets('the flag reports the listing with a reason, then goes back', (tester) async {
+      when(reports.reportListing(any, reporterId: buyerId, reason: ReportReason.doesNotMatchPhotos, details: null))
+          .thenAnswer((_) async => filed(ReportReason.doesNotMatchPhotos, null));
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Report this listing'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("The seller won't see who reported it"), findsOneWidget);
+      expect(tester.widget<FilledButton>(reportButton()).onPressed, isNull, reason: 'no reason picked yet');
+
+      await tester.tap(find.text("It doesn't match the photos"));
+      await tester.pump();
+      await tester.tap(reportButton());
+      await tester.pumpAndSettle();
+
+      verify(reports.reportListing(any, reporterId: buyerId, reason: ReportReason.doesNotMatchPhotos, details: null))
+          .called(1);
+      expect(find.text('Thanks for reporting. This listing is hidden while we review it.'), findsOneWidget);
+      expect(find.text('Browse home'), findsOneWidget);
+    });
+
+    testWidgets('"Something else" needs a few words first', (tester) async {
+      when(reports.reportListing(any,
+              reporterId: anyNamed('reporterId'), reason: anyNamed('reason'), details: anyNamed('details')))
+          .thenAnswer((_) async => filed(ReportReason.other, 'Listed twice.'));
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Report this listing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Something else'));
+      await tester.pump();
+      expect(tester.widget<FilledButton>(reportButton()).onPressed, isNull);
+      expect(find.text("What's wrong?"), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Listed twice.');
+      await tester.pump();
+      await tester.tap(reportButton());
+      await tester.pumpAndSettle();
+      verify(reports.reportListing(any, reporterId: buyerId, reason: ReportReason.other, details: 'Listed twice.'))
+          .called(1);
+    });
+
+    testWidgets('cancel sends nothing; a failed report says why and stays on the item', (tester) async {
+      when(reports.reportListing(any,
+              reporterId: anyNamed('reporterId'), reason: anyNamed('reason'), details: anyNamed('details')))
+          .thenThrow(const AppException('You already reported this listing.'));
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Report this listing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      verifyNever(reports.reportListing(any,
+          reporterId: anyNamed('reporterId'), reason: anyNamed('reason'), details: anyNamed('details')));
+
+      await tester.tap(find.byTooltip('Report this listing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("It's spam or a duplicate"));
+      await tester.pump();
+      await tester.tap(reportButton());
+      await tester.pumpAndSettle();
+      expect(find.text('You already reported this listing.'), findsOneWidget);
+      expect(find.text('Bed frame'), findsOneWidget);
+    });
+
+    testWidgets('no flag on your own listing', (tester) async {
+      await pump(tester, item: listed('bed', sellerId: buyerId));
+      expect(find.byTooltip('Report this listing'), findsNothing);
+    });
+
+    testWidgets('no flag on an item held for you: it is no longer listed', (tester) async {
+      await pump(tester, item: listed('bed', status: ItemStatus.accepted)..acceptedBuyerId = buyerId);
+      expect(find.byTooltip('Report this listing'), findsNothing);
     });
   });
 }

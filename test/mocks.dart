@@ -10,6 +10,7 @@ import 'package:handoff/data/repositories/photo_picker.dart';
 import 'package:handoff/data/repositories/photo_request_repository.dart';
 import 'package:handoff/data/repositories/photo_storage.dart';
 import 'package:handoff/data/repositories/places_gateway.dart';
+import 'package:handoff/data/repositories/report_repository.dart';
 import 'package:handoff/data/repositories/request_repository.dart';
 import 'package:handoff/data/repositories/unit_repository.dart';
 import 'package:handoff/services/address_service.dart';
@@ -20,6 +21,7 @@ import 'package:handoff/services/browse_service.dart';
 import 'package:handoff/services/chat_service.dart';
 import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/profile_service.dart';
+import 'package:handoff/services/report_service.dart';
 import 'package:handoff/services/request_service.dart';
 import 'package:handoff/services/vision_service.dart';
 import 'package:mockito/annotations.dart';
@@ -47,5 +49,7 @@ import 'package:mockito/annotations.dart';
   MockSpec<BrowseService>(),
   MockSpec<ChatRepository>(),
   MockSpec<ChatService>(),
+  MockSpec<ReportRepository>(),
+  MockSpec<ReportService>(),
 ])
 export 'mocks.mocks.dart';

@@ -4,19 +4,23 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../data/models/item.dart';
+import '../../../data/models/report.dart';
 import '../../../data/models/user.dart';
 import '../../../services/browse_service.dart';
 import '../../../services/listing_service.dart';
+import '../../../services/report_service.dart';
 
 /// One item a buyer is looking at (wireframe 06, FR-14), kept live so a price
-/// change or a sale shows right away, plus asking for more photos (FR-12).
+/// change or a sale shows right away, plus asking for more photos (FR-12) and
+/// reporting the listing (FR-31).
 class ItemDetailController extends ChangeNotifier {
-  ItemDetailController(this._browse, this._listing, {required this.itemId, required this.userId}) {
+  ItemDetailController(this._browse, this._listing, this._reports, {required this.itemId, required this.userId}) {
     _subscription = _browse.watchItem(itemId).listen(_onItem, onError: _onError);
   }
 
   final BrowseService _browse;
   final ListingService _listing;
+  final ReportService _reports;
   final String itemId;
   final String userId;
 
@@ -29,6 +33,7 @@ class ItemDetailController extends ChangeNotifier {
   bool _gone = false;
   bool _asking = false;
   bool _askedForPhotos = false;
+  bool _reporting = false;
   AppException? _error;
 
   Item? get item => _item;
@@ -47,6 +52,10 @@ class ItemDetailController extends ChangeNotifier {
   }
   bool get asking => _asking;
   bool get askedForPhotos => _askedForPhotos;
+  bool get reporting => _reporting;
+
+  /// A listing can be reported while it is listed, by anyone but its seller (FR-31).
+  bool get canReport => !isOwnListing && (_item?.isAvailable() ?? false);
   AppException? get error => _error;
 
   bool get isOwnListing => _item?.sellerId == userId;
@@ -70,6 +79,29 @@ class ItemDetailController extends ChangeNotifier {
       return false;
     } finally {
       _asking = false;
+      _notify();
+    }
+  }
+
+  /// Reports the listing, which hides it until it is reviewed (FR-31).
+  /// Returns false and sets [error] if it couldn't be sent.
+  Future<bool> report(ReportReason reason, {String? details}) async {
+    final item = _item;
+    if (item == null || _reporting) return false;
+    _reporting = true;
+    _error = null;
+    _notify();
+    try {
+      await _reports.reportListing(item, reporterId: userId, reason: reason, details: details);
+      return true;
+    } on AppException catch (e) {
+      _error = e;
+      return false;
+    } catch (e) {
+      _error = AppException(AppException.generic.message, cause: e);
+      return false;
+    } finally {
+      _reporting = false;
       _notify();
     }
   }

@@ -812,12 +812,17 @@ classDiagram
         +String id
         +String reporterId
         +String itemId
+        +String sellerId
+        +String addressId
+        +String itemTitle
         +ReportReason reason
         +String? details
         +ReportStatus status
         +String? reviewerNote
         +DateTime createdAt
         +DateTime? reviewedAt
+        +int maxDetailsLength$
+        +idFor(String itemId, String reporterId) String$
         +resolve(ReportStatus outcome, String? note, DateTime now) void
     }
 
@@ -904,7 +909,8 @@ classDiagram
 
 **Notes**
 - Implements FR-30, FR-31, and FR-35, and follows the alert settings from FR-4 and FR-38.
-- Reports target listings only (FR-31). When a listing is reported, its Item goes to `hidden` until `Report.resolve()`.
+- Reports target listings only (FR-31). One report per person per listing, so its id is `{itemId}_{reporterId}`. Filing it and hiding the Item happen in one transaction, and only the reporter can read it, so the seller never learns who reported.
+- Reviews happen in the Firebase console: setting `status` to `dismissed` or `actionTaken` is `Report.resolve()`. The `applyReportReview` Cloud Function then lists the Item again (unless another report on it is pending, or it has expired) or removes it, and stamps `reviewedAt`.
 - Every `Notification` carries an `actionLabel` so each alert has an action (FR-30). A push is sent only if `NotificationPreferences.isEnabled(type)` is true.
 - `itemReopened` goes to the queued requesters when the buyer passes, the window ends, or a deal is cancelled (FR-20, FR-42). `dealCancelled` goes to the other party.
 - `AdScreen` lists the only screens allowed to show ads (Browse and My items, FR-35). Sign-in, listing, advance, chat, move-in check, and payment screens are excluded because they are not in the enum.
@@ -1012,7 +1018,7 @@ classDiagram
 
     class ReportRepository {
         <<interface>>
-        +listPending() Future~List~Report~~
+        +submit(Report report) Future~void~
     }
 
     class NotificationRepository {
@@ -1259,9 +1265,7 @@ classDiagram
 
     class ReportService {
         -ReportRepository reports
-        -ItemRepository items
-        +reportListing(String reporterId, String itemId, ReportReason reason, String? details) Future~Report~
-        +review(String reportId, ReportStatus outcome, String? note) Future~void~
+        +reportListing(Item item, String reporterId, ReportReason reason, String? details) Future~Report~
     }
 
     class SchedulerService {

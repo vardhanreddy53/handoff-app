@@ -7,6 +7,7 @@ import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/item.dart';
+import '../../../data/models/report.dart';
 import '../../../data/models/request.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../chat/widgets/message_button.dart';
@@ -20,7 +21,8 @@ import '../controllers/item_detail_controller.dart';
 /// Buy and Offer a price open the request sheet, and the buyer's request
 /// shows at the bottom once sent (FR-15, [MyRequestPanel]). Message opens the
 /// chat with the seller (FR-36). The buyer an item is held for still sees it
-/// here; buyers in line see their place instead. Needs an
+/// here; buyers in line see their place instead. The flag in the app bar
+/// reports the listing, which hides it until it is reviewed (FR-31). Needs an
 /// [ItemDetailController] and a [BuyerRequestController] above it.
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key, required this.ownUnitId});
@@ -41,6 +43,28 @@ class ItemDetailScreen extends StatelessWidget {
             : detail.error?.message ?? "We couldn't send that. Try again."),
       ),
     );
+  }
+
+  Future<void> _report(BuildContext context, ItemDetailController detail) async {
+    final result = await showModalBottomSheet<ReportSheetResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const ReportSheet(),
+    );
+    if (result == null || !context.mounted) return;
+    final ok = await detail.report(result.reason, details: result.details);
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (ok) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Thanks for reporting. This listing is hidden while we review it.')),
+      );
+      // The listing is hidden now, so there's nothing left to show here.
+      if (context.canPop()) context.pop();
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(detail.error?.message ?? "We couldn't send your report.")));
+    }
   }
 
   @override
@@ -108,7 +132,16 @@ class ItemDetailScreen extends StatelessWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          if (detail.canReport)
+            IconButton(
+              tooltip: 'Report this listing',
+              onPressed: detail.reporting ? null : () => _report(context, detail),
+              icon: const Icon(Icons.flag_outlined),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -220,6 +253,114 @@ class ItemDetailScreen extends StatelessWidget {
                 child: MyRequestPanel(item: item, sellerFirstName: seller == null ? '' : sellerFirst),
               ),
             ),
+    );
+  }
+}
+
+/// What the report sheet returns.
+class ReportSheetResult {
+  const ReportSheetResult(this.reason, this.details);
+
+  final ReportReason reason;
+  final String? details;
+}
+
+/// "Report this listing" (FR-31): a reason, optional details (needed for
+/// "Something else"), and what happens next, said plainly before sending.
+class ReportSheet extends StatefulWidget {
+  const ReportSheet({super.key});
+
+  @override
+  State<ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<ReportSheet> {
+  final TextEditingController _details = TextEditingController();
+  ReportReason? _reason;
+
+  @override
+  void initState() {
+    super.initState();
+    _details.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _reason != null && (_reason != ReportReason.other || _details.text.trim().isNotEmpty);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final other = _reason == ReportReason.other;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(header: true, child: Text('Report this listing', style: theme.textTheme.titleLarge)),
+              const SizedBox(height: 4),
+              Text(
+                "It's hidden from everyone while we review it. The seller won't see who reported it.",
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 8),
+              RadioGroup<ReportReason>(
+                groupValue: _reason,
+                onChanged: (reason) => setState(() => _reason = reason),
+                child: Column(
+                  children: [
+                    for (final reason in ReportReason.values)
+                      RadioListTile<ReportReason>(
+                        contentPadding: EdgeInsets.zero,
+                        value: reason,
+                        title: Text(reason.label),
+                      ),
+                  ],
+                ),
+              ),
+              TextField(
+                controller: _details,
+                maxLength: Report.maxDetailsLength,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: other ? "What's wrong?" : 'Anything else? (optional)',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _ready
+                          ? () => Navigator.pop(
+                                context,
+                                ReportSheetResult(_reason!, _details.text.trim().isEmpty ? null : _details.text.trim()),
+                              )
+                          : null,
+                      child: const Text('Report'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

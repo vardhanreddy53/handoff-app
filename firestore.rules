@@ -138,6 +138,43 @@ service cloud.firestore {
       }
     }
 
+    // ---- Listing reports (US-4, FR-31) ----
+
+    // One report per person per listing: `{itemId}_{reporterId}`. Only the
+    // reporter can read it, so the seller never learns who reported. Reviews
+    // happen in the Firebase console (Admin SDK), so nobody edits it here.
+    match /reports/{reportId} {
+      // A report that doesn't exist yet can be read, so the app can check first.
+      allow get: if signedIn() && (resource == null || resource.data.reporterId == request.auth.uid);
+      allow list: if false;
+      allow create: if verified()
+        && request.resource.data.reporterId == request.auth.uid
+        && reportId == request.resource.data.itemId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['itemId', 'sellerId', 'addressId', 'itemTitle', 'reporterId',
+             'reason', 'details', 'status', 'reviewerNote', 'createdAt', 'reviewedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reviewerNote == null
+        && request.resource.data.reviewedAt == null
+        && request.resource.data.reason in ['doesNotMatchPhotos', 'unsafeOrProhibited', 'spamOrDuplicate', 'other']
+        && (request.resource.data.details == null
+          || (request.resource.data.details is string && request.resource.data.details.size() <= 500))
+        && (request.resource.data.reason != 'other' || request.resource.data.details != null)
+        && validReportedItem(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // The listing was up at an address the reporter joined, isn't theirs, and
+    // is hidden in the same write (FR-31).
+    function validReportedItem(data) {
+      let item = get(/databases/$(database)/documents/items/$(data.itemId)).data;
+      return item.status == 'available'
+        && item.sellerId == data.sellerId
+        && item.sellerId != request.auth.uid
+        && item.addressId == data.addressId
+        && isMember(item.addressId)
+        && getAfter(/databases/$(database)/documents/items/$(data.itemId)).data.status == 'hidden';
+    }
+
     // ---- Sai Dheekshit: addresses, units, handoffs, items, requests, deals, checks, payments ----
 
     // Has this user joined the address? Unit numbers and items are shown only to them (NFR-3).
@@ -284,6 +321,17 @@ service cloud.firestore {
           && ((request.resource.data.status == 'available' && request.time < resource.data.expiresAt)
             || (request.resource.data.status == 'expired' && request.time >= resource.data.expiresAt));
       }
+      // Reporting (Sai Vardhan, FR-31): someone at the address, not the seller,
+      // hides a listed item in the same write as their first report on it.
+      // Only a review (Cloud Function) lists it again.
+      allow update: if isMember(resource.data.addressId)
+        && resource.data.sellerId != request.auth.uid
+        && resource.data.status == 'available'
+        && request.resource.data.status == 'hidden'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && !exists(/databases/$(database)/documents/reports/$(itemId + '_' + request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/reports/$(itemId + '_' + request.auth.uid));
+
       // Only unpublished drafts are deleted. Listed items are removed instead, so History keeps them.
       allow delete: if verified()
         && resource.data.sellerId == request.auth.uid

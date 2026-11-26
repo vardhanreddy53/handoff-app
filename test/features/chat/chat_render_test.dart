@@ -100,7 +100,7 @@ void main() {
                 ChangeNotifierProvider(create: (_) => ChatController(chats, chatId: chat.id, userId: chatBuyerId)),
                 ChangeNotifierProvider(create: (_) => ChatListController(chats, userId: chatBuyerId)),
                 ChangeNotifierProvider(
-                  create: (_) => ItemDetailController(browse, MockListingService(), itemId: 'i1', userId: chatBuyerId),
+                  create: (_) => ItemDetailController(browse, MockListingService(), MockReportService(), itemId: 'i1', userId: chatBuyerId),
                 ),
                 ChangeNotifierProvider(
                   create: (_) =>
