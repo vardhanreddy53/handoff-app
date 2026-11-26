@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/utils/money_utils.dart';
 import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/error_retry_view.dart';
@@ -453,10 +455,16 @@ class _DealCard extends StatelessWidget {
     final color = theme.colorScheme.onPrimaryContainer;
     final first = deal.buyerName.split(' ').first;
     final advance = deal.advance.isZero() ? 'No advance' : 'Advance ${MoneyUtils.format(deal.advance.requestedCents)}';
+    final change = deal.advance.changeRequestedCents;
     final status = switch (deal.status) {
+      DealStatus.awaitingConfirmation when change != null =>
+        '$first asked for a ${MoneyUtils.format(change)} advance instead. Answer before '
+            '${TimeFormatter.formatDual(deal.confirmBy, timeZone)}.',
       DealStatus.awaitingConfirmation =>
         'Waiting for $first to confirm by ${TimeFormatter.formatDual(deal.confirmBy, timeZone)}. '
             '${TimeFormatter.formatCountdown(deal.confirmBy, now)}.',
+      DealStatus.advancePending when deal.needsResend =>
+        "You said the advance didn't arrive. $first was asked to send it again.",
       DealStatus.advancePending => '$first says the advance is sent. Check your payment app.',
       DealStatus.sold => 'Sold to $first.',
       DealStatus.checked => '$first checked the item at move-in.',
@@ -491,6 +499,22 @@ class _DealCard extends StatelessWidget {
             Text(_movingInto(request!), style: theme.textTheme.bodyMedium?.copyWith(color: color)),
           const SizedBox(height: 8),
           Semantics(liveRegion: true, child: Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
+          // The advance (FR-21): answer a change request, change it, or check a sent one.
+          if (deal.awaitingSellerCheck || (deal.isAwaitingConfirmation && deal.isWindowOpen(now))) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: deal.awaitingSellerCheck || change != null
+                  ? FilledButton.tonal(
+                      onPressed: busy ? null : () => context.push(Routes.confirmAdvance(deal.id)),
+                      child: Text(deal.awaitingSellerCheck ? 'Check the advance' : 'Answer $first'),
+                    )
+                  : TextButton(
+                      onPressed: busy ? null : () => context.push(Routes.confirmAdvance(deal.id)),
+                      child: const Text('Change the advance'),
+                    ),
+            ),
+          ],
           const SizedBox(height: 4),
           Wrap(
             alignment: WrapAlignment.spaceBetween,

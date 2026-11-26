@@ -91,7 +91,11 @@ class SellingTab extends StatelessWidget {
           title: 'Unsold',
           items: myItems.unsold,
           subtitle: (item) => _unsoldLine(myItems, item),
-          onTap: (item) => context.push(Routes.manageItem(item.id)),
+          onTap: (item) => context.push(
+            item.status == ItemStatus.advancePending && item.dealId != null
+                ? Routes.confirmAdvance(item.dealId!)
+                : Routes.manageItem(item.id),
+          ),
         ),
         _Section(
           title: 'Sold',

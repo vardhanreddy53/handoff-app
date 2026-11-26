@@ -6,13 +6,13 @@ import '../../../app/routes.dart';
 import '../../../core/utils/money_utils.dart';
 import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/item_photo.dart';
+import '../../../data/models/deal.dart';
 import '../../../data/models/request.dart';
 import '../controllers/my_items_controller.dart';
 
-/// The buyer's side of My items (FR-23). For now: requests still in play,
-/// with accepted ones leading to the deal (FR-20). Items bought, grouped by
-/// seller and unit with the advance paid and the balance due, come with the
-/// advance work (Sprint 4).
+/// Wireframe 09, Buying (FR-23): the total due at move-in, every item bought
+/// grouped by seller and unit with the advance paid and the balance due, and
+/// requests still waiting.
 class BuyingTab extends StatelessWidget {
   const BuyingTab({super.key});
 
@@ -21,11 +21,32 @@ class BuyingTab extends StatelessWidget {
     final theme = Theme.of(context);
     final myItems = context.watch<MyItemsController>();
     final requests = myItems.myRequests;
-    final isBuying = myItems.isBuying;
+    final groups = myItems.boughtBySeller;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
+        if (groups.isNotEmpty) ...[
+          _DueCard(
+            totalCents: myItems.totalDueCents,
+            itemCount: myItems.bought.length,
+            sellerCount: myItems.sellerCount,
+            moveIn: myItems.moveInDate,
+          ),
+          for (final g in groups) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              header: true,
+              child: Text(
+                'FROM ${g.sellerName.toUpperCase()}, ${g.isSameUnit ? 'YOUR UNIT' : g.unitLabel.toUpperCase()}',
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final d in g.deals) _BoughtRow(deal: d),
+          ],
+          const SizedBox(height: 16),
+        ],
         if (requests.isNotEmpty) ...[
           Semantics(
             header: true,
@@ -35,31 +56,132 @@ class BuyingTab extends StatelessWidget {
           for (final r in requests) _RequestRow(request: r),
           const SizedBox(height: 16),
         ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(requests.isEmpty ? 'Nothing bought yet' : 'Bought items', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Items you buy show up here, grouped by seller and unit, with the advance paid and the balance due.',
-                  style: theme.textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 12),
-                if (isBuying)
-                  FilledButton(onPressed: () => context.go(Routes.browse), child: const Text('Go to Browse'))
-                else
-                  OutlinedButton(
-                    onPressed: () => context.push('${Routes.newHandoff}?role=moving-in'),
-                    child: const Text("I'm moving in"),
+        if (groups.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Nothing bought yet', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Items you buy show up here, grouped by seller and unit, with the advance paid and the balance due.',
+                    style: theme.textTheme.bodyLarge,
                   ),
-              ],
+                  const SizedBox(height: 12),
+                  if (myItems.isBuying)
+                    FilledButton(onPressed: () => context.go(Routes.browse), child: const Text('Go to Browse'))
+                  else
+                    OutlinedButton(
+                      onPressed: () => context.push('${Routes.newHandoff}?role=moving-in'),
+                      child: const Text("I'm moving in"),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+/// "Due at move-in, Sep 1. $55. 3 items, 2 sellers."
+class _DueCard extends StatelessWidget {
+  const _DueCard({required this.totalCents, required this.itemCount, required this.sellerCount, required this.moveIn});
+
+  final int totalCents;
+  final int itemCount;
+  final int sellerCount;
+  final DateTime? moveIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final on = theme.colorScheme.onPrimary;
+    final when = moveIn == null ? 'Due at move-in' : 'Due at move-in, ${TimeFormatter.formatBostonDate(moveIn!)}';
+    final count = '$itemCount ${itemCount == 1 ? 'item' : 'items'}, $sellerCount ${sellerCount == 1 ? 'seller' : 'sellers'}';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(12)),
+      child: Semantics(
+        container: true,
+        label: '$when, ${MoneyUtils.format(totalCents)}, $count',
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(when, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+                Text(count, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(MoneyUtils.format(totalCents), style: theme.textTheme.headlineMedium?.copyWith(color: on)),
+            const SizedBox(height: 4),
+            Text(
+              'Pay each seller after you check the items on move-in day.',
+              style: theme.textTheme.bodyMedium?.copyWith(color: on),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BoughtRow extends StatelessWidget {
+  const _BoughtRow({required this.deal});
+
+  final Deal deal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final advance = deal.advance.isZero() ? 'No advance' : 'Advance ${MoneyUtils.format(deal.advance.amountCents())}';
+    final tag = deal.status == DealStatus.advancePending ? 'Advance sent' : 'Sold';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(Routes.deal(deal.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox.square(dimension: 48, child: ItemPhoto(url: deal.itemPhotoUrl)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(deal.itemTitle, style: theme.textTheme.titleMedium),
+                    Text(
+                      '${MoneyUtils.format(deal.agreedPriceCents)}. $advance, due ${MoneyUtils.format(deal.balanceCents())}',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(tag, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer)),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -76,15 +198,13 @@ class _RequestRow extends StatelessWidget {
         RequestStatus.accepted => r.confirmBy == null
             ? 'Accepted. Confirm or pass.'
             : 'Accepted. Confirm by ${TimeFormatter.formatBostonDate(r.confirmBy!, withTime: true)} Boston.',
-        RequestStatus.confirmed => 'Yours. Check it on move-in day.',
         _ => 'Waiting for the seller',
       };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final toDeal = (request.status == RequestStatus.accepted || request.status == RequestStatus.confirmed) &&
-        request.dealId != null;
+    final toDeal = request.status == RequestStatus.accepted && request.dealId != null;
     final needsAction = request.status == RequestStatus.accepted || request.status == RequestStatus.countered;
 
     return Card(

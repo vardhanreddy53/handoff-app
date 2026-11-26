@@ -96,14 +96,14 @@ async function seedRequests() {
 }
 
 /** Maya accepted Arjun's request; Priya waits in line. */
-async function seedAccepted({ deal = {}, item = {} } = {}) {
+async function seedAccepted({ deal = {}, item = {}, request = {} } = {}) {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const d = ctx.firestore();
     await d.doc('items/item').set(itemDoc({
       status: 'accepted', acceptedRequestId: 'r-arjun', acceptedBuyerId: 'arjun', dealId: 'deal', ...item,
     }));
     await d.doc('requests/r-arjun').set(requestDoc({
-      status: 'accepted', dealId: 'deal', acceptedAt: at(0), confirmBy: deal.confirmBy ?? at(24),
+      status: 'accepted', dealId: 'deal', acceptedAt: at(0), confirmBy: deal.confirmBy ?? at(24), ...request,
     }));
     await d.doc('requests/r-priya').set(priyaDoc({ status: 'queued', queuePosition: 1, dealId: 'deal' }));
     await d.doc('deals/deal').set(dealDoc(deal));
@@ -414,5 +414,121 @@ describe('the line (FR-19)', () => {
     await seedAccepted();
     await assertFails(db('priya').doc('requests/r-priya').update({ status: 'open', queuePosition: null }));
     await assertFails(db('arjun').doc('requests/r-priya').update({ status: 'open', offers: [] }));
+  });
+});
+
+// ---- Advance (FR-21): lib/services/deal_service.dart ----
+
+const advanceOf = (over = {}) => ({ ...dealDoc().advance, requestedCents: 1000, ...over });
+
+/** Maya asked for a $10 advance. */
+const seedTenDollars = (deal = {}) => seedAccepted({ deal: { advance: advanceOf(), ...deal } });
+
+/** Arjun says the $10 advance is sent with Venmo; Maya checks next. */
+const seedSent = (advance = {}) => seedAccepted({
+  deal: { status: 'advancePending', confirmedAt: at(1), advance: advanceOf({ status: 'sent', method: 'venmo', sentCents: 1000, sentAt: at(1), ...advance }) },
+  item: { status: 'advancePending' },
+  request: { status: 'confirmed' },
+});
+
+/** Changes only the deal's advance, like DealService._changeDeal. */
+function changeAdvance(fs, change) {
+  return fs.runTransaction(async (t) => {
+    const deal = (await t.get(fs.doc('deals/deal'))).data();
+    t.set(fs.doc('deals/deal'), { ...deal, advance: { ...deal.advance, ...change(deal.advance) } });
+  });
+}
+
+/** DealService.markAdvanceSent: "I've sent $10". */
+function markSent(fs, method = 'venmo') {
+  return fs.runTransaction(async (t) => {
+    const deal = (await t.get(fs.doc('deals/deal'))).data();
+    const item = (await t.get(fs.doc('items/item'))).data();
+    const request = (await t.get(fs.doc('requests/r-arjun'))).data();
+    const now = new Date();
+    t.set(fs.doc('deals/deal'), {
+      ...deal, status: 'advancePending', confirmedAt: now,
+      advance: { ...deal.advance, status: 'sent', method, sentCents: deal.advance.requestedCents, sentAt: now },
+    });
+    t.set(fs.doc('items/item'), { ...item, status: 'advancePending', updatedAt: now });
+    t.set(fs.doc('requests/r-arjun'), { ...request, status: 'confirmed', updatedAt: now });
+  });
+}
+
+/** DealService.confirmAdvance: sold, and the line closes. */
+function confirmAdvance(fs) {
+  return fs.runTransaction(async (t) => {
+    const deal = (await t.get(fs.doc('deals/deal'))).data();
+    const item = (await t.get(fs.doc('items/item'))).data();
+    const now = new Date();
+    for (const id of deal.queuedRequestIds) {
+      t.update(fs.doc(`requests/${id}`), { status: 'closed', queuePosition: null, updatedAt: now, closedAt: now });
+    }
+    t.set(fs.doc('deals/deal'), {
+      ...deal, status: 'sold', soldAt: now, queuedRequestIds: [],
+      advance: { ...deal.advance, status: 'received', confirmedAt: now },
+    });
+    t.set(fs.doc('items/item'), { ...item, status: 'sold', updatedAt: now });
+  });
+}
+
+describe('advance (FR-21)', () => {
+  test('the buyer marks the advance sent before the deadline, with how they paid', async () => {
+    await seedTenDollars();
+    await assertSucceeds(markSent(db('arjun')));
+  });
+
+  test('not after the deadline, not by the seller, not with another method, and not for a $0 advance', async () => {
+    await seedTenDollars({ confirmBy: at(-1) });
+    await assertFails(markSent(db('arjun')));
+    await seedTenDollars();
+    await assertFails(markSent(db('seller')));
+    await assertFails(markSent(db('arjun'), 'paypal'));
+    await seedAccepted();
+    await assertFails(markSent(db('arjun')));
+  });
+
+  test('the buyer asks for a different advance; only the seller changes the amount', async () => {
+    await seedTenDollars();
+    await assertSucceeds(changeAdvance(db('arjun'), () => ({ changeRequestedCents: 500, changeRequestNote: 'Can we do $5?' })));
+    await assertFails(changeAdvance(db('arjun'), () => ({ requestedCents: 500 })));
+    await assertSucceeds(changeAdvance(db('seller'), () => ({ requestedCents: 500, changeRequestedCents: null, changeRequestNote: null })));
+  });
+
+  test('the seller keeps the amount, but cannot ask for more than the price or change it after the deadline', async () => {
+    await seedTenDollars({ advance: advanceOf({ changeRequestedCents: 500, changeRequestNote: null }) });
+    await assertSucceeds(changeAdvance(db('seller'), () => ({ changeRequestedCents: null, changeRequestNote: null })));
+    await assertFails(changeAdvance(db('seller'), () => ({ requestedCents: 4001 })));
+    await seedTenDollars({ confirmBy: at(-1) });
+    await assertFails(changeAdvance(db('seller'), () => ({ requestedCents: 0 })));
+  });
+
+  test('the advance cannot change once it is sent', async () => {
+    await seedSent();
+    await assertFails(changeAdvance(db('seller'), () => ({ requestedCents: 0 })));
+  });
+
+  test('the seller confirms they got it: sold, and the line closes', async () => {
+    await seedSent();
+    await assertSucceeds(confirmAdvance(db('seller')));
+  });
+
+  test('the buyer cannot confirm for the seller, and nothing is confirmed before it is sent', async () => {
+    await seedSent();
+    await assertFails(confirmAdvance(db('arjun')));
+    await seedTenDollars();
+    await assertFails(confirmAdvance(db('seller')));
+  });
+
+  test('"Not received": the seller says so, then the buyer sends again', async () => {
+    await seedSent();
+    await assertFails(changeAdvance(db('arjun'), (a) => ({ status: 'notReceived', attempts: a.attempts + 1, notReceivedAt: new Date() })));
+    await assertSucceeds(changeAdvance(db('seller'), (a) => ({ status: 'notReceived', attempts: a.attempts + 1, notReceivedAt: new Date() })));
+    await assertSucceeds(changeAdvance(db('arjun'), () => ({ status: 'sent', method: 'zelle', sentAt: new Date(), sentCents: 1000 })));
+  });
+
+  test('either side can still cancel while the seller checks', async () => {
+    await seedSent();
+    await assertSucceeds(endDeal(db('arjun'), { dealStatus: 'cancelled', requestStatus: 'cancelled', cancelledBy: 'arjun' }));
   });
 });

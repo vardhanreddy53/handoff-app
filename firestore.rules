@@ -280,7 +280,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'acceptedRequestId', 'acceptedBuyerId', 'dealId', 'updatedAt'])
-        && (acceptItem() || sellItem() || releaseItem());
+        && (acceptItem() || pendItem() || sellItem() || releaseItem());
 
       function dealAfter(dealId) {
         return getAfter(/databases/$(database)/documents/deals/$(dealId)).data;
@@ -300,13 +300,23 @@ service cloud.firestore {
           && request.resource.data.acceptedRequestId == deal.requestId;
       }
 
-      // The buyer confirms a $0 advance: sold at once (FR-21).
-      function sellItem() {
+      // The buyer says the advance is sent; the seller checks next (FR-21).
+      function pendItem() {
         return resource.data.get('acceptedBuyerId', null) == request.auth.uid
           && resource.data.status == 'accepted'
-          && request.resource.data.status == 'sold'
+          && request.resource.data.status == 'advancePending'
           && request.resource.data.dealId == resource.data.dealId
-          && dealAfter(resource.data.dealId).status == 'sold';
+          && dealAfter(resource.data.dealId).status == 'advancePending';
+      }
+
+      // Sold: the buyer confirms a $0 advance, or the seller confirms they got
+      // the advance (FR-21).
+      function sellItem() {
+        return request.resource.data.status == 'sold'
+          && request.resource.data.dealId == resource.data.dealId
+          && dealAfter(resource.data.dealId).status == 'sold'
+          && ((resource.data.status == 'accepted' && resource.data.get('acceptedBuyerId', null) == request.auth.uid)
+            || (resource.data.status == 'advancePending' && resource.data.sellerId == request.auth.uid));
       }
 
       // The deal ended (pass, timeout, cancel): reopen before move-out, expire after (FR-20, FR-42).
@@ -462,23 +472,69 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['itemId', 'requestId', 'sellerId',
              'buyerId', 'agreedPriceCents', 'confirmBy', 'isSameUnit', 'createdAt'])
-        && request.resource.data.advance.requestedCents == resource.data.advance.requestedCents
-        && ((request.auth.uid in [resource.data.buyerId, resource.data.sellerId] && dealMove())
+        && ((request.auth.uid in [resource.data.buyerId, resource.data.sellerId] && (dealMove() || advanceStep()))
           || leaveQueue());
       allow delete: if false;
 
-      // Confirm a $0 advance (buyer, before the deadline), pass (buyer), time
-      // out (after the deadline), or cancel (either side, until complete).
+      // Status changes. The advance amount never changes here. Before the
+      // deadline the buyer confirms a $0 advance or marks a non-zero one sent;
+      // the buyer passes; after the deadline it times out; the seller confirms
+      // a sent advance; either side cancels until the handoff is complete.
       function dealMove() {
         let before = resource.data;
-        let to = request.resource.data.status;
-        return (before.status == 'awaitingConfirmation' && (
-            (to == 'sold' && request.auth.uid == before.buyerId
-              && before.advance.requestedCents == 0 && request.time < before.confirmBy)
-            || (to == 'passed' && request.auth.uid == before.buyerId)
-            || (to == 'timedOut' && request.time >= before.confirmBy)
-            || to == 'cancelled'))
-          || (before.status in ['advancePending', 'sold', 'checked'] && to == 'cancelled');
+        let after = request.resource.data;
+        let to = after.status;
+        return after.advance.requestedCents == before.advance.requestedCents
+          && ((before.status == 'awaitingConfirmation' && (
+              (to == 'sold' && request.auth.uid == before.buyerId
+                && before.advance.requestedCents == 0 && request.time < before.confirmBy)
+              || (to == 'advancePending' && request.auth.uid == before.buyerId
+                && before.advance.requestedCents > 0 && request.time < before.confirmBy
+                && after.advance.status == 'sent'
+                && after.advance.method in ['venmo', 'zelle', 'cash']
+                && after.advance.sentCents == before.advance.requestedCents)
+              || (to == 'passed' && request.auth.uid == before.buyerId)
+              || (to == 'timedOut' && request.time >= before.confirmBy)
+              || to == 'cancelled'))
+            || (before.status == 'advancePending' && (
+              (to == 'sold' && request.auth.uid == before.sellerId
+                && before.advance.status == 'sent' && after.advance.status == 'received')
+              || to == 'cancelled'))
+            || (before.status in ['sold', 'checked'] && to == 'cancelled'));
+      }
+
+      // Advance changes that keep the deal's status (FR-21). Before the
+      // deadline: the buyer asks for a different amount, or the seller sets the
+      // amount (answering any request). After it is sent: the seller says it
+      // didn't arrive, or the buyer sends it again.
+      function advanceStep() {
+        let before = resource.data;
+        let after = request.resource.data;
+        let changed = after.advance.diff(before.advance).affectedKeys();
+        return after.status == before.status
+          && after.diff(before).affectedKeys().hasOnly(['advance'])
+          && ((before.status == 'awaitingConfirmation' && request.time < before.confirmBy
+              && before.advance.status == 'notSent' && (
+                (request.auth.uid == before.buyerId
+                  && changed.hasOnly(['changeRequestedCents', 'changeRequestNote'])
+                  && after.advance.changeRequestedCents is int
+                  && after.advance.changeRequestedCents >= 0
+                  && after.advance.changeRequestedCents <= before.agreedPriceCents)
+                || (request.auth.uid == before.sellerId
+                  && changed.hasOnly(['requestedCents', 'changeRequestedCents', 'changeRequestNote'])
+                  && after.advance.requestedCents is int
+                  && after.advance.requestedCents >= 0
+                  && after.advance.requestedCents <= before.agreedPriceCents
+                  && after.advance.changeRequestedCents == null)))
+            || (before.status == 'advancePending' && (
+                (request.auth.uid == before.sellerId
+                  && before.advance.status == 'sent' && after.advance.status == 'notReceived'
+                  && changed.hasOnly(['status', 'attempts', 'notReceivedAt'])
+                  && after.advance.attempts == before.advance.attempts + 1)
+                || (request.auth.uid == before.buyerId
+                  && before.advance.status == 'notReceived' && after.advance.status == 'sent'
+                  && changed.hasOnly(['status', 'method', 'sentAt', 'sentCents'])
+                  && after.advance.method in ['venmo', 'zelle', 'cash']))));
       }
 
       // A buyer in line withdraws their request and leaves the line.

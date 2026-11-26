@@ -9,13 +9,14 @@ import 'dart:typed_data' as _i31;
 
 import 'package:handoff/data/models/address.dart' as _i4;
 import 'package:handoff/data/models/ai_draft.dart' as _i7;
+import 'package:handoff/data/models/balance_payment.dart' as _i39;
 import 'package:handoff/data/models/browse_sort.dart' as _i21;
 import 'package:handoff/data/models/cancellation.dart' as _i14;
 import 'package:handoff/data/models/chat.dart' as _i15;
 import 'package:handoff/data/models/deal.dart' as _i13;
 import 'package:handoff/data/models/handoff.dart' as _i8;
 import 'package:handoff/data/models/item.dart' as _i9;
-import 'package:handoff/data/models/message.dart' as _i41;
+import 'package:handoff/data/models/message.dart' as _i42;
 import 'package:handoff/data/models/photo.dart' as _i6;
 import 'package:handoff/data/models/photo_request.dart' as _i10;
 import 'package:handoff/data/models/report.dart' as _i16;
@@ -25,7 +26,7 @@ import 'package:handoff/data/models/unit.dart' as _i5;
 import 'package:handoff/data/models/user.dart' as _i3;
 import 'package:handoff/data/repositories/address_repository.dart' as _i24;
 import 'package:handoff/data/repositories/auth_gateway.dart' as _i2;
-import 'package:handoff/data/repositories/chat_repository.dart' as _i40;
+import 'package:handoff/data/repositories/chat_repository.dart' as _i41;
 import 'package:handoff/data/repositories/deal_repository.dart' as _i36;
 import 'package:handoff/data/repositories/handoff_repository.dart' as _i26;
 import 'package:handoff/data/repositories/item_repository.dart' as _i28;
@@ -34,18 +35,18 @@ import 'package:handoff/data/repositories/photo_request_repository.dart'
     as _i29;
 import 'package:handoff/data/repositories/photo_storage.dart' as _i30;
 import 'package:handoff/data/repositories/places_gateway.dart' as _i23;
-import 'package:handoff/data/repositories/report_repository.dart' as _i43;
+import 'package:handoff/data/repositories/report_repository.dart' as _i44;
 import 'package:handoff/data/repositories/request_repository.dart' as _i35;
 import 'package:handoff/data/repositories/unit_repository.dart' as _i25;
 import 'package:handoff/data/repositories/user_repository.dart' as _i17;
 import 'package:handoff/services/address_service.dart' as _i27;
 import 'package:handoff/services/auth_service.dart' as _i19;
-import 'package:handoff/services/browse_service.dart' as _i39;
-import 'package:handoff/services/chat_service.dart' as _i42;
+import 'package:handoff/services/browse_service.dart' as _i40;
+import 'package:handoff/services/chat_service.dart' as _i43;
 import 'package:handoff/services/deal_service.dart' as _i38;
 import 'package:handoff/services/listing_service.dart' as _i34;
 import 'package:handoff/services/profile_service.dart' as _i20;
-import 'package:handoff/services/report_service.dart' as _i44;
+import 'package:handoff/services/report_service.dart' as _i45;
 import 'package:handoff/services/request_service.dart' as _i37;
 import 'package:handoff/services/vision_service.dart' as _i33;
 import 'package:mockito/mockito.dart' as _i1;
@@ -1796,6 +1797,82 @@ class MockDealService extends _i1.Mock implements _i38.DealService {
   ) as _i11.Future<void>);
 
   @override
+  _i11.Future<void> requestAdvanceChange(
+    _i13.Deal? deal, {
+    required String? buyerId,
+    required int? amountCents,
+    String? note,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #requestAdvanceChange,
+      [deal],
+      {#buyerId: buyerId, #amountCents: amountCents, #note: note},
+    ),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> updateAdvance(
+    _i13.Deal? deal, {
+    required String? sellerId,
+    required int? amountCents,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #updateAdvance,
+      [deal],
+      {#sellerId: sellerId, #amountCents: amountCents},
+    ),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> declineAdvanceChange(
+    _i13.Deal? deal, {
+    required String? sellerId,
+  }) => (super.noSuchMethod(
+    Invocation.method(#declineAdvanceChange, [deal], {#sellerId: sellerId}),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> markAdvanceSent(
+    _i13.Deal? deal, {
+    required String? buyerId,
+    required _i39.PaymentMethod? method,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #markAdvanceSent,
+      [deal],
+      {#buyerId: buyerId, #method: method},
+    ),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> confirmAdvance(
+    _i13.Deal? deal, {
+    required String? sellerId,
+  }) => (super.noSuchMethod(
+    Invocation.method(#confirmAdvance, [deal], {#sellerId: sellerId}),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> markAdvanceNotReceived(
+    _i13.Deal? deal, {
+    required String? sellerId,
+  }) => (super.noSuchMethod(
+    Invocation.method(#markAdvanceNotReceived, [deal], {#sellerId: sellerId}),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
   _i11.Future<void> pass(_i13.Deal? deal, {required String? buyerId}) =>
       (super.noSuchMethod(
         Invocation.method(#pass, [deal], {#buyerId: buyerId}),
@@ -1838,7 +1915,7 @@ class MockDealService extends _i1.Mock implements _i38.DealService {
 /// A class which mocks [BrowseService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockBrowseService extends _i1.Mock implements _i39.BrowseService {
+class MockBrowseService extends _i1.Mock implements _i40.BrowseService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -1895,7 +1972,7 @@ class MockBrowseService extends _i1.Mock implements _i39.BrowseService {
 /// A class which mocks [ChatRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockChatRepository extends _i1.Mock implements _i40.ChatRepository {
+class MockChatRepository extends _i1.Mock implements _i41.ChatRepository {
   @override
   _i11.Future<_i15.Chat> createIfMissing(_i15.Chat? chat) =>
       (super.noSuchMethod(
@@ -1935,15 +2012,15 @@ class MockChatRepository extends _i1.Mock implements _i40.ChatRepository {
   ) as _i11.Stream<List<_i15.Chat>>);
 
   @override
-  _i11.Stream<List<_i41.Message>> watchMessages(String? chatId) =>
+  _i11.Stream<List<_i42.Message>> watchMessages(String? chatId) =>
       (super.noSuchMethod(
         Invocation.method(#watchMessages, [chatId]),
-        returnValue: _i11.Stream<List<_i41.Message>>.empty(),
-        returnValueForMissingStub: _i11.Stream<List<_i41.Message>>.empty(),
-      ) as _i11.Stream<List<_i41.Message>>);
+        returnValue: _i11.Stream<List<_i42.Message>>.empty(),
+        returnValueForMissingStub: _i11.Stream<List<_i42.Message>>.empty(),
+      ) as _i11.Stream<List<_i42.Message>>);
 
   @override
-  _i11.Future<void> addMessage(_i15.Chat? chat, _i41.Message? message) =>
+  _i11.Future<void> addMessage(_i15.Chat? chat, _i42.Message? message) =>
       (super.noSuchMethod(
         Invocation.method(#addMessage, [chat, message]),
         returnValue: _i11.Future<void>.value(),
@@ -1954,7 +2031,7 @@ class MockChatRepository extends _i1.Mock implements _i40.ChatRepository {
   _i11.Future<void> shareContact(
     _i15.Chat? chat,
     String? userId,
-    _i41.Message? notice,
+    _i42.Message? notice,
   ) => (super.noSuchMethod(
     Invocation.method(#shareContact, [chat, userId, notice]),
     returnValue: _i11.Future<void>.value(),
@@ -2012,7 +2089,7 @@ class MockChatRepository extends _i1.Mock implements _i40.ChatRepository {
 /// A class which mocks [ChatService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockChatService extends _i1.Mock implements _i42.ChatService {
+class MockChatService extends _i1.Mock implements _i43.ChatService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -2105,12 +2182,12 @@ class MockChatService extends _i1.Mock implements _i42.ChatService {
   ) as _i11.Stream<_i15.Chat?>);
 
   @override
-  _i11.Stream<List<_i41.Message>> watchMessages(String? chatId) =>
+  _i11.Stream<List<_i42.Message>> watchMessages(String? chatId) =>
       (super.noSuchMethod(
         Invocation.method(#watchMessages, [chatId]),
-        returnValue: _i11.Stream<List<_i41.Message>>.empty(),
-        returnValueForMissingStub: _i11.Stream<List<_i41.Message>>.empty(),
-      ) as _i11.Stream<List<_i41.Message>>);
+        returnValue: _i11.Stream<List<_i42.Message>>.empty(),
+        returnValueForMissingStub: _i11.Stream<List<_i42.Message>>.empty(),
+      ) as _i11.Stream<List<_i42.Message>>);
 
   @override
   _i11.Stream<List<_i15.Chat>> watchMine(String? userId) => (super.noSuchMethod(
@@ -2160,7 +2237,7 @@ class MockChatService extends _i1.Mock implements _i42.ChatService {
 /// A class which mocks [ReportRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockReportRepository extends _i1.Mock implements _i43.ReportRepository {
+class MockReportRepository extends _i1.Mock implements _i44.ReportRepository {
   @override
   _i11.Future<void> submit(_i16.Report? report) => (super.noSuchMethod(
     Invocation.method(#submit, [report]),
@@ -2211,7 +2288,7 @@ class MockReportRepository extends _i1.Mock implements _i43.ReportRepository {
 /// A class which mocks [ReportService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockReportService extends _i1.Mock implements _i44.ReportService {
+class MockReportService extends _i1.Mock implements _i45.ReportService {
   @override
   _i11.Future<_i16.Report> reportListing(
     _i9.Item? item, {

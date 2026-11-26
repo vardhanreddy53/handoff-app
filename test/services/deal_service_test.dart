@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/core/errors/app_exception.dart';
+import 'package:handoff/data/models/advance.dart';
+import 'package:handoff/data/models/balance_payment.dart';
 import 'package:handoff/data/models/cancellation.dart';
 import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/item.dart';
@@ -150,5 +152,93 @@ void main() {
     expect((await service.watchDeal('deal1').first)?.id, 'deal1');
     expect(await service.watchBuying('u2').first, hasLength(1));
     expect(await service.watchSelling('u1').first, hasLength(1));
+  });
+
+  group('advance (FR-21)', () {
+    Deal live() => deals.store.deal('deal1');
+
+    test('"I\'ve sent \$10": the deal and item wait for the seller, the request is confirmed', () async {
+      seed(advanceCents: 1000);
+      await at(later).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.venmo);
+
+      expect(live().status, DealStatus.advancePending);
+      expect([live().advance.status, live().advance.method], [AdvanceStatus.sent, PaymentMethod.venmo]);
+      expect(deals.store.item('i1').status, ItemStatus.advancePending);
+      expect(deals.store.request('r1').status, RequestStatus.confirmed);
+      expect(deals.store.request('r2').status, RequestStatus.queued, reason: 'the line waits until sold');
+    });
+
+    test('is refused for a \$0 advance, after the deadline, or by the seller', () async {
+      seed();
+      await expectLater(at(later).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.cash),
+          throwsKind(AppErrorKind.validation));
+      seed(advanceCents: 1000);
+      await expectLater(
+        at(testNow.add(const Duration(hours: 25))).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.cash),
+        throwsKind(AppErrorKind.validation),
+      );
+      await expectLater(at(later).markAdvanceSent(testDeal(), buyerId: 'u1', method: PaymentMethod.cash),
+          throwsKind(AppErrorKind.permission));
+    });
+
+    test('the seller confirms: sold, and the line closes', () async {
+      seed(advanceCents: 1000);
+      await at(later).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.venmo);
+      await expectLater(at(later).confirmAdvance(testDeal(), sellerId: 'u2'), throwsKind(AppErrorKind.permission));
+
+      await at(later).confirmAdvance(testDeal(), sellerId: 'u1');
+      expect(live().status, DealStatus.sold);
+      expect(live().advance.status, AdvanceStatus.received);
+      expect(deals.store.item('i1').status, ItemStatus.sold);
+      expect([deals.store.request('r2').status, deals.store.request('r3').status], [RequestStatus.closed, RequestStatus.closed]);
+    });
+
+    test('nothing to confirm before it is sent', () async {
+      seed(advanceCents: 1000);
+      await expectLater(at(later).confirmAdvance(testDeal(), sellerId: 'u1'), throwsKind(AppErrorKind.validation));
+      await expectLater(at(later).markAdvanceNotReceived(testDeal(), sellerId: 'u1'), throwsKind(AppErrorKind.validation));
+    });
+
+    test('"Not received", then the buyer sends again even after the deadline', () async {
+      seed(advanceCents: 1000);
+      await at(later).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.venmo);
+      await at(later).markAdvanceNotReceived(testDeal(), sellerId: 'u1');
+      expect([live().advance.status, live().advance.attempts], [AdvanceStatus.notReceived, 1]);
+
+      await at(testNow.add(const Duration(hours: 30))).markAdvanceSent(testDeal(), buyerId: 'u2', method: PaymentMethod.zelle);
+      expect([live().advance.status, live().advance.method, live().status],
+          [AdvanceStatus.sent, PaymentMethod.zelle, DealStatus.advancePending]);
+    });
+
+    test('the buyer asks for a different amount; the seller changes or keeps it', () async {
+      seed(advanceCents: 1000);
+      await at(later).requestAdvanceChange(testDeal(), buyerId: 'u2', amountCents: 500, note: '  Short on cash ');
+      expect([live().advance.changeRequestedCents, live().advance.changeRequestNote], [500, 'Short on cash']);
+
+      await at(later).declineAdvanceChange(testDeal(), sellerId: 'u1');
+      expect([live().advance.requestedCents, live().advance.hasChangeRequest], [1000, false]);
+
+      await at(later).requestAdvanceChange(testDeal(), buyerId: 'u2', amountCents: 500);
+      await at(later).updateAdvance(testDeal(), sellerId: 'u1', amountCents: 500);
+      expect([live().advance.requestedCents, live().advance.hasChangeRequest], [500, false]);
+    });
+
+    test('change rules: right person, a new amount within the price, before the deadline', () async {
+      seed(advanceCents: 1000);
+      final service = at(later);
+      await expectLater(service.requestAdvanceChange(testDeal(), buyerId: 'u1', amountCents: 500), throwsKind(AppErrorKind.permission));
+      await expectLater(service.requestAdvanceChange(testDeal(), buyerId: 'u2', amountCents: 1000), throwsKind(AppErrorKind.validation));
+      await expectLater(service.requestAdvanceChange(testDeal(), buyerId: 'u2', amountCents: 4001), throwsKind(AppErrorKind.validation));
+      await expectLater(
+        service.requestAdvanceChange(testDeal(), buyerId: 'u2', amountCents: 500, note: 'x' * 201),
+        throwsKind(AppErrorKind.validation),
+      );
+      await expectLater(service.updateAdvance(testDeal(), sellerId: 'u2', amountCents: 0), throwsKind(AppErrorKind.permission));
+      await expectLater(
+        at(testNow.add(const Duration(hours: 25))).updateAdvance(testDeal(), sellerId: 'u1', amountCents: 0),
+        throwsKind(AppErrorKind.validation),
+      );
+      expect(live().advance.requestedCents, 1000);
+    });
   });
 }

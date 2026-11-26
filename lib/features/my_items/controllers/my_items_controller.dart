@@ -3,26 +3,35 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../data/models/deal.dart';
 import '../../../data/models/handoff.dart';
 import '../../../data/models/item.dart';
 import '../../../data/models/request.dart';
 import '../../../services/address_service.dart';
+import '../../../services/deal_service.dart';
 import '../../../services/listing_service.dart';
 import '../../../services/request_service.dart';
 
 /// State for My items (FR-23). Selling: the seller's drafts, unsold items
 /// with their requests and who is next in line (FR-19), and sold items, plus
-/// which moves they can list under. Buying: the buyer's requests still in
-/// play; bought items with balances are added in Sprint 4.
+/// which moves they can list under. Buying: items bought, grouped by seller
+/// and unit with the advance and the balance due, and requests still in play.
 class MyItemsController extends ChangeNotifier {
-  MyItemsController(this._listings, this._addresses, this._requests, {required this.userId, DateTime Function()? clock})
-      : _now = clock ?? (() => DateTime.now().toUtc()) {
+  MyItemsController(
+    this._listings,
+    this._addresses,
+    this._requests,
+    this._deals, {
+    required this.userId,
+    DateTime Function()? clock,
+  }) : _now = clock ?? (() => DateTime.now().toUtc()) {
     _listen();
   }
 
   final ListingService _listings;
   final AddressService _addresses;
   final RequestService _requests;
+  final DealService _deals;
   final String userId;
   final DateTime Function() _now;
 
@@ -30,6 +39,8 @@ class MyItemsController extends ChangeNotifier {
   StreamSubscription<List<Handoff>>? _handoffSub;
   StreamSubscription<List<Request>>? _receivedSub;
   StreamSubscription<List<Request>>? _sentSub;
+  StreamSubscription<List<Deal>>? _buyingSub;
+  List<Deal> _buying = const [];
   List<Request> _received = const [];
   List<Request> _sent = const [];
   List<Item> _items = const [];
@@ -74,8 +85,44 @@ class MyItemsController extends ChangeNotifier {
   Request? acceptedRequest(Item item) =>
       _received.where((r) => r.id == item.acceptedRequestId && r.itemId == item.id).firstOrNull;
 
-  /// The user's own requests still in play, newest first, for Buying.
-  List<Request> get myRequests => _sent;
+  /// The user's own requests still waiting on a seller or on them, newest
+  /// first. Confirmed ones are shown as bought items instead.
+  List<Request> get myRequests => _sent.where((r) => r.status != RequestStatus.confirmed).toList();
+
+  /// What the user is buying: the advance is sent, or the item is theirs (FR-23).
+  List<Deal> get bought => _buying
+      .where((d) => const {DealStatus.advancePending, DealStatus.sold, DealStatus.checked}.contains(d.status))
+      .toList();
+
+  /// Bought items grouped by seller and unit, items in the user's own unit
+  /// first, as on wireframe 09.
+  List<({String sellerName, String unitLabel, bool isSameUnit, List<Deal> deals})> get boughtBySeller {
+    final groups = <String, List<Deal>>{};
+    for (final d in bought) {
+      groups.putIfAbsent('${d.sellerId}|${d.isSameUnit}', () => []).add(d);
+    }
+    final list = [
+      for (final deals in groups.values)
+        (
+          sellerName: deals.first.sellerName,
+          unitLabel: deals.first.sellerUnitLabel,
+          isSameUnit: deals.first.isSameUnit,
+          deals: deals,
+        ),
+    ]..sort((a, b) => a.isSameUnit == b.isSameUnit ? a.sellerName.compareTo(b.sellerName) : (a.isSameUnit ? -1 : 1));
+    return list;
+  }
+
+  /// Everything still owed at move-in: each price minus its advance (FR-23).
+  int get totalDueCents => bought.fold(0, (sum, d) => sum + d.balanceCents());
+
+  int get sellerCount => bought.map((d) => d.sellerId).toSet().length;
+
+  /// The soonest move-in, when the balance is due.
+  DateTime? get moveInDate {
+    final dates = _handoffs.where((h) => !h.isMovingOut).map((h) => h.moveDate).toList()..sort();
+    return dates.isEmpty ? null : dates.first;
+  }
 
   /// The soonest move-out with unsold items within 3 days, for the expiry
   /// banner (FR-25). Null when nothing is about to expire.
@@ -103,6 +150,11 @@ class MyItemsController extends ChangeNotifier {
     _handoffSub?.cancel();
     _receivedSub?.cancel();
     _sentSub?.cancel();
+    _buyingSub?.cancel();
+    _buyingSub = _deals.watchBuying(userId).listen((list) {
+      _buying = list;
+      _notify();
+    }, onError: (Object _) {});
     // Request lists are extras: if they fail, My items still shows the items.
     _receivedSub = _requests.watchForSeller(userId).listen((list) {
       _received = list;
@@ -142,6 +194,7 @@ class MyItemsController extends ChangeNotifier {
     _handoffSub?.cancel();
     _receivedSub?.cancel();
     _sentSub?.cancel();
+    _buyingSub?.cancel();
     super.dispose();
   }
 }

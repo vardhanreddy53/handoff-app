@@ -2,6 +2,7 @@
 
 import '../../core/constants/app_constants.dart';
 import 'advance.dart';
+import 'balance_payment.dart';
 import 'cancellation.dart';
 import 'offer.dart';
 
@@ -27,8 +28,9 @@ enum DealStatus {
 /// kept here because a buyer can't read other buyers' requests, but still has
 /// to put them back in play when they pass or confirm (FR-20).
 ///
-/// [itemTitle], [itemPhotoUrl], [sellerName], and [buyerName] are copied in so
-/// the deal screens need no extra reads.
+/// [itemTitle], [itemPhotoUrl], [sellerName], [buyerName], and
+/// [sellerUnitLabel] are copied in so the deal screens and My items need no
+/// extra reads.
 class Deal {
   Deal({
     required this.id,
@@ -49,6 +51,7 @@ class Deal {
     this.itemPhotoUrl,
     this.sellerName = '',
     this.buyerName = '',
+    this.sellerUnitLabel = '',
     this.status = DealStatus.awaitingConfirmation,
     this.confirmedAt,
     this.soldAt,
@@ -85,6 +88,9 @@ class Deal {
   final String? itemPhotoUrl;
   final String sellerName;
   final String buyerName;
+
+  /// The seller's unit, for "From Leo M., Unit 1" on the buyer's list (FR-23).
+  final String sellerUnitLabel;
   DateTime? confirmedAt;
   DateTime? soldAt;
   DateTime? checkedAt;
@@ -126,6 +132,39 @@ class Deal {
     status = DealStatus.sold;
     soldAt = now;
   }
+
+  /// The buyer says the advance is sent, before the deadline (FR-20, FR-21).
+  void markAdvanceSent(PaymentMethod method, DateTime now) {
+    if (!isWindowOpen(now) || advance.isZero()) throw StateError('Cannot send an advance on this deal');
+    advance.markSent(method, now);
+    status = DealStatus.advancePending;
+    confirmedAt = now;
+  }
+
+  /// After "Not received", the buyer checks and sends again.
+  void resendAdvance(PaymentMethod method, DateTime now) {
+    if (!needsResend) throw StateError('The advance was not marked as not received');
+    advance.markSent(method, now);
+  }
+
+  /// The seller got the advance: sold (FR-21).
+  void confirmAdvance(DateTime now) {
+    if (!awaitingSellerCheck) throw StateError('No advance to confirm');
+    advance.confirmReceived(now);
+    markSold(now);
+  }
+
+  /// The seller didn't find the payment.
+  void advanceNotReceived(DateTime now) {
+    if (!awaitingSellerCheck) throw StateError('No advance to check');
+    advance.markNotReceived(now);
+  }
+
+  /// The buyer says they paid; the seller should check (FR-21).
+  bool get awaitingSellerCheck => status == DealStatus.advancePending && advance.status == AdvanceStatus.sent;
+
+  /// The seller said it didn't arrive; the buyer should check and send again.
+  bool get needsResend => status == DealStatus.advancePending && advance.status == AdvanceStatus.notReceived;
 
   void pass(DateTime now) => _end(DealStatus.passed, now);
 
@@ -186,6 +225,7 @@ class Deal {
         'itemPhotoUrl': itemPhotoUrl,
         'sellerName': sellerName,
         'buyerName': buyerName,
+        'sellerUnitLabel': sellerUnitLabel,
         'confirmedAt': confirmedAt,
         'soldAt': soldAt,
         'checkedAt': checkedAt,
@@ -217,6 +257,7 @@ class Deal {
       itemPhotoUrl: data['itemPhotoUrl'] as String?,
       sellerName: data['sellerName'] as String? ?? '',
       buyerName: data['buyerName'] as String? ?? '',
+      sellerUnitLabel: data['sellerUnitLabel'] as String? ?? '',
       confirmedAt: date('confirmedAt'),
       soldAt: date('soldAt'),
       checkedAt: date('checkedAt'),
