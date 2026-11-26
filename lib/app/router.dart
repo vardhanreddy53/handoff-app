@@ -31,6 +31,11 @@ import '../features/listing/screens/listing_flow_screen.dart';
 import '../features/listing/screens/manage_item_screen.dart';
 import '../features/my_items/controllers/my_items_controller.dart';
 import '../features/my_items/screens/my_items_screen.dart';
+import '../features/move_in/controllers/balance_controller.dart';
+import '../features/move_in/controllers/move_in_controller.dart';
+import '../features/move_in/screens/confirm_balance_screen.dart';
+import '../features/move_in/screens/move_in_check_screen.dart';
+import '../features/move_in/screens/pay_balance_screen.dart';
 import '../features/requests/controllers/buyer_request_controller.dart';
 import '../features/requests/controllers/offer_accepted_controller.dart';
 import '../features/requests/controllers/requests_controller.dart';
@@ -46,6 +51,8 @@ import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/deal_service.dart';
 import '../services/listing_service.dart';
+import '../services/move_in_service.dart';
+import '../services/payment_service.dart';
 import '../services/profile_service.dart';
 import '../services/report_service.dart';
 import '../services/request_service.dart';
@@ -209,6 +216,7 @@ GoRouter createRouter(AuthController auth) {
                   context.read<AddressService>(),
                   context.read<RequestService>(),
                   context.read<DealService>(),
+                  context.read<PaymentService>(),
                   userId: auth.user?.id ?? '',
                 ),
                 child: MyItemsScreen(initialTab: MyItemsTab.fromParam(state.uri.queryParameters['tab'])),
@@ -245,6 +253,45 @@ GoRouter createRouter(AuthController auth) {
                       ),
                     ),
                   ],
+                ),
+                // The move-in check, then paying each seller (FR-26, FR-28).
+                GoRoute(
+                  path: 'move-in/:handoffId',
+                  builder: (context, state) => ChangeNotifierProvider(
+                    create: (_) => MoveInController(
+                      context.read<MoveInService>(),
+                      context.read<PhotoPicker>(),
+                      buyerHandoffId: state.pathParameters['handoffId'] ?? '',
+                      buyerId: auth.user?.id ?? '',
+                      buyerName: auth.user?.name ?? '',
+                    ),
+                    child: const MoveInCheckScreen(),
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'pay',
+                      builder: (context, state) => ChangeNotifierProvider(
+                        create: (_) => BalanceController(
+                          context.read<PaymentService>(),
+                          buyerId: auth.user?.id ?? '',
+                          buyerHandoffId: state.pathParameters['handoffId'] ?? '',
+                        ),
+                        child: const PayBalanceScreen(),
+                      ),
+                    ),
+                  ],
+                ),
+                // The seller confirms a buyer's balance (FR-28).
+                GoRoute(
+                  path: 'balance/:paymentId',
+                  builder: (context, state) => ChangeNotifierProvider(
+                    create: (_) => ConfirmBalanceController(
+                      context.read<PaymentService>(),
+                      paymentId: state.pathParameters['paymentId'] ?? '',
+                      sellerId: auth.user?.id ?? '',
+                    ),
+                    child: const ConfirmBalanceScreen(),
+                  ),
                 ),
                 // After the seller accepts: confirm, pass, or cancel (FR-20, FR-42).
                 GoRoute(

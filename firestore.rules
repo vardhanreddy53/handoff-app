@@ -280,7 +280,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'acceptedRequestId', 'acceptedBuyerId', 'dealId', 'updatedAt'])
-        && (acceptItem() || pendItem() || sellItem() || releaseItem());
+        && (acceptItem() || pendItem() || sellItem() || settleItem() || releaseItem());
 
       function dealAfter(dealId) {
         return getAfter(/databases/$(database)/documents/deals/$(dealId)).data;
@@ -319,11 +319,23 @@ service cloud.firestore {
             || (resource.data.status == 'advancePending' && resource.data.sellerId == request.auth.uid));
       }
 
+      // Move-in day and closing: checked by the buyer, then completed when the
+      // balance is settled. The deal changes the same way in the same write (FR-26, FR-28).
+      function settleItem() {
+        let to = request.resource.data.status;
+        return (resource.data.get('acceptedBuyerId', null) == request.auth.uid
+            || resource.data.sellerId == request.auth.uid)
+          && resource.data.status in ['sold', 'checked']
+          && to in ['checked', 'completed']
+          && request.resource.data.dealId == resource.data.dealId
+          && dealAfter(resource.data.dealId).status == to;
+      }
+
       // The deal ended (pass, timeout, cancel): reopen before move-out, expire after (FR-20, FR-42).
       function releaseItem() {
         return (resource.data.sellerId == request.auth.uid
             || resource.data.get('acceptedBuyerId', null) == request.auth.uid)
-          && resource.data.status in ['accepted', 'advancePending', 'sold']
+          && resource.data.status in ['accepted', 'advancePending', 'sold', 'checked']
           && dealAfter(resource.data.dealId).status in ['passed', 'timedOut', 'cancelled']
           && request.resource.data.dealId == null
           && request.resource.data.acceptedBuyerId == null
@@ -500,7 +512,25 @@ service cloud.firestore {
               (to == 'sold' && request.auth.uid == before.sellerId
                 && before.advance.status == 'sent' && after.advance.status == 'received')
               || to == 'cancelled'))
-            || (before.status in ['sold', 'checked'] && to == 'cancelled'));
+            || (before.status in ['sold', 'checked'] && to == 'cancelled')
+            || (before.status == 'sold' && to == 'checked' && request.auth.uid == before.buyerId
+              && checkConfirmed(before))
+            || (before.status in ['sold', 'checked'] && to == 'completed' && paymentSettles(before)));
+      }
+
+      // The buyer's move-in check, confirmed in the same write, covers this deal (FR-26).
+      function checkConfirmed(deal) {
+        let check = getAfter(/databases/$(database)/documents/moveInChecks/$(deal.buyerHandoffId)).data;
+        return check.status == 'confirmed' && check.buyerId == deal.buyerId && check.dealIds.hasAny([dealId]);
+      }
+
+      // The balance for this deal is settled in the same write: confirmed by the
+      // seller, or nothing to pay when the buyer confirms the check (FR-28).
+      function paymentSettles(deal) {
+        let payment = getAfter(/databases/$(database)/documents/balancePayments/$(deal.buyerHandoffId + '_' + deal.sellerId)).data;
+        return payment.dealIds.hasAny([dealId])
+          && ((payment.status == 'confirmed' && request.auth.uid == deal.sellerId)
+            || (payment.status == 'nothingToPay' && request.auth.uid == deal.buyerId && checkConfirmed(deal)));
       }
 
       // Advance changes that keep the deal's status (FR-21). Before the
@@ -546,6 +576,50 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/requests/$(removed[0])).data.buyerId == request.auth.uid
           && getAfter(/databases/$(database)/documents/requests/$(removed[0])).data.status == 'withdrawn';
       }
+    }
+
+    // ---- Move-in check and closing (FR-26, FR-28) ----
+
+    // One check per moving-in handoff, owned by the buyer. Editable until confirmed.
+    match /moveInChecks/{handoffId} {
+      allow read: if signedIn() && resource.data.buyerId == request.auth.uid;
+      allow create: if verified()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.buyerHandoffId == handoffId
+        && request.resource.data.status == 'inProgress'
+        && get(/databases/$(database)/documents/handoffs/$(handoffId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/handoffs/$(handoffId)).data.role == 'movingIn';
+      allow update: if signedIn()
+        && resource.data.buyerId == request.auth.uid
+        && resource.data.status != 'confirmed'
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['buyerId', 'buyerHandoffId', 'addressId'])
+        && request.resource.data.status in ['inProgress', 'confirmed'];
+      allow delete: if false;
+    }
+
+    // What a buyer owes one seller after the check: `{buyerHandoffId}_{sellerId}`.
+    // Created by the buyer with the confirmed check. The buyer marks it paid
+    // with how they paid (record only); the seller confirms it (FR-28).
+    match /balancePayments/{paymentId} {
+      allow read: if signedIn()
+        && request.auth.uid in [resource.data.buyerId, resource.data.sellerId];
+      allow create: if verified()
+        && request.resource.data.buyerId == request.auth.uid
+        && paymentId == request.resource.data.buyerHandoffId + '_' + request.resource.data.sellerId
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents >= 0
+        && request.resource.data.status == (request.resource.data.amountCents == 0 ? 'nothingToPay' : 'due')
+        && getAfter(/databases/$(database)/documents/moveInChecks/$(request.resource.data.buyerHandoffId)).data.status == 'confirmed'
+        && getAfter(/databases/$(database)/documents/moveInChecks/$(request.resource.data.buyerHandoffId)).data.buyerId == request.auth.uid;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['buyerId', 'sellerId', 'buyerHandoffId',
+             'dealIds', 'lines', 'amountCents', 'createdAt'])
+        && ((resource.data.buyerId == request.auth.uid
+              && resource.data.status == 'due' && request.resource.data.status == 'markedPaid'
+              && request.resource.data.method in ['venmo', 'zelle', 'cash'])
+          || (resource.data.sellerId == request.auth.uid
+              && resource.data.status == 'markedPaid' && request.resource.data.status == 'confirmed'));
+      allow delete: if false;
     }
 
     // A record of each cancelled deal (FR-42), written with the deal change.

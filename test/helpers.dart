@@ -6,6 +6,7 @@ import 'package:handoff/data/models/ai_draft.dart';
 import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
+import 'package:handoff/data/models/move_in_check.dart';
 import 'package:handoff/data/models/offer.dart';
 import 'package:handoff/data/models/photo.dart';
 import 'package:handoff/data/models/request.dart';
@@ -190,3 +191,22 @@ Deal testDeal({
     status: status,
   );
 }
+
+/// Two items Arjun (u2) bought from Maya (u1), as in guide 5.13: a bed frame
+/// ($40, $10 advance, $30 due) and a desk ($25, no advance). $55 in all.
+List<Deal> testBoughtDeals() => [
+      Deal.fromMap('deal1', {...testDeal(status: DealStatus.sold, advanceCents: 1000).toMap(), 'sellerUnitLabel': 'Unit 2'}),
+      Deal.fromMap('deal2', {
+        ...testDeal(id: 'deal2', status: DealStatus.sold).toMap(),
+        'itemId': 'i2',
+        'requestId': 'r2',
+        'itemTitle': 'Desk',
+        'agreedPriceCents': 2500,
+        'sellerUnitLabel': 'Unit 2',
+      }),
+    ];
+
+/// Arjun's move-in check for those two deals, nothing answered yet.
+MoveInCheck testCheck() => MoveInCheck(id: 'h-u2', buyerId: 'u2', addressId: testAddressId, entries: [])
+  ..addDeals(testBoughtDeals())
+  ..start(testNow);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
+import 'package:handoff/data/models/balance_payment.dart';
 import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
@@ -21,6 +22,7 @@ void main() {
   late MockAddressService addresses;
   late MockRequestService requests;
   late MockDealService deals;
+  late MockPaymentService payments;
   late StreamController<List<Item>> itemStream;
   late StreamController<List<Handoff>> handoffStream;
 
@@ -29,6 +31,7 @@ void main() {
     addresses = MockAddressService();
     requests = MockRequestService();
     deals = MockDealService();
+    payments = MockPaymentService();
     itemStream = StreamController<List<Item>>.broadcast();
     handoffStream = StreamController<List<Handoff>>.broadcast();
     when(listings.watchSelling('u1')).thenAnswer((_) => itemStream.stream);
@@ -45,7 +48,7 @@ void main() {
       ];
 
   MyItemsController newController({DateTime? now}) {
-    final c = MyItemsController(listings, addresses, requests, deals, userId: 'u1', clock: () => now ?? testNow);
+    final c = MyItemsController(listings, addresses, requests, deals, payments, userId: 'u1', clock: () => now ?? testNow);
     addTearDown(c.dispose);
     return c;
   }
@@ -118,6 +121,7 @@ void main() {
         GoRoute(path: '/my-items/item/:id', builder: (_, state) => Text('Manage ${state.pathParameters['id']}')),
         GoRoute(path: '/handoff/new', builder: (_, state) => Text('New handoff ${state.uri.query}')),
         GoRoute(path: '/my-items/deal/:id', builder: (_, state) => Text('Deal ${state.pathParameters['id']}')),
+        GoRoute(path: '/my-items/balance/:id', builder: (_, state) => Text('Balance ${state.pathParameters['id']}')),
         GoRoute(path: '/browse/item/:id', builder: (_, state) => Text('Browse item ${state.pathParameters['id']}')),
       ]);
       addTearDown(router.dispose);
@@ -245,11 +249,42 @@ void main() {
       expect(find.text('FROM MAYA C., YOUR UNIT'), findsOneWidget);
       expect(find.text(r'$40. Advance $10, due $30'), findsOneWidget);
       expect(find.text('Advance sent'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('FROM LEO M., UNIT 1'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Start move-in check'), findsOneWidget);
+      expect(c.moveInHandoffId, 'h-u2');
+      await tester.scrollUntilVisible(find.text('Desk lamp'), 100, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Desk lamp'));
+      await tester.pumpAndSettle();
+      expect(find.text('FROM LEO M., UNIT 1'), findsOneWidget);
 
       await tester.tap(find.text('Desk lamp'));
       await tester.pumpAndSettle();
       expect(find.text('Deal lamp'), findsOneWidget);
+    });
+
+    testWidgets('Selling: a checked item shows what the buyer owes, then opens the confirm page (FR-28)', (tester) async {
+      BalancePayment owed(String status) => BalancePayment.fromMap({
+            'buyerId': 'u2', 'sellerId': 'u1', 'buyerHandoffId': 'h-u2', 'buyerName': 'Arjun R.', 'amountCents': 3000,
+            'status': status, 'lines': [{'dealId': 'deal1', 'itemId': 's1', 'itemTitle': 'Bed frame'}],
+          });
+      final payments$ = StreamController<List<BalancePayment>>.broadcast();
+      addTearDown(payments$.close);
+      when(payments.watchForSeller('u1')).thenAnswer((_) => payments$.stream);
+      final checked = testItem(id: 's1', published: true)
+        ..markAccepted(requestId: 'r1', buyerId: 'u2', dealId: 'deal1', now: testNow)
+        ..markChecked(testNow);
+      final c = newController();
+      await pump(tester, c);
+      itemStream.add([checked]);
+      handoffStream.add([testHandoff()]);
+      payments$.add([owed('due')]);
+      await tester.pumpAndSettle();
+      expect(find.text(r'Checked at move-in. Arjun R. owes you $30.'), findsOneWidget);
+
+      payments$.add([owed('markedPaid')]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(r'Arjun R. paid $30. Tap to confirm.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Balance h-u2_u1'), findsOneWidget);
     });
 
     testWidgets('someone not moving out is asked to add their address', (tester) async {

@@ -1,21 +1,25 @@
-// Alerts from the scheduled jobs (FR-30). Each one is a `notifications/{id}`
+// Alerts from Cloud Functions (FR-30). Each one is a `notifications/{id}`
 // document shaped like the Notification model in the class diagram, so the
 // Alerts feed and the push fan-out can show it with no extra work.
 
 import { DocumentData, DocumentReference, Firestore, Timestamp } from "firebase-admin/firestore";
 
-/** NotificationType values from the class diagram that these jobs send. */
-export type SchedulerAlert =
+/** NotificationType values from the class diagram that these functions send. */
+export type AlertType =
   | "confirmWindowEnding"
   | "confirmWindowEnded"
   | "itemReopened"
   | "expiryReminder"
-  | "itemsExpired";
+  | "itemsExpired"
+  | "itemMissing"
+  | "itemMismatch"
+  | "balanceMarkedPaid"
+  | "balanceConfirmed";
 
 export interface Alert {
   userId: string;
-  type: SchedulerAlert;
-  refType: "deal" | "item" | "handoff";
+  type: AlertType;
+  refType: "deal" | "item" | "handoff" | "balancePayment";
   refId: string;
   title: string;
   body: string;
