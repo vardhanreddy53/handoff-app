@@ -601,8 +601,11 @@ service cloud.firestore {
     // Created by the buyer with the confirmed check. The buyer marks it paid
     // with how they paid (record only); the seller confirms it (FR-28).
     match /balancePayments/{paymentId} {
+      // Written as two comparisons, not `uid in [buyerId, sellerId]`: Firestore
+      // can only allow a list query (Pay balance, the seller's confirm screen,
+      // History) when it can match the query's own filter to the rule.
       allow read: if signedIn()
-        && request.auth.uid in [resource.data.buyerId, resource.data.sellerId];
+        && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
       allow create: if verified()
         && request.resource.data.buyerId == request.auth.uid
         && paymentId == request.resource.data.buyerHandoffId + '_' + request.resource.data.sellerId
