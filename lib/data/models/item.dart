@@ -108,6 +108,7 @@ class Item {
     this.aiDraft,
     this.status = ItemStatus.draft,
     this.acceptedRequestId,
+    this.acceptedBuyerId,
     this.dealId,
     this.publishedAt,
   })  : photos = photos ?? [],
@@ -134,6 +135,10 @@ class Item {
   AiDraft? aiDraft;
   ItemStatus status;
   String? acceptedRequestId;
+
+  /// The buyer of the accepted request. Security rules let only this buyer
+  /// and the seller see the item while it is accepted or sold (FR-18).
+  String? acceptedBuyerId;
   String? dealId;
 
   /// The seller's move-out time. Unsold items expire then (FR-25). Browse sorts by it as the "move-out date".
@@ -159,9 +164,13 @@ class Item {
   /// Sold and later: price and details can no longer change (FR-11).
   bool isLocked() => const {ItemStatus.sold, ItemStatus.checked, ItemStatus.completed}.contains(status);
 
-  /// Whether the seller can still change it: a draft or a live listing that isn't sold, expired, or removed.
-  bool get isEditable =>
-      !isLocked() && status != ItemStatus.expired && status != ItemStatus.removed && status != ItemStatus.hidden;
+  /// Whether the seller can still change it: a draft, or a listing with no
+  /// accepted request. While a deal is pending the price is fixed by the deal;
+  /// if it falls through, the item is editable again (FR-11).
+  bool get isEditable => status == ItemStatus.draft || status == ItemStatus.available;
+
+  /// A request was accepted and the deal isn't sold yet.
+  bool get hasPendingDeal => status == ItemStatus.accepted || status == ItemStatus.advancePending;
 
   bool isExpired(DateTime now) => status == ItemStatus.expired || !now.isBefore(expiresAt);
 
@@ -255,6 +264,39 @@ class Item {
     }
   }
 
+  /// The seller accepted a request: hidden from everyone else (FR-18).
+  void markAccepted({required String requestId, required String buyerId, required String dealId, required DateTime now}) {
+    if (!isAvailable()) throw StateError('Only an available item can be accepted');
+    status = ItemStatus.accepted;
+    acceptedRequestId = requestId;
+    acceptedBuyerId = buyerId;
+    this.dealId = dealId;
+    updatedAt = now;
+  }
+
+  void markSold(DateTime now) {
+    status = ItemStatus.sold;
+    updatedAt = now;
+  }
+
+  /// The deal fell through: available to everyone at the address again (FR-20, FR-42).
+  void reopen(DateTime now) {
+    status = ItemStatus.available;
+    acceptedRequestId = null;
+    acceptedBuyerId = null;
+    dealId = null;
+    updatedAt = now;
+  }
+
+  /// Unsold at the seller's move-out (FR-25).
+  void expire(DateTime now) {
+    status = ItemStatus.expired;
+    acceptedRequestId = null;
+    acceptedBuyerId = null;
+    dealId = null;
+    updatedAt = now;
+  }
+
   /// The seller takes the item down (FR-11).
   void remove(DateTime now) {
     status = ItemStatus.removed;
@@ -289,6 +331,7 @@ class Item {
         'aiDraft': aiDraft?.toMap(),
         'status': status.name,
         'acceptedRequestId': acceptedRequestId,
+        'acceptedBuyerId': acceptedBuyerId,
         'dealId': dealId,
         'expiresAt': expiresAt,
         'createdAt': createdAt,
@@ -318,6 +361,7 @@ class Item {
       aiDraft: aiDraft is Map ? AiDraft.fromMap(Map<String, dynamic>.from(aiDraft)) : null,
       status: ItemStatus.fromName(data['status'] as String?),
       acceptedRequestId: data['acceptedRequestId'] as String?,
+      acceptedBuyerId: data['acceptedBuyerId'] as String?,
       dealId: data['dealId'] as String?,
       expiresAt: date('expiresAt') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       createdAt: date('createdAt') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),

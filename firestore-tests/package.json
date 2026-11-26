@@ -1,0 +1,13 @@
+{
+  "name": "handoff-firestore-rules-tests",
+  "private": true,
+  "description": "Security rule tests for firestore.rules, run against the local Firestore emulator (NFR-3).",
+  "type": "module",
+  "scripts": {
+    "test": "PATH=\"$(brew --prefix openjdk@21 2>/dev/null)/bin:$PATH\" firebase emulators:exec --only firestore --project demo-handoff \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}

@@ -14,6 +14,7 @@ import 'package:handoff/features/browse/controllers/browse_controller.dart';
 import 'package:handoff/features/browse/controllers/item_detail_controller.dart';
 import 'package:handoff/features/browse/screens/browse_screen.dart';
 import 'package:handoff/features/browse/screens/item_detail_screen.dart';
+import 'package:handoff/features/requests/controllers/buyer_request_controller.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
@@ -156,6 +157,14 @@ void main() {
             ChangeNotifierProvider(
               create: (_) => ItemDetailController(browse, listing, itemId: 'bed', userId: buyerId),
             ),
+            ChangeNotifierProvider(
+              create: (_) => BuyerRequestController(
+                MockRequestService(),
+                itemId: 'bed',
+                buyerId: buyerId,
+                buyerName: 'Arjun R.',
+              ),
+            ),
           ],
           child: MaterialApp(theme: AppTheme.light, home: ItemDetailScreen(ownUnitId: ownUnitId)),
         ),
@@ -219,6 +228,14 @@ void main() {
             ChangeNotifierProvider.value(value: auth),
             ChangeNotifierProvider(
               create: (_) => ItemDetailController(browse, listing, itemId: 'mine', userId: buyerId),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => BuyerRequestController(
+                MockRequestService(),
+                itemId: 'mine',
+                buyerId: buyerId,
+                buyerName: 'Arjun R.',
+              ),
             ),
           ],
           child: MaterialApp(theme: AppTheme.light, home: const ItemDetailScreen(ownUnitId: 'addr_2')),

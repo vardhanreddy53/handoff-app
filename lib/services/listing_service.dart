@@ -313,6 +313,10 @@ class ListingService {
     if (item.isLocked()) {
       throw const AppException("This item is sold, so it can't be changed.", kind: AppErrorKind.validation);
     }
+    if (item.hasPendingDeal) {
+      throw const AppException("You accepted a request, so this item can't change until that deal ends.",
+          kind: AppErrorKind.validation);
+    }
     if (!item.isEditable) {
       throw const AppException('This item is no longer listed.', kind: AppErrorKind.validation);
     }

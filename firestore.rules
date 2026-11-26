@@ -122,11 +122,12 @@ service cloud.firestore {
     }
 
     // Listings (FR-8 to FR-13). The seller sees all of theirs, including drafts.
-    // Everyone at the address sees published ones. Accepted and sold items are
-    // opened to that buyer with the deal work (Sprint 3).
+    // Everyone at the address sees published ones. An accepted or sold item is
+    // seen only by the seller and that buyer (FR-18).
     // Only the seller edits or removes an item, even when roommates share the unit (US-2).
     match /items/{itemId} {
       allow read: if (signedIn() && resource.data.sellerId == request.auth.uid)
+        || (signedIn() && resource.data.get('acceptedBuyerId', null) == request.auth.uid)
         || (isMember(resource.data.addressId) && resource.data.status == 'available');
       allow create: if verified()
         && request.resource.data.sellerId == request.auth.uid
@@ -142,7 +143,55 @@ service cloud.firestore {
         && resource.data.status in ['draft', 'available']
         && request.resource.data.status in ['draft', 'available', 'removed']
         && !(resource.data.status == 'available' && request.resource.data.status == 'draft')
+        && request.resource.data.get('dealId', null) == null
         && validItem(request.resource.data);
+
+      // Deal steps change only these fields, and each must match the deal
+      // written in the same transaction (FR-18, FR-20, FR-42).
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'acceptedRequestId', 'acceptedBuyerId', 'dealId', 'updatedAt'])
+        && (acceptItem() || sellItem() || releaseItem());
+
+      function dealAfter(dealId) {
+        return getAfter(/databases/$(database)/documents/deals/$(dealId)).data;
+      }
+
+      // The seller accepts a request: hidden from everyone but that buyer.
+      function acceptItem() {
+        let deal = dealAfter(request.resource.data.dealId);
+        return resource.data.sellerId == request.auth.uid
+          && resource.data.status == 'available'
+          && request.resource.data.status == 'accepted'
+          && request.time < resource.data.expiresAt
+          && deal.itemId == itemId
+          && deal.sellerId == request.auth.uid
+          && deal.status == 'awaitingConfirmation'
+          && request.resource.data.acceptedBuyerId == deal.buyerId
+          && request.resource.data.acceptedRequestId == deal.requestId;
+      }
+
+      // The buyer confirms a $0 advance: sold at once (FR-21).
+      function sellItem() {
+        return resource.data.get('acceptedBuyerId', null) == request.auth.uid
+          && resource.data.status == 'accepted'
+          && request.resource.data.status == 'sold'
+          && request.resource.data.dealId == resource.data.dealId
+          && dealAfter(resource.data.dealId).status == 'sold';
+      }
+
+      // The deal ended (pass, timeout, cancel): reopen before move-out, expire after (FR-20, FR-42).
+      function releaseItem() {
+        return (resource.data.sellerId == request.auth.uid
+            || resource.data.get('acceptedBuyerId', null) == request.auth.uid)
+          && resource.data.status in ['accepted', 'advancePending', 'sold']
+          && dealAfter(resource.data.dealId).status in ['passed', 'timedOut', 'cancelled']
+          && request.resource.data.dealId == null
+          && request.resource.data.acceptedBuyerId == null
+          && request.resource.data.acceptedRequestId == null
+          && ((request.resource.data.status == 'available' && request.time < resource.data.expiresAt)
+            || (request.resource.data.status == 'expired' && request.time >= resource.data.expiresAt));
+      }
       // Only unpublished drafts are deleted. Listed items are removed instead, so History keeps them.
       allow delete: if verified()
         && resource.data.sellerId == request.auth.uid
@@ -177,6 +226,143 @@ service cloud.firestore {
         && ((resource.data.sellerId == request.auth.uid && request.resource.data.status == 'fulfilled')
           || (resource.data.buyerId == request.auth.uid && request.resource.data.status == 'cancelled'));
       allow delete: if false;
+    }
+
+    // ---- Requests and deals (FR-15 to FR-21, FR-42) ----
+
+    // A buyer can request an item that is listed, isn't theirs, and is at the
+    // address they are moving into, using their own moving-in handoff (FR-15).
+    function canRequest(data) {
+      let item = get(/databases/$(database)/documents/items/$(data.itemId)).data;
+      let handoff = get(/databases/$(database)/documents/handoffs/$(data.buyerHandoffId)).data;
+      return item.status == 'available'
+        && item.sellerId == data.sellerId
+        && item.sellerId != request.auth.uid
+        && handoff.userId == request.auth.uid
+        && handoff.role == 'movingIn'
+        && handoff.status == 'active'
+        && handoff.addressId == item.addressId
+        && handoff.unitId == data.buyerUnitId
+        && data.isSameUnit == (handoff.unitId == item.unitId);
+    }
+
+    // What a buyer may do to their own request.
+    function buyerMove(from, to) {
+      return (from in ['open', 'countered', 'queued'] && to == 'withdrawn')
+        || (from == 'countered' && to == 'open')
+        || (from == 'accepted' && to in ['confirmed', 'passed', 'timedOut', 'cancelled'])
+        || (from == 'confirmed' && to == 'cancelled');
+    }
+
+    // What a seller may do to requests on their item.
+    function sellerMove(from, to) {
+      return (from in ['open', 'countered'] && to in ['countered', 'queued'])
+        || (from == 'open' && to == 'accepted')
+        || (from == 'accepted' && to in ['timedOut', 'cancelled'])
+        || (from == 'confirmed' && to == 'cancelled')
+        || (from == 'queued' && to in ['open', 'closed']);
+    }
+
+    // Requests (FR-15 to FR-19). Only the buyer and the seller can read one, so
+    // offer amounts stay private. The person who sent it and the item never change.
+    match /requests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if verified()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.offers.size() == 1
+        && request.resource.data.keys().hasOnly(['itemId', 'sellerId', 'buyerId', 'buyerHandoffId', 'buyerUnitId',
+             'buyerName', 'buyerUnitLabel', 'buyerMoveDate', 'itemTitle', 'itemPhotoUrl', 'isSameUnit', 'type',
+             'status', 'offers', 'queuePosition', 'dealId', 'createdAt', 'updatedAt', 'acceptedAt', 'confirmBy',
+             'closedAt'])
+        && canRequest(request.resource.data);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['itemId', 'sellerId', 'buyerId',
+             'buyerHandoffId', 'buyerUnitId', 'isSameUnit', 'type', 'createdAt'])
+        && ((resource.data.buyerId == request.auth.uid
+              && buyerMove(resource.data.status, request.resource.data.status))
+          || (resource.data.sellerId == request.auth.uid
+              && sellerMove(resource.data.status, request.resource.data.status))
+          || queueMove());
+      allow delete: if false;
+
+      // The accepted buyer puts the requests in line back to open, or closes
+      // them once the item is theirs, without reading them (FR-20).
+      function queueMove() {
+        let item = get(/databases/$(database)/documents/items/$(resource.data.itemId)).data;
+        return resource.data.status == 'queued'
+          && request.resource.data.status in ['open', 'closed']
+          && item.get('acceptedBuyerId', null) == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'queuePosition', 'dealId', 'updatedAt', 'closedAt']);
+      }
+    }
+
+    // Deals (FR-18 to FR-21, FR-42). Only the seller and that buyer can read one.
+    match /deals/{dealId} {
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+
+      // The seller accepts: the item and the request change in the same transaction.
+      allow create: if verified()
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.status == 'awaitingConfirmation'
+        && request.resource.data.advance.requestedCents is int
+        && request.resource.data.advance.requestedCents >= 0
+        && request.resource.data.advance.requestedCents <= request.resource.data.agreedPriceCents
+        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.sellerId
+             == request.auth.uid
+        && getAfter(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.dealId == dealId
+        && getAfter(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.status
+             == 'accepted'
+        && getAfter(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.buyerId
+             == request.resource.data.buyerId;
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['itemId', 'requestId', 'sellerId',
+             'buyerId', 'agreedPriceCents', 'confirmBy', 'isSameUnit', 'createdAt'])
+        && request.resource.data.advance.requestedCents == resource.data.advance.requestedCents
+        && ((request.auth.uid in [resource.data.buyerId, resource.data.sellerId] && dealMove())
+          || leaveQueue());
+      allow delete: if false;
+
+      // Confirm a $0 advance (buyer, before the deadline), pass (buyer), time
+      // out (after the deadline), or cancel (either side, until complete).
+      function dealMove() {
+        let before = resource.data;
+        let to = request.resource.data.status;
+        return (before.status == 'awaitingConfirmation' && (
+            (to == 'sold' && request.auth.uid == before.buyerId
+              && before.advance.requestedCents == 0 && request.time < before.confirmBy)
+            || (to == 'passed' && request.auth.uid == before.buyerId)
+            || (to == 'timedOut' && request.time >= before.confirmBy)
+            || to == 'cancelled'))
+          || (before.status in ['advancePending', 'sold', 'checked'] && to == 'cancelled');
+      }
+
+      // A buyer in line withdraws their request and leaves the line.
+      function leaveQueue() {
+        let removed = resource.data.queuedRequestIds.removeAll(request.resource.data.queuedRequestIds);
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['queuedRequestIds'])
+          && removed.size() == 1
+          && request.resource.data.queuedRequestIds.size() == resource.data.queuedRequestIds.size() - 1
+          && getAfter(/databases/$(database)/documents/requests/$(removed[0])).data.buyerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/requests/$(removed[0])).data.status == 'withdrawn';
+      }
+    }
+
+    // A record of each cancelled deal (FR-42), written with the deal change.
+    match /cancellations/{cancellationId} {
+      allow read: if signedIn()
+        && request.auth.uid in [get(/databases/$(database)/documents/deals/$(resource.data.dealId)).data.buyerId,
+                                get(/databases/$(database)/documents/deals/$(resource.data.dealId)).data.sellerId];
+      allow create: if verified()
+        && request.resource.data.cancelledBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/deals/$(request.resource.data.dealId)).data.status == 'cancelled'
+        && request.auth.uid in [get(/databases/$(database)/documents/deals/$(request.resource.data.dealId)).data.buyerId,
+                                get(/databases/$(database)/documents/deals/$(request.resource.data.dealId)).data.sellerId];
+      allow update, delete: if false;
     }
   }
 }

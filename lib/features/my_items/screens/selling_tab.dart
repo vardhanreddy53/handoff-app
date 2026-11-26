@@ -90,11 +90,7 @@ class SellingTab extends StatelessWidget {
         _Section(
           title: 'Unsold',
           items: myItems.unsold,
-          subtitle: (item) => switch (item.status) {
-            ItemStatus.accepted => 'Request accepted. Waiting for the buyer.',
-            ItemStatus.advancePending => 'Buyer sent the advance. Check and confirm.',
-            _ => 'Listed. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
-          },
+          subtitle: (item) => _unsoldLine(myItems, item),
           onTap: (item) => context.push(Routes.manageItem(item.id)),
         ),
         _Section(
@@ -112,6 +108,25 @@ class SellingTab extends StatelessWidget {
       ],
     );
   }
+
+  /// "2 requests. Expires Aug 31", or who was accepted and who is next in line (FR-19, FR-23).
+  static String _unsoldLine(MyItemsController myItems, Item item) {
+    final accepted = myItems.acceptedRequest(item)?.buyerName ?? 'the buyer';
+    final next = myItems.nextInLine(item)?.buyerName;
+    final nextText = next == null ? '' : ' Next in line: ${_withPeriod(next)}';
+    return switch (item.status) {
+      ItemStatus.accepted => 'Waiting for $accepted to confirm.$nextText',
+      ItemStatus.advancePending => 'Check the advance from ${_withPeriod(accepted)}$nextText',
+      _ => switch (myItems.requestCount(item)) {
+          0 => 'Listed. No requests yet. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
+          1 => '1 request. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
+          final n => '$n requests. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
+        },
+    };
+  }
+
+  /// Names like "Arjun R." already end with a period.
+  static String _withPeriod(String text) => text.endsWith('.') ? text : '$text.';
 
   static String _warningText(int count, int days) {
     final what = count == 1 ? '1 unsold item expires' : '$count unsold items expire';

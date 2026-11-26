@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/address_repository.dart';
+import '../data/repositories/deal_repository.dart';
 import '../data/repositories/auth_gateway.dart';
 import '../data/repositories/handoff_repository.dart';
 import '../data/repositories/item_repository.dart';
@@ -14,15 +15,18 @@ import '../data/repositories/photo_picker.dart';
 import '../data/repositories/photo_request_repository.dart';
 import '../data/repositories/photo_storage.dart';
 import '../data/repositories/places_gateway.dart';
+import '../data/repositories/request_repository.dart';
 import '../data/repositories/unit_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../features/auth/controllers/auth_controller.dart';
 import '../features/profile/controllers/profile_controller.dart';
 import '../services/address_service.dart';
 import '../services/auth_service.dart';
+import '../services/deal_service.dart';
 import '../services/browse_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
+import '../services/request_service.dart';
 import '../services/vision_service.dart';
 import 'firebase_setup.dart';
 
@@ -45,6 +49,8 @@ List<SingleChildWidget> buildProviders() {
     Provider<UnitRepository>(create: (_) => FirestoreUnitRepository(FirebaseFirestore.instance)),
     Provider<HandoffRepository>(create: (_) => FirestoreHandoffRepository(FirebaseFirestore.instance)),
     Provider<ItemRepository>(create: (_) => FirestoreItemRepository(FirebaseFirestore.instance)),
+    Provider<RequestRepository>(create: (_) => FirestoreRequestRepository(FirebaseFirestore.instance)),
+    Provider<DealRepository>(create: (_) => FirestoreDealRepository(FirebaseFirestore.instance)),
     Provider<PhotoRequestRepository>(create: (_) => FirestorePhotoRequestRepository(FirebaseFirestore.instance)),
     Provider<PhotoStorage>(create: (_) => FirebasePhotoStorage(FirebaseStorage.instance)),
     Provider<PhotoPicker>(create: (_) => DevicePhotoPicker()),
@@ -74,6 +80,14 @@ List<SingleChildWidget> buildProviders() {
         users: context.read<UserRepository>(),
       ),
     ),
+    Provider<RequestService>(
+      create: (context) => RequestService(
+        requests: context.read<RequestRepository>(),
+        deals: context.read<DealRepository>(),
+        handoffs: context.read<HandoffRepository>(),
+      ),
+    ),
+    Provider<DealService>(create: (context) => DealService(deals: context.read<DealRepository>())),
     Provider<ListingService>(
       create: (context) => ListingService(
         items: context.read<ItemRepository>(),

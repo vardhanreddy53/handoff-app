@@ -1,1 +1,151 @@
-// Interface: DealRepository. Deals, advances, cancellations (FR-18 to FR-21, FR-42).
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../core/constants/firestore_paths.dart';
+import '../../core/errors/app_exception.dart';
+import '../models/cancellation.dart';
+import '../models/deal.dart';
+import '../models/item.dart';
+import '../models/request.dart';
+import 'repository.dart';
+
+/// Reads and writes inside one atomic transaction. Accepting, confirming,
+/// passing, and cancelling each change a Deal, its Item, and several Requests
+/// together, so none of them can end up half done (FR-18, FR-20, FR-42).
+///
+/// Read everything first, then write: Firestore requires it.
+abstract interface class DealTransaction {
+  Future<Item?> item(String id);
+  Future<Request?> request(String id);
+  Future<Deal?> deal(String id);
+
+  void saveItem(Item item);
+  void saveRequest(Request request);
+  void saveDeal(Deal deal);
+  void addCancellation(Cancellation cancellation);
+
+  /// Puts another buyer's queued request back to open, or closes it, without
+  /// reading it: buyers can't read each other's requests (NFR-3).
+  void setQueuedStatus(String requestId, RequestStatus status, DateTime now);
+
+  /// Takes a request out of a deal's line, when its buyer withdraws it.
+  void removeFromQueue(String dealId, String requestId);
+}
+
+/// Deals and their cancellations (FR-18 to FR-21, FR-42).
+///
+/// `findConfirmWindowExpired` from the class diagram is used only by the
+/// scheduled timeout function (FR-20), so it lives in `functions/`.
+abstract interface class DealRepository implements Repository<Deal> {
+  String newId();
+
+  Stream<List<Deal>> watchForBuyer(String buyerId);
+
+  Stream<List<Deal>> watchForSeller(String sellerId);
+
+  Future<T> runTransaction<T>(Future<T> Function(DealTransaction tx) action);
+}
+
+/// `deals/{id}`, and `cancellations/{id}` written alongside.
+class FirestoreDealRepository extends FirestoreRepository<Deal> implements DealRepository {
+  FirestoreDealRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.deals);
+
+  @override
+  Deal fromMap(String id, Map<String, dynamic> data) => Deal.fromMap(id, data);
+
+  @override
+  Map<String, dynamic> toMap(Deal entity) => entity.toMap();
+
+  @override
+  String idOf(Deal entity) => entity.id;
+
+  @override
+  String newId() => collection.doc().id;
+
+  List<Deal> _newestFirst(QuerySnapshot<Map<String, dynamic>> snapshot) =>
+      snapshot.docs.map(fromSnapshot).whereType<Deal>().toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  @override
+  Stream<List<Deal>> watchForBuyer(String buyerId) =>
+      collection.where('buyerId', isEqualTo: buyerId).snapshots().map(_newestFirst);
+
+  @override
+  Stream<List<Deal>> watchForSeller(String sellerId) =>
+      collection.where('sellerId', isEqualTo: sellerId).snapshots().map(_newestFirst);
+
+  @override
+  Future<T> runTransaction<T>(Future<T> Function(DealTransaction tx) action) async {
+    try {
+      return await firestore.runTransaction((t) => action(_FirestoreDealTransaction(firestore, t)));
+    } on FirebaseException catch (e) {
+      throw switch (e.code) {
+        'permission-denied' => AppException("You can't change this deal.", kind: AppErrorKind.permission, cause: e),
+        'not-found' => AppException('This deal no longer exists.', kind: AppErrorKind.notFound, cause: e),
+        _ => AppException("We couldn't save this. Check your connection and try again.",
+            kind: AppErrorKind.network, cause: e),
+      };
+    }
+  }
+}
+
+class _FirestoreDealTransaction implements DealTransaction {
+  _FirestoreDealTransaction(this._db, this._t);
+
+  final FirebaseFirestore _db;
+  final Transaction _t;
+
+  DocumentReference<Map<String, dynamic>> _doc(String collection, String id) => _db.collection(collection).doc(id);
+
+  Future<Map<String, dynamic>?> _read(String collection, String id) async {
+    final data = (await _t.get(_doc(collection, id))).data();
+    return data == null ? null : FirestoreRepository.convertTimestamps(data);
+  }
+
+  @override
+  Future<Item?> item(String id) async {
+    final data = await _read(FirestorePaths.items, id);
+    return data == null ? null : Item.fromMap(id, data);
+  }
+
+  @override
+  Future<Request?> request(String id) async {
+    final data = await _read(FirestorePaths.requests, id);
+    return data == null ? null : Request.fromMap(id, data);
+  }
+
+  @override
+  Future<Deal?> deal(String id) async {
+    final data = await _read(FirestorePaths.deals, id);
+    return data == null ? null : Deal.fromMap(id, data);
+  }
+
+  @override
+  void saveItem(Item item) => _t.set(_doc(FirestorePaths.items, item.id), item.toMap());
+
+  @override
+  void saveRequest(Request request) => _t.set(_doc(FirestorePaths.requests, request.id), request.toMap());
+
+  @override
+  void saveDeal(Deal deal) => _t.set(_doc(FirestorePaths.deals, deal.id), deal.toMap());
+
+  @override
+  void addCancellation(Cancellation cancellation) =>
+      _t.set(_db.collection(FirestorePaths.cancellations).doc(), cancellation.toMap());
+
+  @override
+  void setQueuedStatus(String requestId, RequestStatus status, DateTime now) {
+    _t.update(_doc(FirestorePaths.requests, requestId), {
+      'status': status.name,
+      'queuePosition': null,
+      'updatedAt': now,
+      if (status == RequestStatus.open) 'dealId': null,
+      if (status == RequestStatus.closed) 'closedAt': now,
+    });
+  }
+
+  @override
+  void removeFromQueue(String dealId, String requestId) {
+    _t.update(_doc(FirestorePaths.deals, dealId), {
+      'queuedRequestIds': FieldValue.arrayRemove([requestId]),
+    });
+  }
+}

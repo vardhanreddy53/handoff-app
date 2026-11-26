@@ -1,6 +1,7 @@
 import '../core/errors/app_exception.dart';
 import '../core/utils/validators.dart';
 import '../data/models/browse_sort.dart';
+import '../data/models/request_sort.dart';
 import '../data/models/user.dart';
 import '../data/repositories/user_repository.dart';
 
@@ -46,6 +47,14 @@ class ProfileService {
   Future<User> saveBrowseSort(String userId, BrowseSort? sort) async {
     final user = await _load(userId);
     user.savedBrowseSort = sort;
+    await _users.update(user);
+    return user;
+  }
+
+  /// Remembers the Requests sort, or forgets it when [sort] is null (FR-17).
+  Future<User> saveRequestSort(String userId, RequestSort? sort) async {
+    final user = await _load(userId);
+    user.savedRequestSort = sort;
     await _users.update(user);
     return user;
   }

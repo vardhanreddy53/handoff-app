@@ -5,25 +5,33 @@ import 'package:flutter/foundation.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../data/models/handoff.dart';
 import '../../../data/models/item.dart';
+import '../../../data/models/request.dart';
 import '../../../services/address_service.dart';
 import '../../../services/listing_service.dart';
+import '../../../services/request_service.dart';
 
-/// State for My items (FR-23). Selling: the seller's drafts, unsold items,
-/// and sold items, plus which moves they can list under. Buying is added
-/// with deals in Sprint 4.
+/// State for My items (FR-23). Selling: the seller's drafts, unsold items
+/// with their requests and who is next in line (FR-19), and sold items, plus
+/// which moves they can list under. Buying: the buyer's requests still in
+/// play; bought items with balances are added in Sprint 4.
 class MyItemsController extends ChangeNotifier {
-  MyItemsController(this._listings, this._addresses, {required this.userId, DateTime Function()? clock})
+  MyItemsController(this._listings, this._addresses, this._requests, {required this.userId, DateTime Function()? clock})
       : _now = clock ?? (() => DateTime.now().toUtc()) {
     _listen();
   }
 
   final ListingService _listings;
   final AddressService _addresses;
+  final RequestService _requests;
   final String userId;
   final DateTime Function() _now;
 
   StreamSubscription<List<Item>>? _itemSub;
   StreamSubscription<List<Handoff>>? _handoffSub;
+  StreamSubscription<List<Request>>? _receivedSub;
+  StreamSubscription<List<Request>>? _sentSub;
+  List<Request> _received = const [];
+  List<Request> _sent = const [];
   List<Item> _items = const [];
   List<Handoff> _handoffs = const [];
   bool _itemsLoaded = false;
@@ -56,6 +64,19 @@ class MyItemsController extends ChangeNotifier {
 
   List<Item> get expired => _items.where((i) => i.status == ItemStatus.expired || i.status == ItemStatus.hidden).toList();
 
+  /// Requests still in play on [item]: waiting, in line, or accepted (FR-23).
+  int requestCount(Item item) => _received.where((r) => r.itemId == item.id && r.isActive()).length;
+
+  /// The first request waiting in line behind an accepted one (FR-19).
+  Request? nextInLine(Item item) => RequestService.nextInLine(_received.where((r) => r.itemId == item.id)).firstOrNull;
+
+  /// The buyer of the accepted request on [item].
+  Request? acceptedRequest(Item item) =>
+      _received.where((r) => r.id == item.acceptedRequestId && r.itemId == item.id).firstOrNull;
+
+  /// The user's own requests still in play, newest first, for Buying.
+  List<Request> get myRequests => _sent;
+
   /// The soonest move-out with unsold items within 3 days, for the expiry
   /// banner (FR-25). Null when nothing is about to expire.
   ({int count, int days})? get expiryWarning {
@@ -80,6 +101,17 @@ class MyItemsController extends ChangeNotifier {
   void _listen() {
     _itemSub?.cancel();
     _handoffSub?.cancel();
+    _receivedSub?.cancel();
+    _sentSub?.cancel();
+    // Request lists are extras: if they fail, My items still shows the items.
+    _receivedSub = _requests.watchForSeller(userId).listen((list) {
+      _received = list;
+      _notify();
+    }, onError: (Object _) {});
+    _sentSub = _requests.watchActiveForBuyer(userId).listen((list) {
+      _sent = list;
+      _notify();
+    }, onError: (Object _) {});
     _itemSub = _listings.watchSelling(userId).listen((items) {
       _items = items;
       _itemsLoaded = true;
@@ -108,6 +140,8 @@ class MyItemsController extends ChangeNotifier {
     _disposed = true;
     _itemSub?.cancel();
     _handoffSub?.cancel();
+    _receivedSub?.cancel();
+    _sentSub?.cancel();
     super.dispose();
   }
 }

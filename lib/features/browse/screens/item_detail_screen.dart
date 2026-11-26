@@ -2,18 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/item.dart';
+import '../../../data/models/request.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../requests/controllers/buyer_request_controller.dart';
+import '../../requests/widgets/my_request_panel.dart';
 import '../controllers/item_detail_controller.dart';
 
 /// Wireframe 06. Photos, title, price, condition, unit, seller, and what the
 /// buyer can do next (FR-14, FR-12).
 ///
-/// Buy, Offer a price (FR-15) and Message (FR-36) arrive in Sprint 3, so they
-/// are shown but disabled. Needs an [ItemDetailController] above it.
+/// Buy and Offer a price open the request sheet, and the buyer's request
+/// shows at the bottom once sent (FR-15, [MyRequestPanel]). Message (FR-36)
+/// arrives with chat. Needs an [ItemDetailController] and a
+/// [BuyerRequestController] above it.
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key, required this.ownUnitId});
 
@@ -45,6 +51,29 @@ class ItemDetailScreen extends StatelessWidget {
       return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
     }
     if (detail.gone || item == null) {
+      // An accepted item is hidden from Browse, but not from the buyer it was accepted for (FR-18).
+      final mine = context.watch<BuyerRequestController>().request;
+      final dealId = mine?.dealId;
+      if (dealId != null && (mine!.status == RequestStatus.accepted || mine.status == RequestStatus.confirmed)) {
+        return Scaffold(
+          appBar: AppBar(),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Your request was accepted.', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text('The item is held for you.', style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: () => context.push(Routes.deal(dealId)), child: const Text('Open your deal')),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
       return Scaffold(
         appBar: AppBar(),
         body: Center(
@@ -173,30 +202,7 @@ class ItemDetailScreen extends StatelessWidget {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        // Requests (FR-15) arrive in Sprint 3.
-                        const Expanded(child: OutlinedButton(onPressed: null, child: Text('Offer a price'))),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: null,
-                            child: Text(item.isFree ? 'Ask for it' : 'Buy for ${item.priceLabel}'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Buying opens soon. $sellerFirst will see your name and unit, not your phone or email.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
+                child: MyRequestPanel(item: item, sellerFirstName: seller == null ? '' : sellerFirst),
               ),
             ),
     );

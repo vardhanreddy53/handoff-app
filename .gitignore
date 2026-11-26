@@ -50,3 +50,6 @@ TEAM_PLAN.md
 
 # Test coverage output
 coverage/
+
+# Security rule tests: installed packages
+firestore-tests/node_modules/

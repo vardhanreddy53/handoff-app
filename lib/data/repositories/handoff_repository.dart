@@ -14,6 +14,10 @@ abstract interface class HandoffRepository implements Repository<Handoff> {
 
   /// The user's active handoff for this unit and role, if they already joined it.
   Future<Handoff?> findActive(String userId, String unitId, HandoffRole role);
+
+  /// The user's active handoff anywhere at this address in this role, for
+  /// example the unit a buyer is moving into when they send a request (FR-15).
+  Future<Handoff?> findActiveAtAddress(String userId, String addressId, HandoffRole role);
 }
 
 /// `handoffs/{id}`.
@@ -41,6 +45,16 @@ class FirestoreHandoffRepository extends FirestoreRepository<Handoff> implements
   @override
   Future<Handoff?> findActive(String userId, String unitId, HandoffRole role) async {
     final result = await collection.where('userId', isEqualTo: userId).where('unitId', isEqualTo: unitId).get();
+    for (final doc in result.docs) {
+      final handoff = fromSnapshot(doc);
+      if (handoff != null && handoff.isActive && handoff.role == role) return handoff;
+    }
+    return null;
+  }
+
+  @override
+  Future<Handoff?> findActiveAtAddress(String userId, String addressId, HandoffRole role) async {
+    final result = await collection.where('userId', isEqualTo: userId).where('addressId', isEqualTo: addressId).get();
     for (final doc in result.docs) {
       final handoff = fromSnapshot(doc);
       if (handoff != null && handoff.isActive && handoff.role == role) return handoff;
