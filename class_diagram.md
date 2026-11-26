@@ -20,7 +20,7 @@ This diagram follows the final SRS in [handoff_srs.md](handoff_srs.md). Only MVP
 4. [Requests, deals, and advances](#4-requests-deals-and-advances)
 5. [Move-in check, balance payment, and history](#5-move-in-check-balance-payment-and-history)
 6. [Chat](#6-chat)
-7. [Safety, notifications, and ads](#7-safety-notifications-and-ads)
+7. [Safety and notifications](#7-safety-and-notifications)
 8. [Repositories](#8-repositories)
 9. [Services](#9-services)
 
@@ -804,7 +804,7 @@ classDiagram
 
 ---
 
-## 7. Safety, notifications, and ads
+## 7. Safety and notifications
 
 ```mermaid
 classDiagram
@@ -839,13 +839,6 @@ classDiagram
         +bool pushed
         +DateTime createdAt
         +markRead() void
-    }
-
-    class AdPlacement {
-        <<value>>
-        +AdScreen screen
-        +String adUnitId
-        +String position
     }
 
     class ReportReason {
@@ -894,26 +887,17 @@ classDiagram
         dealCancelled
     }
 
-    class AdScreen {
-        <<enumeration>>
-        browse
-        myItemsBuying
-        myItemsSelling
-    }
-
     Report --> ReportReason
     Report --> ReportStatus
     Notification --> NotificationType
-    AdPlacement --> AdScreen
 ```
 
 **Notes**
-- Implements FR-30, FR-31, and FR-35, and follows the alert settings from FR-4 and FR-38.
+- Implements FR-30 and FR-31, and follows the alert settings from FR-4 and FR-38. Banner ads (FR-35) are Backlog, so there are no ad classes.
 - Reports target listings only (FR-31). One report per person per listing, so its id is `{itemId}_{reporterId}`. Filing it and hiding the Item happen in one transaction, and only the reporter can read it, so the seller never learns who reported.
 - Reviews happen in the Firebase console: setting `status` to `dismissed` or `actionTaken` is `Report.resolve()`. The `applyReportReview` Cloud Function then lists the Item again (unless another report on it is pending, or it has expired) or removes it, and stamps `reviewedAt`.
 - Every `Notification` carries an `actionLabel` so each alert has an action (FR-30). A push is sent only if `NotificationPreferences.isEnabled(type)` is true.
 - `itemReopened` goes to the queued requesters when the buyer passes, the window ends, or a deal is cancelled (FR-20, FR-42). `dealCancelled` goes to the other party.
-- `AdScreen` lists the only screens allowed to show ads (Browse and My items, FR-35). Sign-in, listing, advance, chat, move-in check, and payment screens are excluded because they are not in the enum.
 
 ---
 
@@ -1292,11 +1276,6 @@ classDiagram
         +canSeeOffer(String viewerId, Request request) bool
     }
 
-    class AdService {
-        +bannerFor(AdScreen screen) AdPlacement
-        +isAllowed(String screenName) bool
-    }
-
     class TimeFormatter {
         +String bostonZone$
         +formatDual(DateTime utc, String localZone) String
@@ -1341,7 +1320,7 @@ classDiagram
 - `RequestService`: FR-15 to FR-19 (US-5, US-6). `RequestSort` sorts the seller's request list by amount, newest, or unit, in either order (FR-17). `reopenItem()` is the single place that sets the Item back to `available`, returns queued requests to `open`, and sends `itemReopened`. It never accepts a request automatically (FR-20).
 - `DealService`: FR-20, FR-21, FR-22, FR-23, FR-42 (US-5, US-6).
 - `MoveInService` and `PaymentService`: FR-26, FR-28 (US-7). `HistoryService`: FR-39.
-- `ChatService`: FR-36 (US-8). `NotificationService`: FR-30. `ReportService`: FR-31. `AdService`: FR-35. `SchedulerService`: FR-20, FR-25, FR-36. `TimeFormatter`: NFR-8. `VisibilityPolicy`: FR-13, FR-18, NFR-3.
+- `ChatService`: FR-36 (US-8). `NotificationService`: FR-30. `ReportService`: FR-31. `SchedulerService`: FR-20, FR-25, FR-36. `TimeFormatter`: NFR-8. `VisibilityPolicy`: FR-13, FR-18, NFR-3.
 
 **Key workflows across services**
 

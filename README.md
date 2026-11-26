@@ -71,7 +71,6 @@ flowchart LR
 | Notifications | Firebase Cloud Messaging |
 | Scheduled jobs | Cloud Functions (expiry, reminders, confirmation windows, chat cleanup) |
 | Maps and places | Google Maps (`google_maps_flutter`) and Google Places autocomplete |
-| Ads | Google AdMob |
 | Testing | `flutter_test` and Mockito, with a 70% coverage target on business logic |
 
 ## Architecture
@@ -159,10 +158,10 @@ flutter test --coverage
 - [ ] AI-assisted listings
 - [ ] Browsing, chat, and requests
 - [ ] Advance, My items, and move-in check
-- [ ] Map view, history, alerts, reporting, help, and ads
+- [ ] Map view, history, alerts, reporting, and help
 - [ ] Testing and usability study
 
-**Planned for a future release:** pickup scheduling, Venmo and Zelle shortcuts, move-in undo, offline move-in check, building aliases, user reports, reliability records, and localization.
+**Planned for a future release:** pickup scheduling, Venmo and Zelle shortcuts, move-in undo, offline move-in check, building aliases, user reports, reliability records, localization, and banner ads.
 
 ## Documentation
 
