@@ -7,11 +7,13 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/address_repository.dart';
+import '../data/repositories/balance_payment_repository.dart';
 import '../data/repositories/chat_repository.dart';
 import '../data/repositories/deal_repository.dart';
 import '../data/repositories/auth_gateway.dart';
 import '../data/repositories/handoff_repository.dart';
 import '../data/repositories/item_repository.dart';
+import '../data/repositories/move_in_check_repository.dart';
 import '../data/repositories/photo_picker.dart';
 import '../data/repositories/photo_request_repository.dart';
 import '../data/repositories/photo_storage.dart';
@@ -28,6 +30,8 @@ import '../services/deal_service.dart';
 import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/listing_service.dart';
+import '../services/move_in_service.dart';
+import '../services/payment_service.dart';
 import '../services/profile_service.dart';
 import '../services/report_service.dart';
 import '../services/request_service.dart';
@@ -55,6 +59,8 @@ List<SingleChildWidget> buildProviders() {
     Provider<ItemRepository>(create: (_) => FirestoreItemRepository(FirebaseFirestore.instance)),
     Provider<RequestRepository>(create: (_) => FirestoreRequestRepository(FirebaseFirestore.instance)),
     Provider<DealRepository>(create: (_) => FirestoreDealRepository(FirebaseFirestore.instance)),
+    Provider<MoveInCheckRepository>(create: (_) => FirestoreMoveInCheckRepository(FirebaseFirestore.instance)),
+    Provider<BalancePaymentRepository>(create: (_) => FirestoreBalancePaymentRepository(FirebaseFirestore.instance)),
     Provider<ChatRepository>(create: (_) => FirestoreChatRepository(FirebaseFirestore.instance)),
     Provider<ReportRepository>(create: (_) => FirestoreReportRepository(FirebaseFirestore.instance)),
     Provider<PhotoRequestRepository>(create: (_) => FirestorePhotoRequestRepository(FirebaseFirestore.instance)),
@@ -94,6 +100,20 @@ List<SingleChildWidget> buildProviders() {
       ),
     ),
     Provider<DealService>(create: (context) => DealService(deals: context.read<DealRepository>())),
+    Provider<MoveInService>(
+      create: (context) => MoveInService(
+        deals: context.read<DealRepository>(),
+        checks: context.read<MoveInCheckRepository>(),
+        handoffs: context.read<HandoffRepository>(),
+        storage: context.read<PhotoStorage>(),
+      ),
+    ),
+    Provider<PaymentService>(
+      create: (context) => PaymentService(
+        deals: context.read<DealRepository>(),
+        payments: context.read<BalancePaymentRepository>(),
+      ),
+    ),
     Provider<ReportService>(create: (context) => ReportService(reports: context.read<ReportRepository>())),
     Provider<ChatService>(
       create: (context) => ChatService(chats: context.read<ChatRepository>(), handoffs: context.read<HandoffRepository>()),

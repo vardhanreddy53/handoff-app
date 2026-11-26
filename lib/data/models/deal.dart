@@ -165,6 +165,20 @@ class Deal {
     advance.markNotReceived(now);
   }
 
+  /// The buyer checked it on move-in day (FR-26).
+  void markChecked(DateTime now) {
+    if (status != DealStatus.sold) throw StateError('Only a sold deal is checked');
+    status = DealStatus.checked;
+    checkedAt = now;
+  }
+
+  /// The balance is settled: paid and confirmed, or nothing to pay (FR-28).
+  void complete(DateTime now) {
+    if (status != DealStatus.sold && status != DealStatus.checked) throw StateError('Cannot complete a ${status.name} deal');
+    status = DealStatus.completed;
+    completedAt = now;
+  }
+
   /// The buyer says they paid; the seller should check (FR-21).
   bool get awaitingSellerCheck => status == DealStatus.advancePending && advance.status == AdvanceStatus.sent;
 

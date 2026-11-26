@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/utils/money_utils.dart';
 import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/error_retry_view.dart';
 import '../../../core/widgets/item_tile.dart';
+import '../../../data/models/balance_payment.dart';
 import '../../../data/models/handoff.dart';
 import '../../../data/models/item.dart';
 import '../controllers/my_items_controller.dart';
@@ -101,7 +103,11 @@ class SellingTab extends StatelessWidget {
           title: 'Sold',
           items: myItems.sold,
           tag: 'Sold',
-          onTap: (item) => context.push(Routes.manageItem(item.id)),
+          subtitle: (item) => _soldLine(myItems, item),
+          onTap: (item) {
+            final owed = myItems.owedFor(item);
+            context.push(owed == null ? Routes.manageItem(item.id) : Routes.confirmBalance(owed.id));
+          },
         ),
         _Section(
           title: 'Expired or hidden',
@@ -126,6 +132,18 @@ class SellingTab extends StatelessWidget {
           1 => '1 request. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
           final n => '$n requests. Expires ${TimeFormatter.formatBostonDate(item.expiresAt)}',
         },
+    };
+  }
+
+  /// After the buyer's move-in check: what's owed, or paid and waiting for you (FR-28).
+  static String? _soldLine(MyItemsController myItems, Item item) {
+    final owed = myItems.owedFor(item);
+    final buyer = owed?.buyerName ?? 'The buyer';
+    return switch (owed?.status) {
+      null => item.status == ItemStatus.completed ? 'Handoff complete.' : null,
+      PaymentStatus.due => 'Checked at move-in. $buyer owes you ${MoneyUtils.format(owed!.amountCents)}.',
+      PaymentStatus.markedPaid => '${_withPeriod(buyer)} paid ${MoneyUtils.format(owed!.amountCents)}. Tap to confirm.',
+      PaymentStatus.confirmed || PaymentStatus.nothingToPay => 'Handoff complete.',
     };
   }
 
@@ -173,7 +191,7 @@ class _Section extends StatelessWidget {
   final String title;
   final List<Item> items;
   final void Function(Item item) onTap;
-  final String Function(Item item)? subtitle;
+  final String? Function(Item item)? subtitle;
   final String? tag;
 
   @override

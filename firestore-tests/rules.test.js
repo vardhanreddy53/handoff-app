@@ -532,3 +532,159 @@ describe('advance (FR-21)', () => {
     await assertSucceeds(endDeal(db('arjun'), { dealStatus: 'cancelled', requestStatus: 'cancelled', cancelledBy: 'arjun' }));
   });
 });
+
+// ---- Move-in check and closing (FR-26, FR-28): lib/services/move_in_service.dart, payment_service.dart ----
+
+/** Arjun bought Maya's bed frame: $40 with a $10 advance, $30 due at move-in. */
+const seedBought = () => seedAccepted({
+  deal: { status: 'sold', soldAt: at(1), queuedRequestIds: [], advance: advanceOf({ status: 'received', method: 'venmo', sentCents: 1000 }) },
+  item: { status: 'sold' },
+  request: { status: 'confirmed' },
+});
+
+const entryDoc = (over = {}) => ({
+  dealId: 'deal', itemId: 'item', sellerId: 'seller', sellerName: 'Maya C.', sellerUnitLabel: 'Unit 2',
+  isSameUnit: true, itemTitle: 'Bed frame', sellerPhotoUrl: null, present: true, matchesPhotos: true, note: null,
+  buyerPhotos: [], originalBalanceCents: 3000, ...over,
+});
+
+const checkDoc = (over = {}) => ({
+  buyerId: 'arjun', buyerHandoffId: 'h-arjun', addressId: 'addr', entries: [entryDoc()], dealIds: ['deal'],
+  status: 'inProgress', startedAt: at(0), confirmedAt: null, ...over,
+});
+
+const paymentDoc = (over = {}) => ({
+  buyerId: 'arjun', sellerId: 'seller', buyerHandoffId: 'h-arjun', buyerName: 'Arjun R.', sellerName: 'Maya C.',
+  sellerUnitLabel: 'Unit 2', isSameUnit: true, dealIds: ['deal'],
+  lines: [{ dealId: 'deal', itemId: 'item', itemTitle: 'Bed frame', originalCents: 3000, amountCents: 3000, missing: false, mismatch: false, note: null }],
+  amountCents: 3000, status: 'due', method: null, createdAt: at(0), buyerMarkedPaidAt: null, sellerConfirmedAt: null,
+  ...over,
+});
+
+async function seedCheck(over = {}) {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('moveInChecks/h-arjun').set(checkDoc(over)));
+}
+
+/** MoveInService.confirm: the check, the deal and item, and the seller's balance together. */
+function confirmCheck(fs, { missing = false } = {}) {
+  return fs.runTransaction(async (t) => {
+    const deal = (await t.get(fs.doc('deals/deal'))).data();
+    const item = (await t.get(fs.doc('items/item'))).data();
+    const now = new Date();
+    const settled = missing;
+    t.set(fs.doc('moveInChecks/h-arjun'), checkDoc({
+      status: 'confirmed', confirmedAt: now, entries: [entryDoc(missing ? { present: false, matchesPhotos: null } : {})],
+    }));
+    t.set(fs.doc('balancePayments/h-arjun_seller'), paymentDoc(missing ? { amountCents: 0, status: 'nothingToPay' } : {}));
+    t.set(fs.doc('deals/deal'), { ...deal, status: settled ? 'completed' : 'checked', checkedAt: now, ...(settled ? { completedAt: now } : {}) });
+    t.set(fs.doc('items/item'), { ...item, status: settled ? 'completed' : 'checked', updatedAt: now });
+  });
+}
+
+/** PaymentService.confirmReceived: the balance, the deal, and the item together. */
+function confirmBalance(fs) {
+  return fs.runTransaction(async (t) => {
+    const payment = (await t.get(fs.doc('balancePayments/h-arjun_seller'))).data();
+    const deal = (await t.get(fs.doc('deals/deal'))).data();
+    const item = (await t.get(fs.doc('items/item'))).data();
+    const now = new Date();
+    t.set(fs.doc('balancePayments/h-arjun_seller'), { ...payment, status: 'confirmed', sellerConfirmedAt: now });
+    t.set(fs.doc('deals/deal'), { ...deal, status: 'completed', completedAt: now });
+    t.set(fs.doc('items/item'), { ...item, status: 'completed', updatedAt: now });
+  });
+}
+
+/** Arjun confirmed the check; $30 is due to Maya. */
+async function seedChecked(payment = {}) {
+  await seedBought();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    await d.doc('moveInChecks/h-arjun').set(checkDoc({ status: 'confirmed', confirmedAt: at(2) }));
+    await d.doc('balancePayments/h-arjun_seller').set(paymentDoc(payment));
+    await d.doc('deals/deal').update({ status: 'checked', checkedAt: at(2) });
+    await d.doc('items/item').update({ status: 'checked' });
+  });
+}
+
+describe('move-in check (FR-26)', () => {
+  test('the buyer starts a check for their own move-in only', async () => {
+    await seedBought();
+    await assertSucceeds(db('arjun').doc('moveInChecks/h-arjun').set(checkDoc()));
+    await assertFails(db('priya').doc('moveInChecks/h-arjun').set(checkDoc({ buyerId: 'priya' })));
+    await assertFails(db('arjun').doc('moveInChecks/h-priya').set(checkDoc({ buyerHandoffId: 'h-priya' })));
+  });
+
+  test('only the buyer reads and saves their check', async () => {
+    await seedBought();
+    await seedCheck();
+    await assertSucceeds(db('arjun').doc('moveInChecks/h-arjun').set(checkDoc({ entries: [entryDoc({ present: null })] })));
+    await assertFails(db('seller').doc('moveInChecks/h-arjun').get());
+    await assertFails(db('priya').doc('moveInChecks/h-arjun').set(checkDoc()));
+  });
+
+  test('confirming checks the item and creates the balance in one transaction', async () => {
+    await seedBought();
+    await seedCheck();
+    await assertSucceeds(confirmCheck(db('arjun')));
+  });
+
+  test('a missing item leaves nothing to pay, so that deal completes at once', async () => {
+    await seedBought();
+    await seedCheck();
+    await assertSucceeds(confirmCheck(db('arjun'), { missing: true }));
+  });
+
+  test('a confirmed check cannot change, and nobody else can confirm it', async () => {
+    await seedBought();
+    await seedCheck();
+    await assertFails(confirmCheck(db('priya')));
+    await seedChecked();
+    await assertFails(db('arjun').doc('moveInChecks/h-arjun').set(checkDoc({ status: 'inProgress' })));
+  });
+
+  test('a deal cannot be marked checked without the confirmed check', async () => {
+    await seedBought();
+    await seedCheck();
+    await assertFails(db('arjun').doc('deals/deal').update({ status: 'checked', checkedAt: new Date() }));
+  });
+});
+
+describe('closing (FR-28)', () => {
+  test('the buyer marks the balance paid with how they paid', async () => {
+    await seedChecked();
+    await assertSucceeds(db('arjun').doc('balancePayments/h-arjun_seller').update({
+      status: 'markedPaid', method: 'zelle', buyerMarkedPaidAt: new Date(),
+    }));
+  });
+
+  test('not by the seller, not with another method, and the amount never changes', async () => {
+    await seedChecked();
+    await assertFails(db('seller').doc('balancePayments/h-arjun_seller').update({ status: 'markedPaid', method: 'cash' }));
+    await assertFails(db('arjun').doc('balancePayments/h-arjun_seller').update({ status: 'markedPaid', method: 'paypal' }));
+    await assertFails(db('arjun').doc('balancePayments/h-arjun_seller').update({ amountCents: 0 }));
+  });
+
+  test('the seller confirms: the balance, deal, and item complete together', async () => {
+    await seedChecked({ status: 'markedPaid', method: 'cash', buyerMarkedPaidAt: at(3) });
+    await assertSucceeds(confirmBalance(db('seller')));
+  });
+
+  test('the buyer cannot confirm for the seller, and nothing is confirmed before it is marked paid', async () => {
+    await seedChecked({ status: 'markedPaid', method: 'cash' });
+    await assertFails(confirmBalance(db('arjun')));
+    await seedChecked();
+    await assertFails(confirmBalance(db('seller')));
+  });
+
+  test('only the two people read a balance', async () => {
+    await seedChecked();
+    await assertSucceeds(db('arjun').doc('balancePayments/h-arjun_seller').get());
+    await assertSucceeds(db('seller').doc('balancePayments/h-arjun_seller').get());
+    await assertFails(db('priya').doc('balancePayments/h-arjun_seller').get());
+  });
+
+  test('a checked deal can still be cancelled before the handoff is complete (FR-42)', async () => {
+    await seedChecked();
+    await assertSucceeds(endDeal(db('seller'), { dealStatus: 'cancelled', requestStatus: 'cancelled', cancelledBy: 'seller' }));
+  });
+});

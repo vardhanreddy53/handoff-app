@@ -32,6 +32,8 @@ class BuyingTab extends StatelessWidget {
             itemCount: myItems.bought.length,
             sellerCount: myItems.sellerCount,
             moveIn: myItems.moveInDate,
+            handoffId: myItems.moveInHandoffId,
+            checked: myItems.moveInChecked,
           ),
           for (final g in groups) ...[
             const SizedBox(height: 16),
@@ -88,12 +90,25 @@ class BuyingTab extends StatelessWidget {
 
 /// "Due at move-in, Sep 1. $55. 3 items, 2 sellers."
 class _DueCard extends StatelessWidget {
-  const _DueCard({required this.totalCents, required this.itemCount, required this.sellerCount, required this.moveIn});
+  const _DueCard({
+    required this.totalCents,
+    required this.itemCount,
+    required this.sellerCount,
+    required this.moveIn,
+    required this.handoffId,
+    required this.checked,
+  });
 
   final int totalCents;
   final int itemCount;
   final int sellerCount;
   final DateTime? moveIn;
+
+  /// The move-in to check, or null while every item waits on a seller's advance check.
+  final String? handoffId;
+
+  /// The check is done; next is paying.
+  final bool checked;
 
   @override
   Widget build(BuildContext context) {
@@ -104,30 +119,47 @@ class _DueCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(12)),
-      child: Semantics(
-        container: true,
-        label: '$when, ${MoneyUtils.format(totalCents)}, $count',
-        excludeSemantics: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 12,
-              alignment: WrapAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            container: true,
+            label: '$when, ${MoneyUtils.format(totalCents)}, $count',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(when, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
-                Text(count, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+                Wrap(
+                  spacing: 12,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text(when, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+                    Text(count, style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(MoneyUtils.format(totalCents), style: theme.textTheme.headlineMedium?.copyWith(color: on)),
+                const SizedBox(height: 4),
+                Text(
+                  'Pay each seller after you check the items on move-in day.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: on),
+                ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(MoneyUtils.format(totalCents), style: theme.textTheme.headlineMedium?.copyWith(color: on)),
-            const SizedBox(height: 4),
-            Text(
-              'Pay each seller after you check the items on move-in day.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: on),
+          ),
+          if (handoffId != null) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.surface,
+                foregroundColor: theme.colorScheme.primary,
+              ),
+              onPressed: () => context.push(checked ? Routes.payBalance(handoffId!) : Routes.moveInCheck(handoffId!)),
+              icon: Icon(checked ? Icons.payments_outlined : Icons.fact_check_outlined),
+              label: Text(checked ? 'Pay balances' : 'Start move-in check'),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

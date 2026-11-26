@@ -285,6 +285,18 @@ class Item {
     updatedAt = now;
   }
 
+  /// Checked by the buyer on move-in day (FR-26).
+  void markChecked(DateTime now) {
+    status = ItemStatus.checked;
+    updatedAt = now;
+  }
+
+  /// The handoff for this item is done (FR-28).
+  void markCompleted(DateTime now) {
+    status = ItemStatus.completed;
+    updatedAt = now;
+  }
+
   /// The deal fell through: available to everyone at the address again (FR-20, FR-42).
   void reopen(DateTime now) {
     status = ItemStatus.available;

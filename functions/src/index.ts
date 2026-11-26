@@ -24,3 +24,7 @@ export { timeOutConfirmations } from "./scheduler/timeOutConfirmations";
 export { expireListings } from "./scheduler/expireListings";
 export { remindBeforeExpiry } from "./scheduler/remindBeforeExpiry";
 export { syncMoveOut } from "./scheduler/syncMoveOut";
+
+// After the move-in check (FR-26, FR-28): alerts for missing, mismatched, and paid items,
+// and completing the buyer's handoff once every seller is settled.
+export { settleHandoff } from "./movein/settleHandoff";

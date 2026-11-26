@@ -2,9 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/constants/firestore_paths.dart';
 import '../../core/errors/app_exception.dart';
+import '../models/balance_payment.dart';
 import '../models/cancellation.dart';
 import '../models/deal.dart';
 import '../models/item.dart';
+import '../models/move_in_check.dart';
 import '../models/request.dart';
 import 'repository.dart';
 
@@ -29,6 +31,12 @@ abstract interface class DealTransaction {
 
   /// Takes a request out of a deal's line, when its buyer withdraws it.
   void removeFromQueue(String dealId, String requestId);
+
+  /// The move-in check and balances, which change with their deals (FR-26, FR-28).
+  Future<MoveInCheck?> moveInCheck(String id);
+  Future<BalancePayment?> payment(String id);
+  void saveMoveInCheck(MoveInCheck check);
+  void savePayment(BalancePayment payment);
 }
 
 /// Deals and their cancellations (FR-18 to FR-21, FR-42).
@@ -41,6 +49,9 @@ abstract interface class DealRepository implements Repository<Deal> {
   Stream<List<Deal>> watchForBuyer(String buyerId);
 
   Stream<List<Deal>> watchForSeller(String sellerId);
+
+  /// The buyer's deals, for building the move-in check.
+  Future<List<Deal>> findForBuyer(String buyerId);
 
   Future<T> runTransaction<T>(Future<T> Function(DealTransaction tx) action);
 }
@@ -71,6 +82,10 @@ class FirestoreDealRepository extends FirestoreRepository<Deal> implements DealR
   @override
   Stream<List<Deal>> watchForSeller(String sellerId) =>
       collection.where('sellerId', isEqualTo: sellerId).snapshots().map(_newestFirst);
+
+  @override
+  Future<List<Deal>> findForBuyer(String buyerId) async =>
+      _newestFirst(await collection.where('buyerId', isEqualTo: buyerId).get());
 
   @override
   Future<T> runTransaction<T>(Future<T> Function(DealTransaction tx) action) async {
@@ -141,6 +156,24 @@ class _FirestoreDealTransaction implements DealTransaction {
       if (status == RequestStatus.closed) 'closedAt': now,
     });
   }
+
+  @override
+  Future<MoveInCheck?> moveInCheck(String id) async {
+    final data = await _read(FirestorePaths.moveInChecks, id);
+    return data == null ? null : MoveInCheck.fromMap(id, data);
+  }
+
+  @override
+  Future<BalancePayment?> payment(String id) async {
+    final data = await _read(FirestorePaths.balancePayments, id);
+    return data == null ? null : BalancePayment.fromMap(data);
+  }
+
+  @override
+  void saveMoveInCheck(MoveInCheck check) => _t.set(_doc(FirestorePaths.moveInChecks, check.id), check.toMap());
+
+  @override
+  void savePayment(BalancePayment payment) => _t.set(_doc(FirestorePaths.balancePayments, payment.id), payment.toMap());
 
   @override
   void removeFromQueue(String dealId, String requestId) {

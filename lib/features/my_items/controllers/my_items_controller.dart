@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../data/models/balance_payment.dart';
 import '../../../data/models/deal.dart';
 import '../../../data/models/handoff.dart';
 import '../../../data/models/item.dart';
@@ -10,6 +11,7 @@ import '../../../data/models/request.dart';
 import '../../../services/address_service.dart';
 import '../../../services/deal_service.dart';
 import '../../../services/listing_service.dart';
+import '../../../services/payment_service.dart';
 import '../../../services/request_service.dart';
 
 /// State for My items (FR-23). Selling: the seller's drafts, unsold items
@@ -21,7 +23,8 @@ class MyItemsController extends ChangeNotifier {
     this._listings,
     this._addresses,
     this._requests,
-    this._deals, {
+    this._deals,
+    this._payments, {
     required this.userId,
     DateTime Function()? clock,
   }) : _now = clock ?? (() => DateTime.now().toUtc()) {
@@ -32,6 +35,7 @@ class MyItemsController extends ChangeNotifier {
   final AddressService _addresses;
   final RequestService _requests;
   final DealService _deals;
+  final PaymentService _payments;
   final String userId;
   final DateTime Function() _now;
 
@@ -40,7 +44,9 @@ class MyItemsController extends ChangeNotifier {
   StreamSubscription<List<Request>>? _receivedSub;
   StreamSubscription<List<Request>>? _sentSub;
   StreamSubscription<List<Deal>>? _buyingSub;
+  StreamSubscription<List<BalancePayment>>? _owedSub;
   List<Deal> _buying = const [];
+  List<BalancePayment> _owed = const [];
   List<Request> _received = const [];
   List<Request> _sent = const [];
   List<Item> _items = const [];
@@ -113,6 +119,23 @@ class MyItemsController extends ChangeNotifier {
     return list;
   }
 
+  /// The moving-in handoff to check at move-in: the one with items that are yours (FR-26).
+  String? get moveInHandoffId {
+    for (final d in bought) {
+      if (d.status == DealStatus.sold || d.status == DealStatus.checked) return d.buyerHandoffId;
+    }
+    return null;
+  }
+
+  /// Every bought item is checked, so what's left is paying (FR-28).
+  bool get moveInChecked =>
+      bought.isNotEmpty && bought.every((d) => d.status == DealStatus.checked || d.status == DealStatus.advancePending) &&
+      bought.any((d) => d.status == DealStatus.checked);
+
+  /// The balance a buyer owes this seller that covers [item], if checked (FR-28).
+  BalancePayment? owedFor(Item item) =>
+      _owed.where((p) => item.dealId != null && p.dealIds.contains(item.dealId)).firstOrNull;
+
   /// Everything still owed at move-in: each price minus its advance (FR-23).
   int get totalDueCents => bought.fold(0, (sum, d) => sum + d.balanceCents());
 
@@ -151,6 +174,11 @@ class MyItemsController extends ChangeNotifier {
     _receivedSub?.cancel();
     _sentSub?.cancel();
     _buyingSub?.cancel();
+    _owedSub?.cancel();
+    _owedSub = _payments.watchForSeller(userId).listen((list) {
+      _owed = list;
+      _notify();
+    }, onError: (Object _) {});
     _buyingSub = _deals.watchBuying(userId).listen((list) {
       _buying = list;
       _notify();
@@ -195,6 +223,7 @@ class MyItemsController extends ChangeNotifier {
     _receivedSub?.cancel();
     _sentSub?.cancel();
     _buyingSub?.cancel();
+    _owedSub?.cancel();
     super.dispose();
   }
 }

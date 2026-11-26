@@ -64,6 +64,15 @@ abstract final class Routes {
   /// One chat between a buyer and a seller about one item (FR-36).
   static String chat(String chatId) => '/chat/$chatId';
 
+  /// The buyer's move-in check for one moving-in handoff (FR-26).
+  static String moveInCheck(String buyerHandoffId) => '$myItems/move-in/$buyerHandoffId';
+
+  /// Paying each seller after the check (FR-28).
+  static String payBalance(String buyerHandoffId) => '${moveInCheck(buyerHandoffId)}/pay';
+
+  /// The seller confirms one buyer's balance (FR-28).
+  static String confirmBalance(String paymentId) => '$myItems/balance/$paymentId';
+
   /// My items, opened on Buying or Selling.
   static String myItemsTab({required bool selling}) => '$myItems?tab=${selling ? 'selling' : 'buying'}';
 
