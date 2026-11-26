@@ -1,1 +1,133 @@
-// go_router routes and the bottom tab shell (Home, Browse, My items, Alerts, Profile).
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/widgets/coming_soon_view.dart';
+import '../core/widgets/loading_view.dart';
+import '../features/auth/controllers/auth_controller.dart';
+import '../features/auth/screens/complete_profile_screen.dart';
+import '../features/auth/screens/enter_code_screen.dart';
+import '../features/auth/screens/finish_sign_in_screen.dart';
+import '../features/auth/screens/sign_in_screen.dart';
+import '../features/home/screens/home_screen.dart';
+import '../features/profile/screens/alert_settings_screen.dart';
+import '../features/profile/screens/edit_profile_screen.dart';
+import '../features/profile/screens/help_screen.dart';
+import '../features/profile/screens/profile_screen.dart';
+import 'routes.dart';
+
+/// Decides where to send the user before any screen opens.
+///
+/// Kept as a plain function so the rules can be unit tested without a widget tree.
+String? authRedirect({
+  required AuthStatus status,
+  required Uri uri,
+  required bool Function(String link) isSignInLink,
+}) {
+  final path = uri.path;
+
+  // An email sign-in link opened the app (FR-1): finish signing in.
+  if (path != Routes.finishSignIn && isSignInLink(uri.toString())) {
+    return Uri(path: Routes.finishSignIn, queryParameters: {'link': uri.toString()}).toString();
+  }
+
+  switch (status) {
+    case AuthStatus.unknown:
+      return (path == Routes.splash || path == Routes.finishSignIn) ? null : Routes.splash;
+    case AuthStatus.signedOut:
+      // Nothing is open until the email is verified (US-1).
+      return Routes.public.contains(path) ? null : Routes.signIn;
+    case AuthStatus.needsProfile:
+      return (path == Routes.completeProfile || path == Routes.help) ? null : Routes.completeProfile;
+    case AuthStatus.signedIn:
+      final onAuthScreen = path == Routes.splash || path == Routes.completeProfile ||
+          (Routes.public.contains(path) && path != Routes.help);
+      return onAuthScreen ? Routes.home : null;
+  }
+}
+
+GoRouter createRouter(AuthController auth) {
+  return GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: auth.statusListenable,
+    redirect: (context, state) =>
+        authRedirect(status: auth.status, uri: state.uri, isSignInLink: auth.isSignInLink),
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, _) => const Scaffold(body: LoadingView())),
+      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(path: Routes.enterCode, builder: (_, _) => const EnterCodeScreen()),
+      GoRoute(
+        path: Routes.finishSignIn,
+        builder: (_, state) => FinishSignInScreen(link: state.uri.queryParameters['link'] ?? ''),
+      ),
+      GoRoute(path: Routes.help, builder: (_, _) => const HelpScreen()),
+      GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfileScreen()),
+      // The address flow (US-2) replaces this.
+      GoRoute(
+        path: Routes.newHandoff,
+        builder: (_, state) => ComingSoonView(
+          title: state.uri.queryParameters['role'] == 'moving-in' ? "I'm moving in" : "I'm moving out",
+        ),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => _TabShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.browse, builder: (_, _) => const ComingSoonView(title: 'Browse', showAppBar: false)),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.myItems, builder: (_, _) => const ComingSoonView(title: 'My items', showAppBar: false)),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.alerts, builder: (_, _) => const ComingSoonView(title: 'Alerts', showAppBar: false)),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.profile,
+              builder: (_, _) => const ProfileScreen(),
+              routes: [
+                GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+                GoRoute(path: 'alerts', builder: (_, _) => const AlertSettingsScreen()),
+                // HistoryScreen (FR-39) replaces this.
+                GoRoute(path: 'history', builder: (_, _) => const ComingSoonView(title: 'History')),
+              ],
+            ),
+          ]),
+        ],
+      ),
+    ],
+  );
+}
+
+/// The bottom tab bar that stays on screen across Home, Browse, My items, Alerts, and Profile.
+class _TabShell extends StatelessWidget {
+  const _TabShell({required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Browse'),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            selectedIcon: Icon(Icons.inventory_2),
+            label: 'My items',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications),
+            label: 'Alerts',
+          ),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}

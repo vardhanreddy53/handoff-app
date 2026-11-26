@@ -1,8 +1,12 @@
-// Entry point. Later: initialize Firebase (app/firebase_setup.dart)
-// and run the app from app/app.dart.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  //main of the app. Later: initialize Firebase (app/firebase_setup.dart)
-  runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('Handoff')))));
+import 'app/app.dart';
+import 'app/di.dart';
+import 'app/firebase_setup.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initFirebase();
+  runApp(MultiProvider(providers: buildProviders(), child: const HandoffApp()));
 }

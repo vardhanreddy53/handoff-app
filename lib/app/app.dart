@@ -1,1 +1,37 @@
-// Root MaterialApp: theme, router, providers.
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../core/theme/app_theme.dart';
+import '../features/auth/controllers/auth_controller.dart';
+import 'router.dart';
+
+/// Root widget: themes and the router. Providers are set up in main.dart (see di.dart).
+class HandoffApp extends StatefulWidget {
+  const HandoffApp({super.key});
+
+  @override
+  State<HandoffApp> createState() => _HandoffAppState();
+}
+
+class _HandoffAppState extends State<HandoffApp> {
+  late final GoRouter _router = createRouter(context.read<AuthController>());
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      title: 'Handoff',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      routerConfig: _router,
+    );
+  }
+}

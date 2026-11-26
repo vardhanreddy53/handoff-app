@@ -1,1 +1,0 @@
-// Screen: check inbox screen.
