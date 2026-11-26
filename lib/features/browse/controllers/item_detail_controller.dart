@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../data/models/item.dart';
+import '../../../data/models/user.dart';
+import '../../../services/browse_service.dart';
+import '../../../services/listing_service.dart';
+
+/// One item a buyer is looking at (wireframe 06, FR-14), kept live so a price
+/// change or a sale shows right away, plus asking for more photos (FR-12).
+class ItemDetailController extends ChangeNotifier {
+  ItemDetailController(this._browse, this._listing, {required this.itemId, required this.userId}) {
+    _subscription = _browse.watchItem(itemId).listen(_onItem, onError: _onError);
+  }
+
+  final BrowseService _browse;
+  final ListingService _listing;
+  final String itemId;
+  final String userId;
+
+  late final StreamSubscription<Item?> _subscription;
+  bool _disposed = false;
+
+  Item? _item;
+  PublicProfile? _seller;
+  bool _loading = true;
+  bool _gone = false;
+  bool _asking = false;
+  bool _askedForPhotos = false;
+  AppException? _error;
+
+  Item? get item => _item;
+  PublicProfile? get seller => _seller;
+  bool get loading => _loading;
+
+  /// The item was sold, removed, or expired while the buyer was looking.
+  bool get gone => _gone;
+  bool get asking => _asking;
+  bool get askedForPhotos => _askedForPhotos;
+  AppException? get error => _error;
+
+  bool get isOwnListing => _item?.sellerId == userId;
+
+  /// Asks the seller for more photos, with an optional note (FR-12).
+  Future<bool> askForMorePhotos({String? note}) async {
+    final item = _item;
+    if (item == null || _asking) return false;
+    _asking = true;
+    _error = null;
+    _notify();
+    try {
+      await _listing.requestMorePhotos(item, buyerId: userId, note: note);
+      _askedForPhotos = true;
+      return true;
+    } on AppException catch (e) {
+      _error = e;
+      return false;
+    } catch (e) {
+      _error = AppException(AppException.generic.message, cause: e);
+      return false;
+    } finally {
+      _asking = false;
+      _notify();
+    }
+  }
+
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    _notify();
+  }
+
+  Future<void> _onItem(Item? item) async {
+    _loading = false;
+    if (item == null || !item.isAvailable() || item.isExpired(_browse.now())) {
+      _gone = true;
+      _notify();
+      return;
+    }
+    _gone = false;
+    final sellerChanged = _item?.sellerId != item.sellerId;
+    _item = item;
+    _notify();
+    if (sellerChanged) {
+      try {
+        _seller = await _browse.seller(item.sellerId);
+      } catch (_) {
+        _seller = null; // The page still works without the seller's name.
+      }
+      _notify();
+    }
+  }
+
+  /// A read the rules refuse means the item isn't available to this buyer any more.
+  void _onError(Object e) {
+    _loading = false;
+    _gone = true;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _subscription.cancel();
+    super.dispose();
+  }
+}

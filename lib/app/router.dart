@@ -8,6 +8,10 @@ import '../data/models/handoff.dart';
 import '../features/address/controllers/address_controller.dart';
 import '../features/address/screens/add_address_screen.dart';
 import '../features/auth/controllers/auth_controller.dart';
+import '../features/browse/controllers/browse_controller.dart';
+import '../features/browse/controllers/item_detail_controller.dart';
+import '../features/browse/screens/browse_screen.dart';
+import '../features/browse/screens/item_detail_screen.dart';
 import '../features/auth/screens/complete_profile_screen.dart';
 import '../features/auth/screens/enter_code_screen.dart';
 import '../features/auth/screens/finish_sign_in_screen.dart';
@@ -26,7 +30,9 @@ import '../features/profile/screens/help_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../data/repositories/photo_picker.dart';
 import '../services/address_service.dart';
+import '../services/browse_service.dart';
 import '../services/listing_service.dart';
+import '../services/profile_service.dart';
 import 'routes.dart';
 
 /// Decides where to send the user before any screen opens.
@@ -113,7 +119,33 @@ GoRouter createRouter(AuthController auth) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.browse, builder: (_, _) => const ComingSoonView(title: 'Browse', showAppBar: false)),
+            GoRoute(
+              path: Routes.browse,
+              builder: (context, _) => ChangeNotifierProvider(
+                create: (_) => BrowseController(
+                  context.read<BrowseService>(),
+                  context.read<ProfileService>(),
+                  userId: auth.user?.id ?? '',
+                  savedSort: auth.user?.savedBrowseSort,
+                ),
+                child: const BrowseScreen(),
+              ),
+              routes: [
+                // One item a buyer is looking at (FR-14).
+                GoRoute(
+                  path: 'item/:itemId',
+                  builder: (context, state) => ChangeNotifierProvider(
+                    create: (_) => ItemDetailController(
+                      context.read<BrowseService>(),
+                      context.read<ListingService>(),
+                      itemId: state.pathParameters['itemId'] ?? '',
+                      userId: auth.user?.id ?? '',
+                    ),
+                    child: ItemDetailScreen(ownUnitId: state.uri.queryParameters['unit']),
+                  ),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(

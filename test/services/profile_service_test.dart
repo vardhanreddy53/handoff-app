@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/core/errors/app_exception.dart';
+import 'package:handoff/data/models/browse_sort.dart';
 import 'package:handoff/data/models/user.dart';
 import 'package:handoff/services/profile_service.dart';
 import 'package:mockito/mockito.dart';
@@ -60,6 +61,17 @@ void main() {
 
     final saved = verify(users.update(captureAny)).captured.single as User;
     expect(saved.notificationPrefs, prefs);
+  });
+
+  test('saveBrowseSort remembers or clears the sort (FR-17)', () async {
+    when(users.getById('u1')).thenAnswer((_) async => testUser());
+    const newest = BrowseSort(BrowseSortField.dateListed, SortOrder.descending);
+
+    await service.saveBrowseSort('u1', newest);
+    expect((verify(users.update(captureAny)).captured.single as User).savedBrowseSort, newest);
+
+    await service.saveBrowseSort('u1', null);
+    expect((verify(users.update(captureAny)).captured.single as User).savedBrowseSort, isNull);
   });
 
   test('throws notFound when the user document is missing', () async {
