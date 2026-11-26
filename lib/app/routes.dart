@@ -26,6 +26,11 @@ abstract final class Routes {
   /// Starting a handoff. Add `?role=moving-out` or `?role=moving-in` (the address flow).
   static const String newHandoff = '/handoff/new';
 
+  /// One item a buyer is looking at, under the Browse tab (FR-14).
+  /// [ownUnitId] is the unit the buyer is moving into, so the page can say "In your unit".
+  static String browseItem(String itemId, {String? ownUnitId}) =>
+      ownUnitId == null ? '$browse/item/$itemId' : '$browse/item/$itemId?unit=$ownUnitId';
+
   /// Adding an item (US-3). Use [newItemFor] or [finishDraft].
   static const String newItem = '/listing';
 

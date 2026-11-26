@@ -1,1 +1,184 @@
-// State for the browse feature (ChangeNotifier).
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../data/models/browse_sort.dart';
+import '../../../data/models/handoff.dart';
+import '../../../data/models/item.dart';
+import '../../../services/browse_service.dart';
+import '../../../services/profile_service.dart';
+
+/// State for Browse (wireframe 05): which address, the live items there, and
+/// the search, unit, and sort choices (FR-13, FR-17, FR-41).
+class BrowseController extends ChangeNotifier {
+  BrowseController(
+    this._browse,
+    this._profiles, {
+    required this.userId,
+    BrowseSort? savedSort,
+  })  : _sort = savedSort ?? BrowseSort.standard,
+        _rememberSort = savedSort != null {
+    _listenToHandoffs();
+  }
+
+  final BrowseService _browse;
+  final ProfileService _profiles;
+  final String userId;
+
+  StreamSubscription<List<Handoff>>? _handoffSub;
+  StreamSubscription<List<Item>>? _itemSub;
+  bool _disposed = false;
+
+  List<Handoff> _handoffs = const [];
+  Handoff? _handoff;
+  List<Item> _all = const [];
+  bool _loadingHandoffs = true;
+  bool _loadingItems = false;
+  AppException? _error;
+
+  String _keyword = '';
+  String? _unitId;
+  BrowseSort _sort;
+  bool _rememberSort;
+
+  /// Every address the user is moving into. Browse shows one at a time.
+  List<Handoff> get handoffs => _handoffs;
+  Handoff? get handoff => _handoff;
+  bool get loading => _loadingHandoffs || _loadingItems;
+  AppException? get error => _error;
+
+  /// True when the user isn't moving in anywhere yet, so there's nothing to browse.
+  bool get needsAddress => !_loadingHandoffs && _handoffs.isEmpty;
+
+  String get keyword => _keyword;
+  String? get unitId => _unitId;
+  BrowseSort get sort => _sort;
+  bool get rememberSort => _rememberSort;
+
+  /// The items shown, after filtering and sorting.
+  List<Item> get items {
+    final handoff = _handoff;
+    if (handoff == null) return const [];
+    return BrowseService.apply(
+      _all,
+      BrowseQuery(addressId: handoff.addressId, unitId: _unitId, keyword: _keyword, sort: _sort),
+      userId: userId,
+      now: _browse.now(),
+    );
+  }
+
+  /// Unit chips: the user's own unit, then every unit with items.
+  List<BrowseUnit> get units {
+    final handoff = _handoff;
+    if (handoff == null) return const [];
+    return BrowseService.unitsFor(_all, handoff, userId: userId, now: _browse.now());
+  }
+
+  /// Whether [item] is in the unit the user is moving into, so it stays in their room.
+  bool isOwnUnit(Item item) => item.unitId == _handoff?.unitId;
+
+  void search(String keyword) {
+    _keyword = keyword;
+    _notify();
+  }
+
+  /// Shows one unit, or every unit when [unitId] is null.
+  void filterUnit(String? unitId) {
+    _unitId = unitId;
+    _notify();
+  }
+
+  /// Switches to another address the user is moving into.
+  void selectHandoff(Handoff handoff) {
+    if (handoff.id == _handoff?.id) return;
+    _handoff = handoff;
+    _unitId = null;
+    _listenToItems();
+  }
+
+  /// Applies a sort, and remembers or forgets it on the user's profile (FR-17).
+  /// Saving runs in the background; a failure only means it isn't remembered.
+  Future<void> changeSort(BrowseSort sort, {required bool remember}) async {
+    final changedMemory = remember != _rememberSort || (remember && sort != _sort);
+    _sort = sort;
+    _rememberSort = remember;
+    _notify();
+    if (!changedMemory) return;
+    try {
+      await _profiles.saveBrowseSort(userId, remember ? sort : null);
+    } catch (_) {
+      // Not remembering the sort isn't worth interrupting the user for.
+    }
+  }
+
+  void retry() {
+    _error = null;
+    _loadingHandoffs = true;
+    _notify();
+    _listenToHandoffs();
+  }
+
+  void _listenToHandoffs() {
+    _handoffSub?.cancel();
+    _handoffSub = _browse.watchMovingIn(userId).listen(
+      (handoffs) {
+        _handoffs = handoffs;
+        _loadingHandoffs = false;
+        final current = _handoff == null ? null : handoffs.where((h) => h.id == _handoff!.id).firstOrNull;
+        if (current == null) {
+          _handoff = handoffs.firstOrNull;
+          _unitId = null;
+          _listenToItems();
+        } else {
+          _handoff = current;
+          _notify();
+        }
+      },
+      onError: _onError,
+    );
+  }
+
+  void _listenToItems() {
+    _itemSub?.cancel();
+    _all = const [];
+    final handoff = _handoff;
+    if (handoff == null) {
+      _loadingItems = false;
+      _notify();
+      return;
+    }
+    _loadingItems = true;
+    _notify();
+    _itemSub = _browse.watchAvailable(handoff.addressId).listen(
+      (items) {
+        _all = items;
+        _loadingItems = false;
+        _error = null;
+        _notify();
+      },
+      onError: _onError,
+    );
+  }
+
+  void _onError(Object e) {
+    _loadingHandoffs = false;
+    _loadingItems = false;
+    _error = e is AppException
+        ? e
+        : AppException("We couldn't load items. Check your connection.", kind: AppErrorKind.network, cause: e);
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _handoffSub?.cancel();
+    _itemSub?.cancel();
+    super.dispose();
+  }
+}

@@ -1,0 +1,232 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:handoff/core/theme/app_theme.dart';
+import 'package:handoff/data/models/browse_sort.dart';
+import 'package:handoff/data/models/handoff.dart';
+import 'package:handoff/data/models/item.dart';
+import 'package:handoff/data/models/photo_request.dart';
+import 'package:handoff/data/models/user.dart';
+import 'package:handoff/features/auth/controllers/auth_controller.dart';
+import 'package:handoff/features/browse/controllers/browse_controller.dart';
+import 'package:handoff/features/browse/controllers/item_detail_controller.dart';
+import 'package:handoff/features/browse/screens/browse_screen.dart';
+import 'package:handoff/features/browse/screens/item_detail_screen.dart';
+import 'package:mockito/mockito.dart';
+import 'package:provider/provider.dart';
+
+import '../../helpers.dart';
+import '../../mocks.dart';
+import 'browse_test_data.dart';
+
+/// A phone-sized screen, so the 4:3 photo doesn't fill the whole test window.
+void phoneSize(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  late MockBrowseService browse;
+  late MockProfileService profiles;
+  late MockListingService listing;
+  late MockAuthService authService;
+  late StreamController<User?> users;
+  late AuthController auth;
+
+  setUp(() {
+    browse = MockBrowseService();
+    profiles = MockProfileService();
+    listing = MockListingService();
+    authService = MockAuthService();
+    users = StreamController<User?>();
+    when(authService.authChanges()).thenAnswer((_) => users.stream);
+    auth = AuthController(authService);
+    users.add(testUser(id: buyerId)..timeZone = 'America/New_York');
+    when(browse.now()).thenReturn(DateTime.utc(2026, 8, 25));
+    when(profiles.saveBrowseSort(any, any)).thenAnswer((_) async => testUser());
+  });
+
+  tearDown(() async {
+    auth.dispose();
+    await users.close();
+  });
+
+  Future<void> pumpBrowse(WidgetTester tester, {List<Handoff>? handoffs, List<Item>? items}) async {
+    when(browse.watchMovingIn(buyerId)).thenAnswer((_) => Stream.value(handoffs ?? [buyerHandoff()]));
+    when(browse.watchAvailable(any)).thenAnswer((_) => Stream.value(items ??
+        [
+          listed('bed', title: 'Bed frame', priceCents: 4000),
+          listed('lamp', title: 'Desk lamp', free: true, unitId: 'addr_1', unitLabel: 'Unit 1'),
+        ]));
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (_) => BrowseController(browse, profiles, userId: buyerId),
+          child: const BrowseScreen(),
+        ),
+        routes: [GoRoute(path: 'browse/item/:id', builder: (_, s) => Text('detail ${s.pathParameters['id']}'))],
+      ),
+    ]);
+    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light, routerConfig: router));
+    await tester.pumpAndSettle();
+  }
+
+  group('BrowseScreen (wireframe 05)', () {
+    testWidgets('shows items with their unit tags, cheapest first', (tester) async {
+      await pumpBrowse(tester);
+
+      expect(find.text('242 Mission Hill Ave'), findsOneWidget);
+      expect(find.text('2 items'), findsOneWidget);
+      expect(find.text('Lowest price'), findsOneWidget);
+      expect(find.text('Your unit'), findsOneWidget);
+      expect(find.text('Unit 2 (yours)'), findsOneWidget);
+      expect(find.text('Free'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Desk lamp')).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Bed frame')).dy));
+    });
+
+    testWidgets('search and unit chips filter the grid (FR-41, FR-13)', (tester) async {
+      await pumpBrowse(tester);
+
+      await tester.enterText(find.byType(TextField), 'bed');
+      await tester.pump();
+      expect(find.text('Bed frame'), findsOneWidget);
+      expect(find.text('Desk lamp'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Unit 1'));
+      await tester.pump();
+      expect(find.text('1 item'), findsOneWidget);
+      expect(find.text('Desk lamp'), findsOneWidget);
+    });
+
+    testWidgets('sort sheet changes the order and can remember it (FR-17)', (tester) async {
+      await pumpBrowse(tester);
+
+      await tester.tap(find.text('Lowest price'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('High to low'));
+      await tester.tap(find.text('Remember my choice'));
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Highest price'), findsOneWidget);
+      verify(profiles.saveBrowseSort(buyerId, const BrowseSort(BrowseSortField.price, SortOrder.descending)));
+    });
+
+    testWidgets('tapping a card opens the item', (tester) async {
+      await pumpBrowse(tester);
+      await tester.tap(find.text('Bed frame'));
+      await tester.pumpAndSettle();
+      expect(find.text('detail bed'), findsOneWidget);
+    });
+
+    testWidgets('asks for an address when not moving in anywhere', (tester) async {
+      await pumpBrowse(tester, handoffs: const []);
+      expect(find.text('Where are you moving in?'), findsOneWidget);
+    });
+
+    testWidgets('empty building and no-match messages', (tester) async {
+      await pumpBrowse(tester, items: const []);
+      expect(find.textContaining('Nothing is listed at this address yet'), findsOneWidget);
+    });
+  });
+
+  group('ItemDetailScreen (wireframe 06)', () {
+    late StreamController<Item?> itemStream;
+
+    setUp(() {
+      itemStream = StreamController<Item?>.broadcast();
+      when(browse.watchItem('bed')).thenAnswer((_) => itemStream.stream);
+      when(browse.seller('seller'))
+          .thenAnswer((_) async => const PublicProfile(id: 'seller', name: 'Maya C.', verified: true));
+    });
+
+    tearDown(() => itemStream.close());
+
+    Future<void> pumpDetail(WidgetTester tester, {String? ownUnitId = 'addr_2'}) async {
+      phoneSize(tester);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: auth),
+            ChangeNotifierProvider(
+              create: (_) => ItemDetailController(browse, listing, itemId: 'bed', userId: buyerId),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: ItemDetailScreen(ownUnitId: ownUnitId)),
+        ),
+      );
+      itemStream.add(listed('bed', title: 'Full-size bed frame', priceCents: 4000, description: 'Metal frame.'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the item, the seller, and the move-out time in Boston', (tester) async {
+      await pumpDetail(tester);
+
+      expect(find.text('Full-size bed frame'), findsOneWidget);
+      expect(find.text(r'$40'), findsOneWidget);
+      expect(find.text('Good condition'), findsOneWidget);
+      expect(find.text('In your unit'), findsOneWidget);
+      expect(find.text('Maya C.'), findsOneWidget);
+      expect(find.text('Verified Northeastern'), findsOneWidget);
+      expect(find.text('Moving out Aug 31, 6:00 PM Boston'), findsOneWidget);
+      expect(find.text('Message Maya'), findsOneWidget);
+      expect(find.text(r'Buy for $40'), findsOneWidget);
+    });
+
+    testWidgets('other units say carry within the building', (tester) async {
+      await pumpDetail(tester, ownUnitId: 'addr_9');
+      expect(find.text('Unit 2. Carry within the building'), findsOneWidget);
+    });
+
+    testWidgets('More photos sends a request with the note (FR-12)', (tester) async {
+      when(listing.requestMorePhotos(any, buyerId: anyNamed('buyerId'), note: anyNamed('note'))).thenAnswer(
+        (_) async => PhotoRequest(id: 'r1', itemId: 'bed', sellerId: 'seller', buyerId: buyerId, createdAt: testNow),
+      );
+      await pumpDetail(tester);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('More photos'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'the slats');
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+
+      verify(listing.requestMorePhotos(any, buyerId: buyerId, note: 'the slats')).called(1);
+      expect(find.text('Photos asked'), findsOneWidget);
+      expect(find.textContaining("We'll tell you when Maya adds them"), findsOneWidget);
+    });
+
+    testWidgets('says the item is gone when it sells while open', (tester) async {
+      await pumpDetail(tester);
+      itemStream.add(listed('bed', status: ItemStatus.sold));
+      await tester.pumpAndSettle();
+      expect(find.text('This item is no longer available.'), findsOneWidget);
+    });
+
+    testWidgets('hides buy and photo buttons on your own listing', (tester) async {
+      phoneSize(tester);
+      when(browse.watchItem('mine')).thenAnswer((_) => Stream.value(listed('mine', sellerId: buyerId)));
+      when(browse.seller(buyerId)).thenAnswer((_) async => null);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: auth),
+            ChangeNotifierProvider(
+              create: (_) => ItemDetailController(browse, listing, itemId: 'mine', userId: buyerId),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const ItemDetailScreen(ownUnitId: 'addr_2')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('More photos'), findsNothing);
+      expect(find.textContaining('Buy for'), findsNothing);
+    });
+  });
+}

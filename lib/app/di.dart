@@ -20,6 +20,7 @@ import '../features/auth/controllers/auth_controller.dart';
 import '../features/profile/controllers/profile_controller.dart';
 import '../services/address_service.dart';
 import '../services/auth_service.dart';
+import '../services/browse_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
 import '../services/vision_service.dart';
@@ -64,6 +65,13 @@ List<SingleChildWidget> buildProviders() {
         addresses: context.read<AddressRepository>(),
         units: context.read<UnitRepository>(),
         handoffs: context.read<HandoffRepository>(),
+      ),
+    ),
+    Provider<BrowseService>(
+      create: (context) => BrowseService(
+        items: context.read<ItemRepository>(),
+        handoffs: context.read<HandoffRepository>(),
+        users: context.read<UserRepository>(),
       ),
     ),
     Provider<ListingService>(

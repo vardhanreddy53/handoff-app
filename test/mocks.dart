@@ -12,6 +12,7 @@ import 'package:handoff/data/repositories/unit_repository.dart';
 import 'package:handoff/services/address_service.dart';
 import 'package:handoff/data/repositories/user_repository.dart';
 import 'package:handoff/services/auth_service.dart';
+import 'package:handoff/services/browse_service.dart';
 import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/profile_service.dart';
 import 'package:handoff/services/vision_service.dart';
@@ -33,5 +34,6 @@ import 'package:mockito/annotations.dart';
   MockSpec<PhotoPicker>(),
   MockSpec<VisionService>(),
   MockSpec<ListingService>(),
+  MockSpec<BrowseService>(),
 ])
 export 'mocks.mocks.dart';
