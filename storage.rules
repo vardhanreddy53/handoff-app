@@ -1,2 +1,35 @@
 rules_version = '2';
-// Storage rules: photos readable only by people at the same address.
+// Storage rules (NFR-3): photos readable only by people at the same address.
+// Anything not matched below is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // A verified @northeastern.edu account (US-1).
+    function verified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@northeastern[.]edu$');
+    }
+
+    // Has this user joined the address? Same check as firestore.rules.
+    function isMember(addressId) {
+      return firestore.exists(/databases/(default)/documents/addresses/$(addressId)/members/$(request.auth.uid));
+    }
+
+    // ---- Sai Dheekshit: listing photos ----
+
+    // photos/{addressId}/{userId}/{photoId}.jpg (FR-8, FR-12). Only the seller
+    // uploads or deletes; everyone who joined the address can view.
+    match /photos/{addressId}/{userId}/{fileName} {
+      allow read: if verified() && isMember(addressId);
+      allow create: if verified()
+        && request.auth.uid == userId
+        && isMember(addressId)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if verified() && request.auth.uid == userId;
+    }
+
+    // ---- Sai Vardhan: profile photos ----
+  }
+}

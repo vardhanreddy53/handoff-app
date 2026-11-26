@@ -100,10 +100,83 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Listings. Read access for now, so the address form can count items per unit.
-    // Writes are added with the listing work (Sprint 2).
+    // The seller's own active moving-out handoff for this address and unit, so
+    // nobody can list into a unit they haven't joined (FR-6).
+    function ownsListingHandoff(data) {
+      let handoff = get(/databases/$(database)/documents/handoffs/$(data.sellerHandoffId)).data;
+      return handoff.userId == request.auth.uid
+        && handoff.role == 'movingOut'
+        && handoff.status == 'active'
+        && handoff.addressId == data.addressId
+        && handoff.unitId == data.unitId;
+    }
+
+    // Limits from the Item model: title 60, description 500, price $0 to $10,000, up to 5 photos.
+    function validItem(data) {
+      return data.title is string && data.title.size() <= 60
+        && data.description is string && data.description.size() <= 500
+        && data.isFree is bool
+        && (data.priceCents == null
+          || (data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 1000000))
+        && data.photos is list && data.photos.size() <= 5;
+    }
+
+    // Listings (FR-8 to FR-13). The seller sees all of theirs, including drafts.
+    // Everyone at the address sees published ones. Accepted and sold items are
+    // opened to that buyer with the deal work (Sprint 3).
+    // Only the seller edits or removes an item, even when roommates share the unit (US-2).
     match /items/{itemId} {
-      allow read: if isMember(resource.data.addressId);
+      allow read: if (signedIn() && resource.data.sellerId == request.auth.uid)
+        || (isMember(resource.data.addressId) && resource.data.status == 'available');
+      allow create: if verified()
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && isMember(request.resource.data.addressId)
+        && ownsListingHandoff(request.resource.data)
+        && validItem(request.resource.data);
+      // Draft to listed, edits, and removal. Sold items are locked (FR-11).
+      allow update: if verified()
+        && resource.data.sellerId == request.auth.uid
+        && request.resource.data.diff(resource.data).unchangedKeys()
+             .hasAll(['sellerId', 'sellerHandoffId', 'addressId', 'unitId', 'expiresAt', 'createdAt'])
+        && resource.data.status in ['draft', 'available']
+        && request.resource.data.status in ['draft', 'available', 'removed']
+        && !(resource.data.status == 'available' && request.resource.data.status == 'draft')
+        && validItem(request.resource.data);
+      // Only unpublished drafts are deleted. Listed items are removed instead, so History keeps them.
+      allow delete: if verified()
+        && resource.data.sellerId == request.auth.uid
+        && resource.data.status == 'draft';
+    }
+
+    // The item a buyer asks about: listed, at an address they joined, and not their own.
+    function canAskForPhotos(data) {
+      let item = get(/databases/$(database)/documents/items/$(data.itemId)).data;
+      return item.status == 'available'
+        && item.sellerId == data.sellerId
+        && item.sellerId != request.auth.uid
+        && isMember(item.addressId);
+    }
+
+    // Buyers asking for more photos (FR-12). The buyer and the seller can read it.
+    // The seller marks it fulfilled by adding photos; the buyer can cancel it.
+    match /photoRequests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if verified()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.keys().hasOnly(['itemId', 'sellerId', 'buyerId', 'note', 'status',
+             'createdAt', 'fulfilledAt'])
+        && (request.resource.data.note == null
+          || (request.resource.data.note is string && request.resource.data.note.size() <= 200))
+        && canAskForPhotos(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'fulfilledAt'])
+        && ((resource.data.sellerId == request.auth.uid && request.resource.data.status == 'fulfilled')
+          || (resource.data.buyerId == request.auth.uid && request.resource.data.status == 'cancelled'));
+      allow delete: if false;
     }
   }
 }

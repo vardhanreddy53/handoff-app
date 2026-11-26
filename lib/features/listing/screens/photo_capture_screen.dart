@@ -1,1 +1,144 @@
-// Screen: photo capture screen.
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/widgets/primary_button.dart';
+import '../../../data/models/item.dart';
+import '../../../data/repositories/photo_picker.dart';
+import '../controllers/listing_controller.dart';
+import '../widgets/photo_strip.dart';
+
+/// Step 1 of listing: take or choose up to five photos of one item (FR-8).
+/// "Next: review item" uploads them and drafts the listing (FR-9).
+class PhotoCaptureScreen extends StatelessWidget {
+  const PhotoCaptureScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final listing = context.watch<ListingController>();
+    final photos = listing.photos;
+    final canAdd = listing.canAddPhoto;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: CloseButton(onPressed: () => Navigator.of(context).maybePop()),
+        title: const Text('Add item'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            if (listing.placeLabel.isNotEmpty) ...[
+              Text(
+                'Listing at ${listing.placeLabel}',
+                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Semantics(
+              header: true,
+              child: Text('Add up to ${Item.maxPhotos} photos', style: theme.textTheme.titleLarge),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: theme.colorScheme.primaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(Icons.crop_free, color: theme.colorScheme.onPrimaryContainer),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Fit the whole item in the frame. Add a close-up of any wear.',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            PhotoStrip(
+              count: photos.length,
+              total: Item.maxPhotos,
+              photoBuilder: (_, i) => Image.memory(
+                photos[i].bytes,
+                fit: BoxFit.cover,
+                semanticLabel: 'Photo ${i + 1}',
+                errorBuilder: (_, _, _) => ColoredBox(
+                  color: theme.colorScheme.primaryContainer,
+                  child: const Icon(Icons.image_outlined),
+                ),
+              ),
+              onAdd: canAdd ? () => _add(context, listing) : null,
+              onRemove: listing.busy ? null : listing.removePhoto,
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: canAdd ? () => listing.pickPhotos(PhotoSource.camera) : null,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Take photo'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: canAdd ? () => listing.pickPhotos(PhotoSource.gallery) : null,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Choose from gallery'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${photos.length} of ${Item.maxPhotos} photos',
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            if (listing.error != null) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(listing.error!.message, style: TextStyle(color: theme.colorScheme.error)),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (listing.busy && photos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Uploading your photos and drafting the listing…',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ),
+              PrimaryButton(
+                label: 'Next: review item',
+                loading: listing.busy && photos.isNotEmpty,
+                onPressed: listing.canDraft ? listing.createDraft : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Future<void> _add(BuildContext context, ListingController listing) async {
+    final source = await choosePhotoSource(context);
+    if (source != null) await listing.pickPhotos(source);
+  }
+}
