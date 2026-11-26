@@ -22,7 +22,8 @@ cloud-messaging            # push alerts (FR-30)
 cloud-functions            # 6-digit code sign-in with custom tokens (FR-2), expiry + 3-day reminder (FR-25), 24 h window (FR-20), chat deletion (FR-36); Blaze plan
 firebase-ai-logic          # image recognition for AI listing drafts (FR-9)
 maps-sdk                   # Google Cloud: Maps SDK for Android and iOS (FR-40)
-places-api                 # Google Cloud: Places API for address autocomplete (FR-5)
+places-api                 # Google Cloud: Places API (New) for address autocomplete (FR-5);
+                           # pass the key with flutter run --dart-define=MAPS_API_KEY=...
 trigger-email-extension    # Firebase extension: sends the sign-in email with the link and 6-digit code (FR-2)
 email-provider             # SMTP account for Trigger Email (e.g. SendGrid or Gmail SMTP)
 

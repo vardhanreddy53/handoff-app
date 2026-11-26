@@ -14,6 +14,10 @@ abstract final class FirestorePaths {
   static const String mail = 'mail';
 
   static const String addresses = 'addresses';
+
+  /// Subcollection `addresses/{id}/members/{userId}`: everyone who joined the address.
+  /// Security rules use it to show units and items only to them (NFR-3).
+  static const String members = 'members';
   static const String units = 'units';
   static const String handoffs = 'handoffs';
   static const String items = 'items';

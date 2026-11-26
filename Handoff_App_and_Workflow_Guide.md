@@ -104,7 +104,7 @@ After signing in, returning users land on Home. It shows every handoff they are 
 
 ### 5.3 Adding an address
 
-Starting a handoff opens the address form. The role the user chose on Home is carried over and shown as a fixed header ("I'm moving out" or "I'm moving in") with a small "Change" link, so the user can't accidentally fill in the wrong role. The form has three fields: the street address, the apartment or unit, and the move-out or move-in date.
+Starting a handoff opens the address form. The role the user chose on Home is carried over and shown as a fixed header ("I'm moving out" or "I'm moving in") with a small "Change" link, so the user can't accidentally fill in the wrong role. The form has three fields: the street address, the apartment or unit, and the move-out or move-in date. When moving out, it also asks for the move-out time in Boston time (default 12:00 PM). Unsold items expire at that time (FR-25), and a buyer's confirmation window can't run past it (FR-20).
 
 #### How the address and unit are matched
 
@@ -292,9 +292,10 @@ The main entities stored in Firestore, with their key fields. Names match the [c
 | --- | --- |
 | User | id, name, email, emailVerified, profileComplete, photoUrl, phone (hidden until shared in chat), timeZone, notificationPrefs, savedBrowseSort, savedRequestSort, deviceTokens, createdAt |
 | NotificationPreferences | pushEnabled, requestsAndOffers, dealUpdates, messages, reminders (part of User) |
-| Address | id, normalizedKey (canonical key), displayAddress, street, city, state, zip, latitude, longitude, timeZone, createdAt |
-| Unit | id, addressId, normalizedUnit (for example "2"), displayLabel ("Unit 2"), createdAt |
-| Handoff | id, userId, addressId, unitId, role (moving out or moving in), moveDate, status, createdAt, closedAt. One user can have several. |
+| Address | id (= normalizedKey), normalizedKey (canonical key, for example 242-mission-hill-ave-02120), displayAddress, street, city, state, zip, latitude, longitude, timeZone, createdAt |
+| Unit | id (= addressId_normalizedUnit), addressId, normalizedUnit (for example "2"), displayLabel ("Unit 2"), createdAt |
+| Address member | userId, joinedAt. Stored under each Address; security rules show units and items only to members (NFR-3). |
+| Handoff | id, userId, addressId, unitId, role (moving out or moving in), moveDate (exact move-out time, or noon Boston on the move-in day), addressLabel, unitLabel (copied for Home cards), status, createdAt, closedAt. One user can have several. |
 | Item | id, sellerId, sellerHandoffId, addressId, unitId, title, category, condition, description, priceCents, isFree, photos, aiDraft, status, acceptedRequestId, dealId, expiresAt (seller's move-out), createdAt (date listed), publishedAt |
 | Photo | id, url, storagePath, uploadedBy, kind (listing or move-in), order, takenAt |
 | PhotoRequest | id, itemId, buyerId, note, status, createdAt, fulfilledAt |

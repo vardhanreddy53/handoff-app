@@ -130,6 +130,8 @@ classDiagram
         +String unitId
         +HandoffRole role
         +DateTime moveDate
+        +String addressLabel
+        +String unitLabel
         +HandoffStatus status
         +DateTime createdAt
         +DateTime? closedAt
@@ -137,6 +139,13 @@ classDiagram
         +daysUntilMove(DateTime now) int
         +changeMoveDate(DateTime date) void
         +close() void
+    }
+
+    class AddressPrediction {
+        <<value>>
+        +String placeId
+        +String mainText
+        +String secondaryText
     }
 
     class AddressSuggestion {
@@ -200,6 +209,9 @@ classDiagram
 **Notes**
 - Implements FR-1 to FR-6, FR-38, and part of FR-4, FR-17, FR-30, and FR-40 (US-1, US-2).
 - `Address.normalizedKey` is the unique key for a building, so existing addresses are reused (FR-5). `latitude` and `longitude` come from the autocomplete result and place the building on the map (FR-40).
+- Autocomplete returns `AddressPrediction` rows; `AddressService.resolve()` then looks up the picked one as a full `AddressSuggestion` with its position. `PlacesGateway` (Google Places API) is in Section 8.
+- `Address.id` is its `normalizedKey`, and `Unit.id` is `{addressId}_{normalizedUnit}`, so `getOrCreate()` never makes duplicates when roommates join at the same time (FR-5, FR-6). Joining also adds the user to `addresses/{id}/members`, which security rules use to show units and items only to people at the address (NFR-3).
+- `Handoff.moveDate` is the exact move-out time in Boston for movers-out, which ends listings (FR-25) and caps the confirmation window (FR-20); for movers-in it is noon Boston on the move-in day. `addressLabel` and `unitLabel` are copied in so Home needs no extra reads.
 - `Unit.normalize()` maps "Apt #2", "Unit 2", "#2", and "2" to `"2"`. `JoinResult.savedAsLabel()` returns "Saved as Unit 2" (FR-5).
 - `User.completeProfile()` runs after the first sign-in: display name, optional photo and phone, and whether push alerts are on (FR-38). `NotificationPreferences` holds the alert settings that users change from Profile (FR-4) and that every push alert follows (FR-30).
 - `savedBrowseSort` and `savedRequestSort` remember the user's sort choice (FR-17). `BrowseSort` and `RequestSort` are defined in Section 9.
@@ -893,18 +905,23 @@ classDiagram
     class AddressRepository {
         <<interface>>
         +findByKey(String normalizedKey) Future~Address?~
+        +getOrCreate(Address address) Future~(Address, bool created)~
+        +addMember(String addressId, String userId) Future~void~
     }
 
     class UnitRepository {
         <<interface>>
         +find(String addressId, String normalizedUnit) Future~Unit?~
         +listForAddress(String addressId) Future~List~Unit~~
+        +getOrCreate(Unit unit) Future~(Unit, bool created)~
+        +availableItemCounts(String addressId) Future~Map~String,int~~
     }
 
     class HandoffRepository {
         <<interface>>
         +listForUser(String userId) Stream~List~Handoff~~
         +listForAddress(String addressId) Future~List~Handoff~~
+        +findActive(String userId, String unitId, HandoffRole role) Future~Handoff?~
         +findMovingOutBefore(DateTime date) Future~List~Handoff~~
     }
 
@@ -972,6 +989,12 @@ classDiagram
         +markAllRead(String userId) Future~void~
     }
 
+    class PlacesGateway {
+        <<interface>>
+        +autocomplete(String query, String sessionToken) Future~List~AddressPrediction~~
+        +details(String placeId, String sessionToken) Future~AddressSuggestion~
+    }
+
     class PhotoStorage {
         <<interface>>
         +upload(String localPath, String folder) Future~Photo~
@@ -1029,13 +1052,15 @@ classDiagram
     }
 
     class AddressService {
+        -PlacesGateway places
         -AddressRepository addresses
         -UnitRepository units
         -HandoffRepository handoffs
-        -ItemRepository items
-        +autocomplete(String query) Future~List~AddressSuggestion~~
+        +autocomplete(String query) Future~List~AddressPrediction~~
+        +resolve(AddressPrediction prediction) Future~AddressSuggestion~
         +join(String userId, AddressSuggestion address, String rawUnit, HandoffRole role, DateTime moveDate) Future~JoinResult~
-        +unitsAtAddress(String addressId, String userId) Future~List~UnitSummary~~
+        +unitsAtAddress(String addressId, String ownUnitId) Future~List~UnitSummary~~
+        +watchHandoffs(String userId) Stream~List~Handoff~~
         +leave(String handoffId) Future~void~
     }
 

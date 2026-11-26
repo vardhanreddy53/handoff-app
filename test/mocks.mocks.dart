@@ -4,15 +4,23 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:async' as _i4;
+import 'dart:async' as _i6;
 
+import 'package:handoff/data/models/address.dart' as _i4;
+import 'package:handoff/data/models/handoff.dart' as _i15;
+import 'package:handoff/data/models/unit.dart' as _i5;
 import 'package:handoff/data/models/user.dart' as _i3;
+import 'package:handoff/data/repositories/address_repository.dart' as _i12;
 import 'package:handoff/data/repositories/auth_gateway.dart' as _i2;
-import 'package:handoff/data/repositories/user_repository.dart' as _i5;
-import 'package:handoff/services/auth_service.dart' as _i7;
-import 'package:handoff/services/profile_service.dart' as _i8;
+import 'package:handoff/data/repositories/handoff_repository.dart' as _i14;
+import 'package:handoff/data/repositories/places_gateway.dart' as _i11;
+import 'package:handoff/data/repositories/unit_repository.dart' as _i13;
+import 'package:handoff/data/repositories/user_repository.dart' as _i7;
+import 'package:handoff/services/address_service.dart' as _i16;
+import 'package:handoff/services/auth_service.dart' as _i9;
+import 'package:handoff/services/profile_service.dart' as _i10;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
+import 'package:mockito/src/dummies.dart' as _i8;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -40,23 +48,44 @@ class _FakeUser_1 extends _i1.SmartFake implements _i3.User {
     : super(parent, parentInvocation);
 }
 
+class _FakeAddressSuggestion_2 extends _i1.SmartFake
+    implements _i4.AddressSuggestion {
+  _FakeAddressSuggestion_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeAddress_3 extends _i1.SmartFake implements _i4.Address {
+  _FakeAddress_3(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeUnit_4 extends _i1.SmartFake implements _i5.Unit {
+  _FakeUnit_4(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeJoinResult_5 extends _i1.SmartFake implements _i5.JoinResult {
+  _FakeJoinResult_5(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [AuthGateway].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockAuthGateway extends _i1.Mock implements _i2.AuthGateway {
   @override
-  _i4.Stream<_i2.AuthAccount?> accountChanges() => (super.noSuchMethod(
+  _i6.Stream<_i2.AuthAccount?> accountChanges() => (super.noSuchMethod(
     Invocation.method(#accountChanges, []),
-    returnValue: _i4.Stream<_i2.AuthAccount?>.empty(),
-    returnValueForMissingStub: _i4.Stream<_i2.AuthAccount?>.empty(),
-  ) as _i4.Stream<_i2.AuthAccount?>);
+    returnValue: _i6.Stream<_i2.AuthAccount?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i2.AuthAccount?>.empty(),
+  ) as _i6.Stream<_i2.AuthAccount?>);
 
   @override
-  _i4.Future<void> requestSignInEmail(String? email) => (super.noSuchMethod(
+  _i6.Future<void> requestSignInEmail(String? email) => (super.noSuchMethod(
     Invocation.method(#requestSignInEmail, [email]),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
   bool isSignInLink(String? link) => (super.noSuchMethod(
@@ -66,150 +95,150 @@ class MockAuthGateway extends _i1.Mock implements _i2.AuthGateway {
   ) as bool);
 
   @override
-  _i4.Future<_i2.AuthAccount> signInWithLink({
+  _i6.Future<_i2.AuthAccount> signInWithLink({
     required String? email,
     required String? link,
   }) => (super.noSuchMethod(
     Invocation.method(#signInWithLink, [], {#email: email, #link: link}),
-    returnValue: _i4.Future<_i2.AuthAccount>.value(
+    returnValue: _i6.Future<_i2.AuthAccount>.value(
       _FakeAuthAccount_0(
         this,
         Invocation.method(#signInWithLink, [], {#email: email, #link: link}),
       ),
     ),
-    returnValueForMissingStub: _i4.Future<_i2.AuthAccount>.value(
+    returnValueForMissingStub: _i6.Future<_i2.AuthAccount>.value(
       _FakeAuthAccount_0(
         this,
         Invocation.method(#signInWithLink, [], {#email: email, #link: link}),
       ),
     ),
-  ) as _i4.Future<_i2.AuthAccount>);
+  ) as _i6.Future<_i2.AuthAccount>);
 
   @override
-  _i4.Future<_i2.AuthAccount> signInWithCode({
+  _i6.Future<_i2.AuthAccount> signInWithCode({
     required String? email,
     required String? code,
   }) => (super.noSuchMethod(
     Invocation.method(#signInWithCode, [], {#email: email, #code: code}),
-    returnValue: _i4.Future<_i2.AuthAccount>.value(
+    returnValue: _i6.Future<_i2.AuthAccount>.value(
       _FakeAuthAccount_0(
         this,
         Invocation.method(#signInWithCode, [], {#email: email, #code: code}),
       ),
     ),
-    returnValueForMissingStub: _i4.Future<_i2.AuthAccount>.value(
+    returnValueForMissingStub: _i6.Future<_i2.AuthAccount>.value(
       _FakeAuthAccount_0(
         this,
         Invocation.method(#signInWithCode, [], {#email: email, #code: code}),
       ),
     ),
-  ) as _i4.Future<_i2.AuthAccount>);
+  ) as _i6.Future<_i2.AuthAccount>);
 
   @override
-  _i4.Future<void> signOut() => (super.noSuchMethod(
+  _i6.Future<void> signOut() => (super.noSuchMethod(
     Invocation.method(#signOut, []),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
-  _i4.Future<void> deleteAccount() => (super.noSuchMethod(
+  _i6.Future<void> deleteAccount() => (super.noSuchMethod(
     Invocation.method(#deleteAccount, []),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
-  _i4.Future<void> savePendingEmail(String? email) => (super.noSuchMethod(
+  _i6.Future<void> savePendingEmail(String? email) => (super.noSuchMethod(
     Invocation.method(#savePendingEmail, [email]),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
-  _i4.Future<String?> readPendingEmail() => (super.noSuchMethod(
+  _i6.Future<String?> readPendingEmail() => (super.noSuchMethod(
     Invocation.method(#readPendingEmail, []),
-    returnValue: _i4.Future<String?>.value(),
-    returnValueForMissingStub: _i4.Future<String?>.value(),
-  ) as _i4.Future<String?>);
+    returnValue: _i6.Future<String?>.value(),
+    returnValueForMissingStub: _i6.Future<String?>.value(),
+  ) as _i6.Future<String?>);
 
   @override
-  _i4.Future<void> clearPendingEmail() => (super.noSuchMethod(
+  _i6.Future<void> clearPendingEmail() => (super.noSuchMethod(
     Invocation.method(#clearPendingEmail, []),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 }
 
 /// A class which mocks [UserRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockUserRepository extends _i1.Mock implements _i5.UserRepository {
+class MockUserRepository extends _i1.Mock implements _i7.UserRepository {
   @override
-  _i4.Future<_i3.User?> getByEmail(String? email) => (super.noSuchMethod(
+  _i6.Future<_i3.User?> getByEmail(String? email) => (super.noSuchMethod(
     Invocation.method(#getByEmail, [email]),
-    returnValue: _i4.Future<_i3.User?>.value(),
-    returnValueForMissingStub: _i4.Future<_i3.User?>.value(),
-  ) as _i4.Future<_i3.User?>);
+    returnValue: _i6.Future<_i3.User?>.value(),
+    returnValueForMissingStub: _i6.Future<_i3.User?>.value(),
+  ) as _i6.Future<_i3.User?>);
 
   @override
-  _i4.Future<_i3.PublicProfile?> getPublicProfile(String? userId) =>
+  _i6.Future<_i3.PublicProfile?> getPublicProfile(String? userId) =>
       (super.noSuchMethod(
         Invocation.method(#getPublicProfile, [userId]),
-        returnValue: _i4.Future<_i3.PublicProfile?>.value(),
-        returnValueForMissingStub: _i4.Future<_i3.PublicProfile?>.value(),
-      ) as _i4.Future<_i3.PublicProfile?>);
+        returnValue: _i6.Future<_i3.PublicProfile?>.value(),
+        returnValueForMissingStub: _i6.Future<_i3.PublicProfile?>.value(),
+      ) as _i6.Future<_i3.PublicProfile?>);
 
   @override
-  _i4.Future<_i3.User?> getById(String? id) => (super.noSuchMethod(
+  _i6.Future<_i3.User?> getById(String? id) => (super.noSuchMethod(
     Invocation.method(#getById, [id]),
-    returnValue: _i4.Future<_i3.User?>.value(),
-    returnValueForMissingStub: _i4.Future<_i3.User?>.value(),
-  ) as _i4.Future<_i3.User?>);
+    returnValue: _i6.Future<_i3.User?>.value(),
+    returnValueForMissingStub: _i6.Future<_i3.User?>.value(),
+  ) as _i6.Future<_i3.User?>);
 
   @override
-  _i4.Stream<_i3.User?> watchById(String? id) => (super.noSuchMethod(
+  _i6.Stream<_i3.User?> watchById(String? id) => (super.noSuchMethod(
     Invocation.method(#watchById, [id]),
-    returnValue: _i4.Stream<_i3.User?>.empty(),
-    returnValueForMissingStub: _i4.Stream<_i3.User?>.empty(),
-  ) as _i4.Stream<_i3.User?>);
+    returnValue: _i6.Stream<_i3.User?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i3.User?>.empty(),
+  ) as _i6.Stream<_i3.User?>);
 
   @override
-  _i4.Future<String> create(_i3.User? entity) => (super.noSuchMethod(
+  _i6.Future<String> create(_i3.User? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
-    returnValue: _i4.Future<String>.value(
-      _i6.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    returnValue: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
-    returnValueForMissingStub: _i4.Future<String>.value(
-      _i6.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    returnValueForMissingStub: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
-  ) as _i4.Future<String>);
+  ) as _i6.Future<String>);
 
   @override
-  _i4.Future<void> update(_i3.User? entity) => (super.noSuchMethod(
+  _i6.Future<void> update(_i3.User? entity) => (super.noSuchMethod(
     Invocation.method(#update, [entity]),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
-  _i4.Future<void> delete(String? id) => (super.noSuchMethod(
+  _i6.Future<void> delete(String? id) => (super.noSuchMethod(
     Invocation.method(#delete, [id]),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 }
 
 /// A class which mocks [AuthService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAuthService extends _i1.Mock implements _i7.AuthService {
+class MockAuthService extends _i1.Mock implements _i9.AuthService {
   @override
-  _i4.Future<void> sendSignInLink(String? email) => (super.noSuchMethod(
+  _i6.Future<void> sendSignInLink(String? email) => (super.noSuchMethod(
     Invocation.method(#sendSignInLink, [email]),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
   bool isSignInLink(String? link) => (super.noSuchMethod(
@@ -219,65 +248,65 @@ class MockAuthService extends _i1.Mock implements _i7.AuthService {
   ) as bool);
 
   @override
-  _i4.Future<String?> pendingEmail() => (super.noSuchMethod(
+  _i6.Future<String?> pendingEmail() => (super.noSuchMethod(
     Invocation.method(#pendingEmail, []),
-    returnValue: _i4.Future<String?>.value(),
-    returnValueForMissingStub: _i4.Future<String?>.value(),
-  ) as _i4.Future<String?>);
+    returnValue: _i6.Future<String?>.value(),
+    returnValueForMissingStub: _i6.Future<String?>.value(),
+  ) as _i6.Future<String?>);
 
   @override
-  _i4.Future<_i3.User> completeWithLink(String? link) => (super.noSuchMethod(
+  _i6.Future<_i3.User> completeWithLink(String? link) => (super.noSuchMethod(
     Invocation.method(#completeWithLink, [link]),
-    returnValue: _i4.Future<_i3.User>.value(
+    returnValue: _i6.Future<_i3.User>.value(
       _FakeUser_1(this, Invocation.method(#completeWithLink, [link])),
     ),
-    returnValueForMissingStub: _i4.Future<_i3.User>.value(
+    returnValueForMissingStub: _i6.Future<_i3.User>.value(
       _FakeUser_1(this, Invocation.method(#completeWithLink, [link])),
     ),
-  ) as _i4.Future<_i3.User>);
+  ) as _i6.Future<_i3.User>);
 
   @override
-  _i4.Future<_i3.User> completeWithCode(
+  _i6.Future<_i3.User> completeWithCode(
     String? email,
     String? code,
   ) => (super.noSuchMethod(
     Invocation.method(#completeWithCode, [email, code]),
-    returnValue: _i4.Future<_i3.User>.value(
+    returnValue: _i6.Future<_i3.User>.value(
       _FakeUser_1(this, Invocation.method(#completeWithCode, [email, code])),
     ),
-    returnValueForMissingStub: _i4.Future<_i3.User>.value(
+    returnValueForMissingStub: _i6.Future<_i3.User>.value(
       _FakeUser_1(this, Invocation.method(#completeWithCode, [email, code])),
     ),
-  ) as _i4.Future<_i3.User>);
+  ) as _i6.Future<_i3.User>);
 
   @override
-  _i4.Stream<_i3.User?> authChanges() => (super.noSuchMethod(
+  _i6.Stream<_i3.User?> authChanges() => (super.noSuchMethod(
     Invocation.method(#authChanges, []),
-    returnValue: _i4.Stream<_i3.User?>.empty(),
-    returnValueForMissingStub: _i4.Stream<_i3.User?>.empty(),
-  ) as _i4.Stream<_i3.User?>);
+    returnValue: _i6.Stream<_i3.User?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i3.User?>.empty(),
+  ) as _i6.Stream<_i3.User?>);
 
   @override
-  _i4.Future<void> signOut() => (super.noSuchMethod(
+  _i6.Future<void> signOut() => (super.noSuchMethod(
     Invocation.method(#signOut, []),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 
   @override
-  _i4.Future<void> deleteAccount() => (super.noSuchMethod(
+  _i6.Future<void> deleteAccount() => (super.noSuchMethod(
     Invocation.method(#deleteAccount, []),
-    returnValue: _i4.Future<void>.value(),
-    returnValueForMissingStub: _i4.Future<void>.value(),
-  ) as _i4.Future<void>);
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 }
 
 /// A class which mocks [ProfileService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockProfileService extends _i1.Mock implements _i8.ProfileService {
+class MockProfileService extends _i1.Mock implements _i10.ProfileService {
   @override
-  _i4.Future<_i3.User> completeProfile({
+  _i6.Future<_i3.User> completeProfile({
     required String? userId,
     required String? name,
     String? phone,
@@ -289,7 +318,7 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
       #phone: phone,
       #pushEnabled: pushEnabled,
     }),
-    returnValue: _i4.Future<_i3.User>.value(
+    returnValue: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#completeProfile, [], {
@@ -300,7 +329,7 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
         }),
       ),
     ),
-    returnValueForMissingStub: _i4.Future<_i3.User>.value(
+    returnValueForMissingStub: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#completeProfile, [], {
@@ -311,10 +340,10 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
         }),
       ),
     ),
-  ) as _i4.Future<_i3.User>);
+  ) as _i6.Future<_i3.User>);
 
   @override
-  _i4.Future<_i3.User> updateProfile({
+  _i6.Future<_i3.User> updateProfile({
     required String? userId,
     required String? name,
     String? phone,
@@ -324,7 +353,7 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
       #name: name,
       #phone: phone,
     }),
-    returnValue: _i4.Future<_i3.User>.value(
+    returnValue: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#updateProfile, [], {
@@ -334,7 +363,7 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
         }),
       ),
     ),
-    returnValueForMissingStub: _i4.Future<_i3.User>.value(
+    returnValueForMissingStub: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#updateProfile, [], {
@@ -344,25 +373,392 @@ class MockProfileService extends _i1.Mock implements _i8.ProfileService {
         }),
       ),
     ),
-  ) as _i4.Future<_i3.User>);
+  ) as _i6.Future<_i3.User>);
 
   @override
-  _i4.Future<_i3.User> updateAlertSettings(
+  _i6.Future<_i3.User> updateAlertSettings(
     String? userId,
     _i3.NotificationPreferences? prefs,
   ) => (super.noSuchMethod(
     Invocation.method(#updateAlertSettings, [userId, prefs]),
-    returnValue: _i4.Future<_i3.User>.value(
+    returnValue: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#updateAlertSettings, [userId, prefs]),
       ),
     ),
-    returnValueForMissingStub: _i4.Future<_i3.User>.value(
+    returnValueForMissingStub: _i6.Future<_i3.User>.value(
       _FakeUser_1(
         this,
         Invocation.method(#updateAlertSettings, [userId, prefs]),
       ),
     ),
-  ) as _i4.Future<_i3.User>);
+  ) as _i6.Future<_i3.User>);
+}
+
+/// A class which mocks [PlacesGateway].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockPlacesGateway extends _i1.Mock implements _i11.PlacesGateway {
+  @override
+  _i6.Future<List<_i4.AddressPrediction>> autocomplete(
+    String? query,
+    String? sessionToken,
+  ) => (super.noSuchMethod(
+    Invocation.method(#autocomplete, [query, sessionToken]),
+    returnValue: _i6.Future<List<_i4.AddressPrediction>>.value(
+      <_i4.AddressPrediction>[],
+    ),
+    returnValueForMissingStub: _i6.Future<List<_i4.AddressPrediction>>.value(
+      <_i4.AddressPrediction>[],
+    ),
+  ) as _i6.Future<List<_i4.AddressPrediction>>);
+
+  @override
+  _i6.Future<_i4.AddressSuggestion> details(
+    String? placeId,
+    String? sessionToken,
+  ) => (super.noSuchMethod(
+    Invocation.method(#details, [placeId, sessionToken]),
+    returnValue: _i6.Future<_i4.AddressSuggestion>.value(
+      _FakeAddressSuggestion_2(
+        this,
+        Invocation.method(#details, [placeId, sessionToken]),
+      ),
+    ),
+    returnValueForMissingStub: _i6.Future<_i4.AddressSuggestion>.value(
+      _FakeAddressSuggestion_2(
+        this,
+        Invocation.method(#details, [placeId, sessionToken]),
+      ),
+    ),
+  ) as _i6.Future<_i4.AddressSuggestion>);
+}
+
+/// A class which mocks [AddressRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAddressRepository extends _i1.Mock implements _i12.AddressRepository {
+  @override
+  _i6.Future<_i4.Address?> findByKey(String? normalizedKey) =>
+      (super.noSuchMethod(
+        Invocation.method(#findByKey, [normalizedKey]),
+        returnValue: _i6.Future<_i4.Address?>.value(),
+        returnValueForMissingStub: _i6.Future<_i4.Address?>.value(),
+      ) as _i6.Future<_i4.Address?>);
+
+  @override
+  _i6.Future<({_i4.Address address, bool created})> getOrCreate(
+    _i4.Address? address,
+  ) => (super.noSuchMethod(
+    Invocation.method(#getOrCreate, [address]),
+    returnValue: _i6.Future<({_i4.Address address, bool created})>.value((
+      address: _FakeAddress_3(this, Invocation.method(#getOrCreate, [address])),
+      created: false,
+    )),
+    returnValueForMissingStub:
+        _i6.Future<({_i4.Address address, bool created})>.value((
+          address: _FakeAddress_3(
+            this,
+            Invocation.method(#getOrCreate, [address]),
+          ),
+          created: false,
+        )),
+  ) as _i6.Future<({_i4.Address address, bool created})>);
+
+  @override
+  _i6.Future<void> addMember(String? addressId, String? userId) =>
+      (super.noSuchMethod(
+        Invocation.method(#addMember, [addressId, userId]),
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<_i4.Address?> getById(String? id) => (super.noSuchMethod(
+    Invocation.method(#getById, [id]),
+    returnValue: _i6.Future<_i4.Address?>.value(),
+    returnValueForMissingStub: _i6.Future<_i4.Address?>.value(),
+  ) as _i6.Future<_i4.Address?>);
+
+  @override
+  _i6.Stream<_i4.Address?> watchById(String? id) => (super.noSuchMethod(
+    Invocation.method(#watchById, [id]),
+    returnValue: _i6.Stream<_i4.Address?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i4.Address?>.empty(),
+  ) as _i6.Stream<_i4.Address?>);
+
+  @override
+  _i6.Future<String> create(_i4.Address? entity) => (super.noSuchMethod(
+    Invocation.method(#create, [entity]),
+    returnValue: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+    returnValueForMissingStub: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+  ) as _i6.Future<String>);
+
+  @override
+  _i6.Future<void> update(_i4.Address? entity) => (super.noSuchMethod(
+    Invocation.method(#update, [entity]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> delete(String? id) => (super.noSuchMethod(
+    Invocation.method(#delete, [id]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+}
+
+/// A class which mocks [UnitRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockUnitRepository extends _i1.Mock implements _i13.UnitRepository {
+  @override
+  _i6.Future<_i5.Unit?> find(String? addressId, String? normalizedUnit) =>
+      (super.noSuchMethod(
+        Invocation.method(#find, [addressId, normalizedUnit]),
+        returnValue: _i6.Future<_i5.Unit?>.value(),
+        returnValueForMissingStub: _i6.Future<_i5.Unit?>.value(),
+      ) as _i6.Future<_i5.Unit?>);
+
+  @override
+  _i6.Future<List<_i5.Unit>> listForAddress(String? addressId) =>
+      (super.noSuchMethod(
+        Invocation.method(#listForAddress, [addressId]),
+        returnValue: _i6.Future<List<_i5.Unit>>.value(<_i5.Unit>[]),
+        returnValueForMissingStub: _i6.Future<List<_i5.Unit>>.value(
+          <_i5.Unit>[],
+        ),
+      ) as _i6.Future<List<_i5.Unit>>);
+
+  @override
+  _i6.Future<({bool created, _i5.Unit unit})> getOrCreate(_i5.Unit? unit) =>
+      (super.noSuchMethod(
+        Invocation.method(#getOrCreate, [unit]),
+        returnValue: _i6.Future<({bool created, _i5.Unit unit})>.value((
+          created: false,
+          unit: _FakeUnit_4(this, Invocation.method(#getOrCreate, [unit])),
+        )),
+        returnValueForMissingStub:
+            _i6.Future<({bool created, _i5.Unit unit})>.value((
+              created: false,
+              unit: _FakeUnit_4(this, Invocation.method(#getOrCreate, [unit])),
+            )),
+      ) as _i6.Future<({bool created, _i5.Unit unit})>);
+
+  @override
+  _i6.Future<Map<String, int>> availableItemCounts(String? addressId) =>
+      (super.noSuchMethod(
+        Invocation.method(#availableItemCounts, [addressId]),
+        returnValue: _i6.Future<Map<String, int>>.value(<String, int>{}),
+        returnValueForMissingStub: _i6.Future<Map<String, int>>.value(
+          <String, int>{},
+        ),
+      ) as _i6.Future<Map<String, int>>);
+
+  @override
+  _i6.Future<_i5.Unit?> getById(String? id) => (super.noSuchMethod(
+    Invocation.method(#getById, [id]),
+    returnValue: _i6.Future<_i5.Unit?>.value(),
+    returnValueForMissingStub: _i6.Future<_i5.Unit?>.value(),
+  ) as _i6.Future<_i5.Unit?>);
+
+  @override
+  _i6.Stream<_i5.Unit?> watchById(String? id) => (super.noSuchMethod(
+    Invocation.method(#watchById, [id]),
+    returnValue: _i6.Stream<_i5.Unit?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i5.Unit?>.empty(),
+  ) as _i6.Stream<_i5.Unit?>);
+
+  @override
+  _i6.Future<String> create(_i5.Unit? entity) => (super.noSuchMethod(
+    Invocation.method(#create, [entity]),
+    returnValue: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+    returnValueForMissingStub: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+  ) as _i6.Future<String>);
+
+  @override
+  _i6.Future<void> update(_i5.Unit? entity) => (super.noSuchMethod(
+    Invocation.method(#update, [entity]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> delete(String? id) => (super.noSuchMethod(
+    Invocation.method(#delete, [id]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+}
+
+/// A class which mocks [HandoffRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockHandoffRepository extends _i1.Mock implements _i14.HandoffRepository {
+  @override
+  _i6.Stream<List<_i15.Handoff>> listForUser(String? userId) =>
+      (super.noSuchMethod(
+        Invocation.method(#listForUser, [userId]),
+        returnValue: _i6.Stream<List<_i15.Handoff>>.empty(),
+        returnValueForMissingStub: _i6.Stream<List<_i15.Handoff>>.empty(),
+      ) as _i6.Stream<List<_i15.Handoff>>);
+
+  @override
+  _i6.Future<_i15.Handoff?> findActive(
+    String? userId,
+    String? unitId,
+    _i15.HandoffRole? role,
+  ) => (super.noSuchMethod(
+    Invocation.method(#findActive, [userId, unitId, role]),
+    returnValue: _i6.Future<_i15.Handoff?>.value(),
+    returnValueForMissingStub: _i6.Future<_i15.Handoff?>.value(),
+  ) as _i6.Future<_i15.Handoff?>);
+
+  @override
+  _i6.Future<_i15.Handoff?> getById(String? id) => (super.noSuchMethod(
+    Invocation.method(#getById, [id]),
+    returnValue: _i6.Future<_i15.Handoff?>.value(),
+    returnValueForMissingStub: _i6.Future<_i15.Handoff?>.value(),
+  ) as _i6.Future<_i15.Handoff?>);
+
+  @override
+  _i6.Stream<_i15.Handoff?> watchById(String? id) => (super.noSuchMethod(
+    Invocation.method(#watchById, [id]),
+    returnValue: _i6.Stream<_i15.Handoff?>.empty(),
+    returnValueForMissingStub: _i6.Stream<_i15.Handoff?>.empty(),
+  ) as _i6.Stream<_i15.Handoff?>);
+
+  @override
+  _i6.Future<String> create(_i15.Handoff? entity) => (super.noSuchMethod(
+    Invocation.method(#create, [entity]),
+    returnValue: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+    returnValueForMissingStub: _i6.Future<String>.value(
+      _i8.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+  ) as _i6.Future<String>);
+
+  @override
+  _i6.Future<void> update(_i15.Handoff? entity) => (super.noSuchMethod(
+    Invocation.method(#update, [entity]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<void> delete(String? id) => (super.noSuchMethod(
+    Invocation.method(#delete, [id]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
+}
+
+/// A class which mocks [AddressService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAddressService extends _i1.Mock implements _i16.AddressService {
+  @override
+  _i6.Future<List<_i4.AddressPrediction>> autocomplete(String? query) =>
+      (super.noSuchMethod(
+        Invocation.method(#autocomplete, [query]),
+        returnValue: _i6.Future<List<_i4.AddressPrediction>>.value(
+          <_i4.AddressPrediction>[],
+        ),
+        returnValueForMissingStub:
+            _i6.Future<List<_i4.AddressPrediction>>.value(
+              <_i4.AddressPrediction>[],
+            ),
+      ) as _i6.Future<List<_i4.AddressPrediction>>);
+
+  @override
+  _i6.Future<_i4.AddressSuggestion> resolve(
+    _i4.AddressPrediction? prediction,
+  ) => (super.noSuchMethod(
+    Invocation.method(#resolve, [prediction]),
+    returnValue: _i6.Future<_i4.AddressSuggestion>.value(
+      _FakeAddressSuggestion_2(this, Invocation.method(#resolve, [prediction])),
+    ),
+    returnValueForMissingStub: _i6.Future<_i4.AddressSuggestion>.value(
+      _FakeAddressSuggestion_2(this, Invocation.method(#resolve, [prediction])),
+    ),
+  ) as _i6.Future<_i4.AddressSuggestion>);
+
+  @override
+  _i6.Future<_i5.JoinResult> join({
+    required String? userId,
+    required _i4.AddressSuggestion? suggestion,
+    required String? rawUnit,
+    required _i15.HandoffRole? role,
+    required DateTime? moveDate,
+  }) => (super.noSuchMethod(
+    Invocation.method(#join, [], {
+      #userId: userId,
+      #suggestion: suggestion,
+      #rawUnit: rawUnit,
+      #role: role,
+      #moveDate: moveDate,
+    }),
+    returnValue: _i6.Future<_i5.JoinResult>.value(
+      _FakeJoinResult_5(
+        this,
+        Invocation.method(#join, [], {
+          #userId: userId,
+          #suggestion: suggestion,
+          #rawUnit: rawUnit,
+          #role: role,
+          #moveDate: moveDate,
+        }),
+      ),
+    ),
+    returnValueForMissingStub: _i6.Future<_i5.JoinResult>.value(
+      _FakeJoinResult_5(
+        this,
+        Invocation.method(#join, [], {
+          #userId: userId,
+          #suggestion: suggestion,
+          #rawUnit: rawUnit,
+          #role: role,
+          #moveDate: moveDate,
+        }),
+      ),
+    ),
+  ) as _i6.Future<_i5.JoinResult>);
+
+  @override
+  _i6.Future<List<_i5.UnitSummary>> unitsAtAddress(
+    String? addressId, {
+    required String? ownUnitId,
+  }) => (super.noSuchMethod(
+    Invocation.method(#unitsAtAddress, [addressId], {#ownUnitId: ownUnitId}),
+    returnValue: _i6.Future<List<_i5.UnitSummary>>.value(<_i5.UnitSummary>[]),
+    returnValueForMissingStub: _i6.Future<List<_i5.UnitSummary>>.value(
+      <_i5.UnitSummary>[],
+    ),
+  ) as _i6.Future<List<_i5.UnitSummary>>);
+
+  @override
+  _i6.Stream<List<_i15.Handoff>> watchHandoffs(String? userId) =>
+      (super.noSuchMethod(
+        Invocation.method(#watchHandoffs, [userId]),
+        returnValue: _i6.Stream<List<_i15.Handoff>>.empty(),
+        returnValueForMissingStub: _i6.Stream<List<_i15.Handoff>>.empty(),
+      ) as _i6.Stream<List<_i15.Handoff>>);
+
+  @override
+  _i6.Future<void> leave(String? handoffId) => (super.noSuchMethod(
+    Invocation.method(#leave, [handoffId]),
+    returnValue: _i6.Future<void>.value(),
+    returnValueForMissingStub: _i6.Future<void>.value(),
+  ) as _i6.Future<void>);
 }
