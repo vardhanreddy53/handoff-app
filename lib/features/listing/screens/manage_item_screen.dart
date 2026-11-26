@@ -58,6 +58,13 @@ class ManageItemScreen extends StatelessWidget {
                 icon: const Icon(Icons.forum_outlined),
                 label: const Text('See requests'),
               ),
+              const SizedBox(height: 8),
+              // Each buyer's chat about this item (FR-36).
+              OutlinedButton.icon(
+                onPressed: () => context.push(Routes.itemChats(item.id)),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('See chats'),
+              ),
               const SizedBox(height: 12),
             ],
             if (manage.photoRequests.isNotEmpty && manage.canAddPhoto) ...[

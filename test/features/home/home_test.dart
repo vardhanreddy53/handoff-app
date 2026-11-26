@@ -11,10 +11,12 @@ import 'package:handoff/data/models/user.dart';
 import 'package:handoff/features/auth/controllers/auth_controller.dart';
 import 'package:handoff/features/home/controllers/home_controller.dart';
 import 'package:handoff/features/home/screens/home_screen.dart';
+import 'package:handoff/services/chat_service.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
+import '../chat/chat_test_data.dart';
 import '../../mocks.dart';
 
 /// Aug 28, noon Boston: 3 days before an Aug 31 move-out.
@@ -107,7 +109,7 @@ void main() {
       await users.close();
     });
 
-    Future<void> pump(WidgetTester tester, {String timeZone = 'Asia/Kolkata'}) async {
+    Future<void> pump(WidgetTester tester, {String timeZone = 'Asia/Kolkata', ChatService? chats}) async {
       users.add(testUser()..timeZone = timeZone);
       final router = GoRouter(routes: [
         GoRoute(
@@ -119,13 +121,31 @@ void main() {
         ),
       ]);
       await tester.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: auth,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: auth),
+            Provider<ChatService>.value(value: chats ?? MockChatService()),
+          ],
           child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
         ),
       );
       await tester.pump();
     }
+
+    testWidgets('the chat icon shows how many chats are unread (FR-36)', (tester) async {
+      final chats = MockChatService();
+      when(chats.now()).thenReturn(testNow);
+      when(chats.watchMine('u1')).thenAnswer((_) => Stream.value([
+            testChat(id: 'a', lastSenderId: 'seller'),
+            testChat(id: 'b', lastSenderId: 'seller'),
+            testChat(id: 'c', lastSenderId: 'u1'),
+          ]));
+      await pump(tester, chats: chats);
+      await tester.pump();
+
+      expect(find.byTooltip('Chats, 2 unread'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+    });
 
     testWidgets('shows the empty state when there are no handoffs', (tester) async {
       await pump(tester);

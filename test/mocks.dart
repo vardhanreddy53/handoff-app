@@ -2,6 +2,7 @@
 //   dart run build_runner build
 import 'package:handoff/data/repositories/address_repository.dart';
 import 'package:handoff/data/repositories/auth_gateway.dart';
+import 'package:handoff/data/repositories/chat_repository.dart';
 import 'package:handoff/data/repositories/deal_repository.dart';
 import 'package:handoff/data/repositories/handoff_repository.dart';
 import 'package:handoff/data/repositories/item_repository.dart';
@@ -16,6 +17,7 @@ import 'package:handoff/data/repositories/user_repository.dart';
 import 'package:handoff/services/auth_service.dart';
 import 'package:handoff/services/deal_service.dart';
 import 'package:handoff/services/browse_service.dart';
+import 'package:handoff/services/chat_service.dart';
 import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/profile_service.dart';
 import 'package:handoff/services/request_service.dart';
@@ -43,5 +45,7 @@ import 'package:mockito/annotations.dart';
   MockSpec<RequestService>(),
   MockSpec<DealService>(),
   MockSpec<BrowseService>(),
+  MockSpec<ChatRepository>(),
+  MockSpec<ChatService>(),
 ])
 export 'mocks.mocks.dart';

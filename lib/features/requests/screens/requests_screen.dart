@@ -13,6 +13,7 @@ import '../../../data/models/request.dart';
 import '../../../data/models/request_sort.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../browse/screens/sort_sheet.dart';
+import '../../chat/widgets/message_button.dart';
 import '../controllers/requests_controller.dart';
 import 'accept_sheet.dart';
 import 'offer_sheet.dart';
@@ -62,6 +63,7 @@ class RequestsScreen extends StatelessWidget {
               _DealCard(
                 deal: deal,
                 request: requests.accepted,
+                chatButton: requests.accepted == null ? null : _messageButton(context, requests.accepted!, item),
                 now: requests.now(),
                 timeZone: timeZone,
                 busy: requests.busy,
@@ -103,6 +105,7 @@ class RequestsScreen extends StatelessWidget {
                   _RequestCard(
                     request: r,
                     item: item,
+                    chatButton: _messageButton(context, r, item),
                     enabled: requests.canAccept,
                     onCounter: () => _counter(context, requests, r),
                     onAccept: () => _accept(context, requests, r),
@@ -110,6 +113,22 @@ class RequestsScreen extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Opens the chat with this buyer, starting it if needed (FR-36).
+  static Widget _messageButton(BuildContext context, Request request, Item item) {
+    final seller = context.read<AuthController>().user;
+    return MessageButton(
+      compact: true,
+      label: 'Message ${request.buyerName.split(' ').first}',
+      enabled: seller != null,
+      start: (chats) => chats.startAsSeller(
+        request: request,
+        sellerMoveOut: item.expiresAt,
+        sellerId: seller!.id,
+        sellerName: seller.name,
       ),
     );
   }
@@ -300,6 +319,7 @@ class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.request,
     required this.item,
+    required this.chatButton,
     required this.enabled,
     required this.onCounter,
     required this.onAccept,
@@ -307,6 +327,7 @@ class _RequestCard extends StatelessWidget {
 
   final Request request;
   final Item item;
+  final Widget chatButton;
   final bool enabled;
   final VoidCallback onCounter;
   final VoidCallback onAccept;
@@ -362,6 +383,8 @@ class _RequestCard extends StatelessWidget {
                     Text(kind, style: muted),
                   ],
                 ),
+                const SizedBox(width: 8),
+                chatButton,
               ],
             ),
             if (message != null) ...[
@@ -409,6 +432,7 @@ class _DealCard extends StatelessWidget {
   const _DealCard({
     required this.deal,
     required this.request,
+    required this.chatButton,
     required this.now,
     required this.timeZone,
     required this.busy,
@@ -417,6 +441,7 @@ class _DealCard extends StatelessWidget {
 
   final Deal deal;
   final Request? request;
+  final Widget? chatButton;
   final DateTime now;
   final String timeZone;
   final bool busy;
@@ -467,9 +492,13 @@ class _DealCard extends StatelessWidget {
           const SizedBox(height: 8),
           Semantics(liveRegion: true, child: Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
           const SizedBox(height: 4),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(onPressed: busy ? null : onCancel, child: const Text('Cancel deal')),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ?chatButton,
+              TextButton(onPressed: busy ? null : onCancel, child: const Text('Cancel deal')),
+            ],
           ),
         ],
       ),

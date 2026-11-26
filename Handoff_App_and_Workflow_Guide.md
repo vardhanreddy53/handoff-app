@@ -307,8 +307,8 @@ The main entities stored in Firestore, with their key fields. Names match the [c
 | MoveInCheck | id, buyerId, buyerHandoffId, entries, status, startedAt, confirmedAt |
 | MoveInEntry | dealId, itemId, sellerId, present, matchesPhotos, buyerPhotos, note, originalBalanceCents (part of MoveInCheck) |
 | BalancePayment | id, buyerId, sellerId, dealIds, amountCents, method (Venmo, Zelle, or cash; record only), status, buyerMarkedPaidAt, sellerConfirmedAt |
-| Chat | id, itemId, sellerId, buyerId, contactsSharedBy, lastMessagePreview, lastMessageAt, deleteAt (10 to 15 days after the later of move-out and move-in), createdAt |
-| Message | id, chatId, senderId, text, sentAt, readAt |
+| Chat | id (itemId_buyerId), itemId, sellerId, buyerId, itemTitle, itemPhotoUrl, sellerName, buyerName, requestId, sharedContacts (phone and email of whoever tapped "Share my number"), lastMessagePreview, lastMessageAt, lastSenderId, readAt, deleteAt (10 to 15 days after the later of move-out and move-in), createdAt |
+| Message | id, chatId, senderId, text, kind (text, or the note that someone shared their number), sentAt |
 | Report | id, reporterId, itemId, reason, details, status, reviewerNote, createdAt, reviewedAt |
 | Notification | id, userId, type, refType, refId, title, body, actionLabel, read, pushed, createdAt |
 

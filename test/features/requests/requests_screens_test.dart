@@ -18,6 +18,7 @@ import 'package:handoff/features/requests/controllers/requests_controller.dart';
 import 'package:handoff/features/requests/screens/offer_accepted_screen.dart';
 import 'package:handoff/features/requests/screens/requests_screen.dart';
 import 'package:handoff/features/requests/widgets/my_request_panel.dart';
+import 'package:handoff/services/chat_service.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +32,7 @@ Future<void> pumpWith<T extends ChangeNotifier>(
   Widget screen, {
   bool dark = false,
   double scale = 1,
+  ChatService? chats,
 }) async {
   tester.view.physicalSize = const Size(360 * 3, 690 * 3);
   tester.view.devicePixelRatio = 3;
@@ -54,10 +56,12 @@ Future<void> pumpWith<T extends ChangeNotifier>(
         providers: [
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider<T>.value(value: controller),
+          Provider<ChatService>.value(value: chats ?? MockChatService()),
         ],
         child: screen,
       ),
     ),
+    GoRoute(path: '/chat/:id', builder: (_, state) => Text('Chat ${state.pathParameters['id']}')),
     GoRoute(path: '/my-items', builder: (_, state) => Text('My items ${state.uri.queryParameters['tab']}')),
     GoRoute(path: '/my-items/deal/:id', builder: (_, state) => Text('Deal ${state.pathParameters['id']}')),
   ]);
@@ -133,6 +137,29 @@ void main() {
         });
       }
     }
+
+    testWidgets('Message opens the chat with that buyer (FR-36)', (tester) async {
+      final chats = MockChatService();
+      when(chats.startAsSeller(
+        request: anyNamed('request'),
+        sellerMoveOut: anyNamed('sellerMoveOut'),
+        sellerId: 'u1',
+        sellerName: 'Maya C.',
+      )).thenAnswer((_) async => 'i1_u2');
+      await pumpWith(tester, seller(), const RequestsScreen(), chats: chats);
+
+      await tester.tap(find.byTooltip('Message Arjun'));
+      await tester.pumpAndSettle();
+
+      final request = verify(chats.startAsSeller(
+        request: captureAnyNamed('request'),
+        sellerMoveOut: anyNamed('sellerMoveOut'),
+        sellerId: 'u1',
+        sellerName: 'Maya C.',
+      )).captured.single as Request;
+      expect(request.id, 'r1');
+      expect(find.text('Chat i1_u2'), findsOneWidget);
+    });
 
     testWidgets('shows name, unit, amount, and message, highest offer first (FR-16, FR-17)', (tester) async {
       await pumpWith(tester, seller(), const RequestsScreen());

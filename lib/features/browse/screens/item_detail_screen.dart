@@ -9,6 +9,7 @@ import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/item.dart';
 import '../../../data/models/request.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../chat/widgets/message_button.dart';
 import '../../requests/controllers/buyer_request_controller.dart';
 import '../../requests/widgets/my_request_panel.dart';
 import '../controllers/item_detail_controller.dart';
@@ -17,9 +18,10 @@ import '../controllers/item_detail_controller.dart';
 /// buyer can do next (FR-14, FR-12).
 ///
 /// Buy and Offer a price open the request sheet, and the buyer's request
-/// shows at the bottom once sent (FR-15, [MyRequestPanel]). Message (FR-36)
-/// arrives with chat. Needs an [ItemDetailController] and a
-/// [BuyerRequestController] above it.
+/// shows at the bottom once sent (FR-15, [MyRequestPanel]). Message opens the
+/// chat with the seller (FR-36). The buyer an item is held for still sees it
+/// here; buyers in line see their place instead. Needs an
+/// [ItemDetailController] and a [BuyerRequestController] above it.
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key, required this.ownUnitId});
 
@@ -51,8 +53,11 @@ class ItemDetailScreen extends StatelessWidget {
       return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
     }
     if (detail.gone || item == null) {
-      // An accepted item is hidden from Browse, but not from the buyer it was accepted for (FR-18).
       final mine = context.watch<BuyerRequestController>().request;
+      // The item is held for someone else, so the rules hide it, but this buyer is in line (FR-19).
+      if (mine != null && mine.status == RequestStatus.queued) return _InLineView(request: mine);
+      // Normally the buyer it was accepted for still sees the item ([ItemDetailController.heldForMe]).
+      // This covers a read that failed anyway.
       final dealId = mine?.dealId;
       if (dealId != null && (mine!.status == RequestStatus.accepted || mine.status == RequestStatus.confirmed)) {
         return Scaffold(
@@ -98,7 +103,8 @@ class ItemDetailScreen extends StatelessWidget {
     final sellerName = seller?.name ?? 'Seller';
     final sellerFirst = sellerName.split(' ').first;
     final ownUnit = item.unitId == ownUnitId;
-    final timeZone = context.watch<AuthController>().user?.timeZone ?? '';
+    final buyer = context.watch<AuthController>().user;
+    final timeZone = buyer?.timeZone ?? '';
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     return Scaffold(
@@ -178,20 +184,29 @@ class ItemDetailScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: null, // Chat (FR-36), Sprint 3.
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      label: Text('Message $sellerFirst'),
+                    // Before or after sending a request (US-8). Waits for the seller's name, which the chat keeps.
+                    child: MessageButton(
+                      label: 'Message $sellerFirst',
+                      enabled: seller != null && buyer != null,
+                      start: (chats) => chats.startAsBuyer(
+                        item: item,
+                        buyerId: buyer!.id,
+                        buyerName: buyer.name,
+                        sellerName: sellerName,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: detail.askedForPhotos || detail.asking ? null : () => _askForPhotos(context, detail),
-                      icon: Icon(detail.askedForPhotos ? Icons.check : Icons.photo_camera_outlined),
-                      label: Text(detail.askedForPhotos ? 'Photos asked' : 'More photos'),
+                  // Photos can be asked for only while the item is listed (FR-12).
+                  if (!detail.heldForMe) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: detail.askedForPhotos || detail.asking ? null : () => _askForPhotos(context, detail),
+                        icon: Icon(detail.askedForPhotos ? Icons.check : Icons.photo_camera_outlined),
+                        label: Text(detail.askedForPhotos ? 'Photos asked' : 'More photos'),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
           ],
@@ -205,6 +220,77 @@ class ItemDetailScreen extends StatelessWidget {
                 child: MyRequestPanel(item: item, sellerFirstName: seller == null ? '' : sellerFirst),
               ),
             ),
+    );
+  }
+}
+
+/// For a buyer waiting in line (FR-19): the item is held for someone else, so
+/// it can't be shown, but the buyer sees their place and can leave the line.
+class _InLineView extends StatelessWidget {
+  const _InLineView({required this.request});
+
+  final Request request;
+
+  Future<void> _withdraw(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Leave the line?'),
+        content: const Text('Your request is withdrawn. You can send a new one if the item is listed again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay in line')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Leave the line')),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) await context.read<BuyerRequestController>().withdraw();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mine = context.watch<BuyerRequestController>();
+    final position = request.queuePosition;
+    final place = position == null || position == 1 ? "You're next in line" : "You're number $position in line";
+
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(dimension: 72, child: ItemPhoto(url: request.itemPhotoUrl)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Semantics(header: true, child: Text(request.itemTitle, style: theme.textTheme.titleLarge)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Semantics(liveRegion: true, child: Text(place, style: theme.textTheme.titleMedium)),
+            const SizedBox(height: 8),
+            Text(
+              'The seller accepted someone else first. If that deal falls through, your request is open '
+              "again and the seller can pick it. We'll tell you.",
+              style: theme.textTheme.bodyLarge,
+            ),
+            if (mine.error != null) ...[
+              const SizedBox(height: 12),
+              Text(mine.error!.message, style: TextStyle(color: theme.colorScheme.error)),
+            ],
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: mine.busy ? null : () => _withdraw(context),
+              child: const Text('Leave the line'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -46,6 +46,98 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ---- Chats (US-8, FR-36) ----
+
+    function isChatMember(data) {
+      return signedIn() && (data.sellerId == request.auth.uid || data.buyerId == request.auth.uid);
+    }
+
+    // Who can start a chat: the buyer, about an item listed at an address they
+    // joined or held for them, or the seller, with someone who requested it.
+    function canStartChat(data) {
+      let item = get(/databases/$(database)/documents/items/$(data.itemId)).data;
+      return item.sellerId == data.sellerId
+        && data.sellerId != data.buyerId
+        && ((request.auth.uid == data.buyerId
+              && ((item.status == 'available' && isMember(item.addressId))
+                || item.get('acceptedBuyerId', null) == request.auth.uid))
+          || (request.auth.uid == data.sellerId && requestedBy(data)));
+    }
+
+    function requestedBy(data) {
+      let req = get(/databases/$(database)/documents/requests/$(data.requestId)).data;
+      return req.itemId == data.itemId && req.buyerId == data.buyerId && req.sellerId == request.auth.uid;
+    }
+
+    // A person shares only their own contact, once, with the email they signed in with.
+    function validContact(contact) {
+      return contact.keys().hasOnly(['phone', 'email', 'sharedAt'])
+        && contact.email == request.auth.token.email
+        && (contact.phone == null || (contact.phone is string && contact.phone.size() <= 30))
+        && contact.sharedAt is timestamp;
+    }
+
+    // Sending, reading, and sharing change only these fields, and only the
+    // caller's own entries in readAt and sharedContacts.
+    function validChatUpdate() {
+      let after = request.resource.data;
+      let before = resource.data;
+      let changed = after.diff(before).affectedKeys();
+      let me = request.auth.uid;
+      return changed.hasOnly(['lastMessagePreview', 'lastMessageAt', 'lastSenderId', 'readAt', 'sharedContacts'])
+        && after.readAt.diff(before.readAt).affectedKeys().hasOnly([me])
+        && after.sharedContacts.diff(before.sharedContacts).affectedKeys().hasOnly([me])
+        && (!('sharedContacts' in changed) || (!(me in before.sharedContacts) && validContact(after.sharedContacts[me])))
+        && (!changed.hasAny(['lastMessagePreview', 'lastMessageAt', 'lastSenderId'])
+          || (after.lastSenderId == me && after.lastMessagePreview is string && after.lastMessagePreview.size() <= 100));
+    }
+
+    // One chat per item and buyer, so the id is `{itemId}_{buyerId}`. Only the
+    // two people in it can read it. A Cloud Function deletes it at deleteAt.
+    match /chats/{chatId} {
+      // A chat that doesn't exist yet can be read, so the app can check before starting one.
+      allow get: if signedIn() && (resource == null || isChatMember(resource.data));
+      allow list: if isChatMember(resource.data);
+      allow create: if verified()
+        && chatId == request.resource.data.itemId + '_' + request.resource.data.buyerId
+        && request.resource.data.keys().hasOnly(['itemId', 'sellerId', 'buyerId', 'itemTitle', 'itemPhotoUrl',
+             'sellerName', 'buyerName', 'requestId', 'sharedContacts', 'lastMessagePreview', 'lastMessageAt',
+             'lastSenderId', 'readAt', 'deleteAt', 'createdAt'])
+        && request.resource.data.sharedContacts.size() == 0
+        && request.resource.data.readAt.size() == 0
+        && request.resource.data.lastMessageAt == null
+        && request.resource.data.deleteAt is timestamp
+        && request.resource.data.deleteAt > request.time
+        && canStartChat(request.resource.data);
+      allow update: if isChatMember(resource.data)
+        && request.time < resource.data.deleteAt
+        && validChatUpdate();
+      allow delete: if false;
+
+      // Messages are never edited or deleted by the app; they go with the chat.
+      match /messages/{messageId} {
+        function chat() {
+          return get(/databases/$(database)/documents/chats/$(chatId)).data;
+        }
+        function chatAfter() {
+          return getAfter(/databases/$(database)/documents/chats/$(chatId)).data;
+        }
+        allow read: if signedIn() && request.auth.uid in [chat().sellerId, chat().buyerId];
+        allow create: if verified()
+          && request.auth.uid in [chatAfter().sellerId, chatAfter().buyerId]
+          && request.time < chatAfter().deleteAt
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'kind', 'sentAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.kind in ['text', 'contactShared']
+          && (request.resource.data.kind == 'text' || request.auth.uid in chatAfter().sharedContacts)
+          && request.resource.data.sentAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+
     // ---- Sai Dheekshit: addresses, units, handoffs, items, requests, deals, checks, payments ----
 
     // Has this user joined the address? Unit numbers and items are shown only to them (NFR-3).
