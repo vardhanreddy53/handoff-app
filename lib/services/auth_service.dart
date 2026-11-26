@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../core/constants/app_constants.dart';
 import '../core/errors/app_exception.dart';
+import '../core/utils/device_time_zone.dart';
 import '../core/utils/validators.dart';
 import '../data/models/user.dart';
 import '../data/repositories/auth_gateway.dart';
@@ -10,14 +11,23 @@ import '../data/repositories/user_repository.dart';
 /// Email-link sign-in and the 6-digit code (FR-1, FR-2), plus sign-out and
 /// account deletion from Profile (FR-4).
 class AuthService {
-  AuthService({required this._gateway, required this._users, DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+  AuthService({
+    required this._gateway,
+    required this._users,
+    DateTime Function()? clock,
+    Future<String> Function()? localTimeZone,
+  })  : _clock = clock ?? DateTime.now,
+        _localTimeZone = localTimeZone ?? deviceTimeZone;
 
   static const Duration linkLifetime = AppConstants.signInLinkLifetime;
 
   final AuthGateway _gateway;
   final UserRepository _users;
   final DateTime Function() _clock;
+
+  /// The phone's IANA time zone, saved on the user so dates can be shown in
+  /// Boston time and "your time" (NFR-8).
+  final Future<String> Function() _localTimeZone;
 
   String? get currentUserId => _gateway.currentAccount?.uid;
 
@@ -107,15 +117,24 @@ class AuthService {
   /// removes the user's Firestore documents.
   Future<void> deleteAccount() => _gateway.deleteAccount();
 
+  /// Creates the User document the first time, and keeps its time zone current,
+  /// for example after an incoming student flies to Boston.
   Future<User> _ensureUser(AuthAccount account) async {
+    final zone = await _localTimeZone();
     final existing = await _users.getById(account.uid);
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (zone.isNotEmpty && existing.timeZone != zone) {
+        existing.timeZone = zone;
+        await _users.update(existing);
+      }
+      return existing;
+    }
     final now = _clock().toUtc();
     final user = User(
       id: account.uid,
       email: Validators.normalizeEmail(account.email),
       emailVerified: true,
-      timeZone: DateTime.now().timeZoneName,
+      timeZone: zone,
       createdAt: now,
       lastActiveAt: now,
     );

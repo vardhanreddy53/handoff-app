@@ -15,6 +15,15 @@ const APP_ID = "edu.northeastern.handoff";
 const CODE_LIFETIME_MS = 15 * 60 * 1000; // US-1: 15 minutes
 const RESEND_COOLDOWN_MS = 45 * 1000; // Wireframe 10: "Resend code in 0:45"
 const MAX_ATTEMPTS = 5;
+// Resending adds a new code but keeps the last few valid, so whichever email
+// the user opens works (until each one's 15 minutes are up).
+const MAX_ACTIVE_CODES = 3;
+
+type StoredCode = { hash: string; expiresAt: Timestamp };
+
+/** The codes in a signInCodes document that haven't expired yet. */
+const activeCodes = (codes: unknown, now: number): StoredCode[] =>
+  (Array.isArray(codes) ? (codes as StoredCode[]) : []).filter((c) => c.expiresAt.toMillis() > now);
 
 /** Lower-cases the email and rejects anything that isn't @northeastern.edu. */
 function normalizeEmail(raw: unknown): string {
@@ -53,11 +62,17 @@ export const sendSignInEmail = onCall(async (request) => {
     android: { packageName: APP_ID, installApp: true },
   });
 
+  // Earlier codes that are still valid keep working, and so does the attempt
+  // count, so resending can't be used to get more guesses.
+  const previous = activeCodes(existing.get("codes"), now);
+  const codes: StoredCode[] = [
+    ...previous,
+    { hash: sha256(`${email}:${code}`), expiresAt: Timestamp.fromMillis(now + CODE_LIFETIME_MS) },
+  ].slice(-MAX_ACTIVE_CODES);
   await ref.set({
-    codeHash: sha256(`${email}:${code}`),
+    codes,
     sentAt: Timestamp.fromMillis(now),
-    expiresAt: Timestamp.fromMillis(now + CODE_LIFETIME_MS),
-    attempts: 0,
+    attempts: previous.length > 0 ? ((existing.get("attempts") as number | undefined) ?? 0) : 0,
   });
 
   await getFirestore().collection("mail").add({
@@ -92,9 +107,9 @@ export const verifySignInCode = onCall(async (request) => {
   const result = await getFirestore().runTransaction<CheckResult>(async (tx) => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) return "missing";
-    const expiresAt = snapshot.get("expiresAt") as Timestamp;
+    const codes = activeCodes(snapshot.get("codes"), Date.now());
     const attempts = (snapshot.get("attempts") as number | undefined) ?? 0;
-    if (expiresAt.toMillis() < Date.now()) {
+    if (codes.length === 0) {
       tx.delete(ref);
       return "expired";
     }
@@ -102,9 +117,9 @@ export const verifySignInCode = onCall(async (request) => {
       tx.delete(ref);
       return "locked";
     }
-    const expected = Buffer.from(snapshot.get("codeHash") as string, "hex");
     const actual = Buffer.from(sha256(`${email}:${code}`), "hex");
-    if (!timingSafeEqual(expected, actual)) {
+    const matches = codes.some((c) => timingSafeEqual(Buffer.from(c.hash, "hex"), actual));
+    if (!matches) {
       tx.update(ref, { attempts: FieldValue.increment(1) });
       return "wrong";
     }
