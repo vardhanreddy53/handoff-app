@@ -159,8 +159,9 @@ void main() {
     });
 
     test('round-trips with its advance and queue', () {
-      final deal = testDeal(advanceCents: 1000, queued: ['r2', 'r3']);
+      final deal = testDeal(advanceCents: 1000, queued: ['r2', 'r3'])..windowWarningSentAt = later;
       final copy = Deal.fromMap(deal.id, deal.toMap());
+      expect(copy.windowWarningSentAt, later, reason: "the app's writes keep the server's marker");
       expect([copy.advance.requestedCents, copy.queuedRequestIds, copy.sellerName, copy.confirmBy],
           [1000, ['r2', 'r3'], 'Maya C.', deal.confirmBy]);
       final advance = Advance.fromMap((Advance(requestedCents: 500)..markNotNeeded(later)).toMap());

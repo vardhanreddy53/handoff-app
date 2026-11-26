@@ -58,6 +58,7 @@ class Deal {
     this.checkedAt,
     this.completedAt,
     this.endedAt,
+    this.windowWarningSentAt,
   }) : queuedRequestIds = List.of(queuedRequestIds);
 
   /// The end of the confirmation window: 24 hours after acceptance, or the
@@ -98,6 +99,10 @@ class Deal {
 
   /// When it passed, timed out, or was cancelled.
   DateTime? endedAt;
+
+  /// When the scheduled job warned the buyer the deadline is near (FR-20).
+  /// Kept here so the app's writes don't erase it.
+  DateTime? windowWarningSentAt;
 
   /// Paid at move-in: the agreed price minus the advance.
   int balanceCents() => agreedPriceCents - advance.amountCents();
@@ -231,6 +236,7 @@ class Deal {
         'checkedAt': checkedAt,
         'completedAt': completedAt,
         'endedAt': endedAt,
+        'windowWarningSentAt': windowWarningSentAt,
       };
 
   factory Deal.fromMap(String id, Map<String, dynamic> data) {
@@ -263,6 +269,7 @@ class Deal {
       checkedAt: date('checkedAt'),
       completedAt: date('completedAt'),
       endedAt: date('endedAt'),
+      windowWarningSentAt: date('windowWarningSentAt'),
     );
   }
 }
