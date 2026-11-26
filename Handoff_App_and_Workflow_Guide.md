@@ -26,7 +26,7 @@ Existing marketplaces match strangers by location or by school, so every sale st
 - **No money through the app.** Handoff never processes, holds, or refunds payments. Students pay each other directly with Venmo, Zelle, or cash.
 
 - **The seller is in control.** Sellers set their own prices, choose which request to accept, and decide what to do with items nobody wants. The AI never sets a price.
-- **Free to use.** The app is funded by banner ads on browsing and list screens.
+- **Free to use.** No fees and no ads. Students pay each other directly, outside the app.
 
 ## 2. Key Terms
 
@@ -138,7 +138,7 @@ Tapping any item on My items (Selling) opens its management page. From here the 
 
 ### 5.5 Browsing
 
-Browse shows every available item at the buyer's address, from every unit. A search box finds items by keyword in the title, category, and description (FR-41). Filter chips narrow it to "All," "Unit 2 (yours)," "Unit 1," and so on, and every tile carries a tag saying where the item is: "Your unit" if it stays in place, or the unit number if it needs carrying. The buyer chooses the sort field (price, date listed, move-out date, or unit) and the order, and the app can remember the choice (FR-17). A List / Map switch shows the building on a map with its distance to Northeastern's Boston campus and the number of items in each unit, and can open directions (FR-40). Items that have been accepted or sold for someone else are not shown. A banner ad sits just above the tab bar.
+Browse shows every available item at the buyer's address, from every unit. A search box finds items by keyword in the title, category, and description (FR-41). Filter chips narrow it to "All," "Unit 2 (yours)," "Unit 1," and so on, and every tile carries a tag saying where the item is: "Your unit" if it stays in place, or the unit number if it needs carrying. The buyer chooses the sort field (price, date listed, move-out date, or unit) and the order, and the app can remember the choice (FR-17). A List / Map switch shows the building on a map with its distance to Northeastern's Boston campus and the number of items in each unit, and can open directions (FR-40). Items that have been accepted or sold for someone else are not shown.
 
 Tapping an item opens its detail page. It shows a photo carousel, title, price, condition, description, location tag, and the seller's name and move-out date. From here the buyer can message the seller, ask for more photos, or report the listing. The two main buttons are "Offer a price" and "Buy for $40."
 
@@ -326,7 +326,6 @@ History (FR-39) is not stored separately. It is built from a user's closed Hando
 - **Item recognition:** An off-the-shelf vision model through Firebase AI Logic that returns a title, category, description, and confidence. No custom training.
 
 - **Notifications:** Firebase Cloud Messaging for push alerts. Scheduled Cloud Functions handle expiry, reminders, confirmation windows, and chat deletion.
-- **Ads:** Google AdMob.
 
 - **Maps:** Google Maps for the map view, with directions opened in the phone's maps app (FR-40).
 - **Payments:** none (FR-22). Venmo and Zelle shortcuts are Backlog (FR-29).
@@ -334,7 +333,7 @@ History (FR-39) is not stored separately. It is built from a user's closed Hando
 
 ## 11. Monetization
 
-Handoff is free and earns money through Google AdMob banner ads on Browse and My items. Move-in week is a high-intent moment for relevant advertisers such as furniture stores, movers, internet providers, and renter's insurance. Ads are never shown on sign-in, listing, advance, move-in check, or payment screens. Possible future options include sponsored placements for local move-in services and partnerships with university offices such as international student services.
+Handoff is free and shows no ads in this release. Banner ads on Browse and My items (FR-35) are in the Backlog. Move-in week is a high-intent moment for relevant advertisers such as furniture stores, movers, internet providers, and renter's insurance, so ads are the likely first source of income if Handoff grows; they would never be shown on sign-in, listing, advance, move-in check, or payment screens. Possible future options include sponsored placements for local move-in services and partnerships with university offices such as international student services.
 
 ## 12. Edge Cases
 
@@ -379,11 +378,11 @@ The walkthroughs with Ruchit Nagendra and Raga Paramesh, instructor feedback, an
 
 ### In the MVP
 
-Every requirement marked MVP in the SRS: Northeastern email-link sign-in with a 6-digit code, profile setup, address and unit matching, AI-assisted listing with editable drafts, photo requests, building-wide browsing with search, custom sorting, and a map view, requests and counters, the confirmation window and next in line, the advance step with change requests, cancelling a deal, My items, temporary chat, expiry, the move-in check and closing, History, alerts, listing reports, help, banner ads, and light and dark themes.
+Every requirement marked MVP in the SRS: Northeastern email-link sign-in with a 6-digit code, profile setup, address and unit matching, AI-assisted listing with editable drafts, photo requests, building-wide browsing with search, custom sorting, and a map view, requests and counters, the confirmation window and next in line, the advance step with change requests, cancelling a deal, My items, temporary chat, expiry, the move-in check and closing, History, alerts, listing reports, help, and light and dark themes.
 
 ### Backlog
 
-Building aliases, pickup scheduling, move-in undo, payment shortcuts, user reports, reliability record, localization, and offline access.
+Building aliases, pickup scheduling, move-in undo, payment shortcuts, user reports, reliability record, localization, offline access, and banner ads.
 
 ### Out of scope
 

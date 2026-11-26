@@ -38,7 +38,6 @@ firebase_ai==^5.2.0
 provider==^6.1.5+1         # state management
 go_router==^18.1.4         # navigation
 image_picker==^1.2.4       # camera and gallery (FR-8)
-google_mobile_ads==^9.2.0  # AdMob banners (FR-35)
 google_maps_flutter==^2.19.0 # map view (FR-40); needs a Maps API key
 url_launcher==^6.3.3       # open directions in the maps app (FR-40)
 http==^1.6.0               # Google Places API calls (FR-5)

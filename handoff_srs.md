@@ -250,7 +250,7 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-32 | User reports | The system shall let users report another user from their profile. | Backlog | US-4 |
 | FR-33 | Reliability record | The system shall show completed handoffs and cancellations on profiles. | Backlog | US-6 |
 | FR-34 | Help | The system shall provide a help section that explains each step of a handoff. | MVP | None |
-| FR-35 | Ads | The system shall show banner ads only on Browse and My items. | MVP | None |
+| FR-35 | Ads | The system shall show banner ads only on Browse and My items. | Backlog | None |
 | FR-36 | In-app chat | The system shall provide a temporary chat for each item and buyer, with contact details hidden until a user taps "Share my number." | MVP | US-8 |
 | FR-37 | Localization | The system shall support languages other than English. | Backlog | None |
 | FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo, a phone number, and whether to turn on push alerts, after a user's first sign-in. | MVP | US-1 |
@@ -319,7 +319,7 @@ gantt
     Advance and marking sold              :e1, 2026-12-01, 3d
     My items buying list and expiry       :e2, 2026-12-01, 4d
     Move-in check and paying the balance  :e3, after e1, 3d
-    Alerts, reporting, help, and ads      :e4, 2026-12-03, 4d
+    Alerts, reporting, and help           :e4, 2026-12-03, 4d
     Map view and History                  :e5, 2026-12-01, 4d
 
     section Testing and pitch

@@ -13,8 +13,7 @@ import 'sort_sheet.dart';
 /// Wireframe 05. Items from every unit at the address the user is moving into,
 /// with search, unit filters, and sorting (FR-13, FR-17, FR-41).
 ///
-/// Needs a [BrowseController] above it. The map view (FR-40) and banner ad
-/// (FR-35) come in Sprint 4.
+/// Needs a [BrowseController] above it. The map view (FR-40) comes in Sprint 4.
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
 
