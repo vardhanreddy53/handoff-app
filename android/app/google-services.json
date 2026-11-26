@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "982914508194",
+    "project_id": "handoff-cs5520",
+    "storage_bucket": "handoff-cs5520.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:982914508194:android:75c269a4e29a3689b2fefb",
+        "android_client_info": {
+          "package_name": "edu.northeastern.handoff"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "YOUR_FIREBASE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
