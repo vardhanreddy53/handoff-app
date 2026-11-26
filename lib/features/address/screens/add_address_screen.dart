@@ -270,7 +270,7 @@ class _JoinedSection extends StatelessWidget {
         for (final unit in result.unitsAtAddress) _UnitTile(unit: unit),
         const SizedBox(height: 20),
         if (movingOut)
-          PrimaryButton(label: 'Add your first item', onPressed: () => context.go(Routes.myItems))
+          PrimaryButton(label: 'Add your first item', onPressed: () => context.go(Routes.newItemFor(result.handoff.id)))
         else
           PrimaryButton(
             label: total == 0 ? 'Go to Browse' : 'See all $total items',

@@ -14,11 +14,19 @@ import '../features/auth/screens/finish_sign_in_screen.dart';
 import '../features/auth/screens/sign_in_screen.dart';
 import '../features/home/controllers/home_controller.dart';
 import '../features/home/screens/home_screen.dart';
+import '../features/listing/controllers/listing_controller.dart';
+import '../features/listing/controllers/manage_item_controller.dart';
+import '../features/listing/screens/listing_flow_screen.dart';
+import '../features/listing/screens/manage_item_screen.dart';
+import '../features/my_items/controllers/my_items_controller.dart';
+import '../features/my_items/screens/my_items_screen.dart';
 import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/profile/screens/help_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
+import '../data/repositories/photo_picker.dart';
 import '../services/address_service.dart';
+import '../services/listing_service.dart';
 import 'routes.dart';
 
 /// Decides where to send the user before any screen opens.
@@ -78,6 +86,20 @@ GoRouter createRouter(AuthController auth) {
           child: const AddAddressScreen(),
         ),
       ),
+      // Adding an item (US-3): `?handoff=<id>` for a new item, or `?draft=<itemId>` to finish one.
+      GoRoute(
+        path: Routes.newItem,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => ListingController(
+            context.read<ListingService>(),
+            context.read<PhotoPicker>(),
+            userId: auth.user?.id ?? '',
+            handoffId: state.uri.queryParameters['handoff'],
+            draftId: state.uri.queryParameters['draft'],
+          ),
+          child: const ListingFlowScreen(),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => _TabShell(shell: shell),
         branches: [
@@ -94,7 +116,32 @@ GoRouter createRouter(AuthController auth) {
             GoRoute(path: Routes.browse, builder: (_, _) => const ComingSoonView(title: 'Browse', showAppBar: false)),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.myItems, builder: (_, _) => const ComingSoonView(title: 'My items', showAppBar: false)),
+            GoRoute(
+              path: Routes.myItems,
+              builder: (context, state) => ChangeNotifierProvider(
+                create: (_) => MyItemsController(
+                  context.read<ListingService>(),
+                  context.read<AddressService>(),
+                  userId: auth.user?.id ?? '',
+                ),
+                child: MyItemsScreen(initialTab: MyItemsTab.fromParam(state.uri.queryParameters['tab'])),
+              ),
+              routes: [
+                // The seller's page for one item (FR-11, FR-12).
+                GoRoute(
+                  path: 'item/:itemId',
+                  builder: (context, state) => ChangeNotifierProvider(
+                    create: (_) => ManageItemController(
+                      context.read<ListingService>(),
+                      context.read<PhotoPicker>(),
+                      itemId: state.pathParameters['itemId'] ?? '',
+                      userId: auth.user?.id ?? '',
+                    ),
+                    child: const ManageItemScreen(),
+                  ),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.alerts, builder: (_, _) => const ComingSoonView(title: 'Alerts', showAppBar: false)),

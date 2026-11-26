@@ -47,6 +47,11 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- Listing photos (FR-8). iOS shows these when asking for access. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Handoff uses the camera to take photos of items you list.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Handoff lets you choose photos of items you list from your library.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

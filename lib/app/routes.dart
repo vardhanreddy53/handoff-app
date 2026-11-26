@@ -26,6 +26,21 @@ abstract final class Routes {
   /// Starting a handoff. Add `?role=moving-out` or `?role=moving-in` (the address flow).
   static const String newHandoff = '/handoff/new';
 
+  /// Adding an item (US-3). Use [newItemFor] or [finishDraft].
+  static const String newItem = '/listing';
+
+  /// A new item listed under the seller's moving-out handoff.
+  static String newItemFor(String handoffId) => '$newItem?handoff=$handoffId';
+
+  /// Finishing a saved draft.
+  static String finishDraft(String itemId) => '$newItem?draft=$itemId';
+
+  /// The seller's page for one item (FR-11), under the My items tab.
+  static String manageItem(String itemId) => '$myItems/item/$itemId';
+
+  /// My items, opened on Buying or Selling.
+  static String myItemsTab({required bool selling}) => '$myItems?tab=${selling ? 'selling' : 'buying'}';
+
   /// Screens anyone can open, signed in or not.
   static const Set<String> public = {signIn, enterCode, finishSignIn, help};
 }

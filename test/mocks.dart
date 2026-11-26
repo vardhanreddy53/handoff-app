@@ -3,12 +3,18 @@
 import 'package:handoff/data/repositories/address_repository.dart';
 import 'package:handoff/data/repositories/auth_gateway.dart';
 import 'package:handoff/data/repositories/handoff_repository.dart';
+import 'package:handoff/data/repositories/item_repository.dart';
+import 'package:handoff/data/repositories/photo_picker.dart';
+import 'package:handoff/data/repositories/photo_request_repository.dart';
+import 'package:handoff/data/repositories/photo_storage.dart';
 import 'package:handoff/data/repositories/places_gateway.dart';
 import 'package:handoff/data/repositories/unit_repository.dart';
 import 'package:handoff/services/address_service.dart';
 import 'package:handoff/data/repositories/user_repository.dart';
 import 'package:handoff/services/auth_service.dart';
+import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/profile_service.dart';
+import 'package:handoff/services/vision_service.dart';
 import 'package:mockito/annotations.dart';
 
 @GenerateNiceMocks([
@@ -21,5 +27,11 @@ import 'package:mockito/annotations.dart';
   MockSpec<UnitRepository>(),
   MockSpec<HandoffRepository>(),
   MockSpec<AddressService>(),
+  MockSpec<ItemRepository>(),
+  MockSpec<PhotoRequestRepository>(),
+  MockSpec<PhotoStorage>(),
+  MockSpec<PhotoPicker>(),
+  MockSpec<VisionService>(),
+  MockSpec<ListingService>(),
 ])
 export 'mocks.mocks.dart';

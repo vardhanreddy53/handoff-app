@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -8,6 +9,10 @@ import 'package:provider/single_child_widget.dart';
 import '../data/repositories/address_repository.dart';
 import '../data/repositories/auth_gateway.dart';
 import '../data/repositories/handoff_repository.dart';
+import '../data/repositories/item_repository.dart';
+import '../data/repositories/photo_picker.dart';
+import '../data/repositories/photo_request_repository.dart';
+import '../data/repositories/photo_storage.dart';
 import '../data/repositories/places_gateway.dart';
 import '../data/repositories/unit_repository.dart';
 import '../data/repositories/user_repository.dart';
@@ -15,7 +20,9 @@ import '../features/auth/controllers/auth_controller.dart';
 import '../features/profile/controllers/profile_controller.dart';
 import '../services/address_service.dart';
 import '../services/auth_service.dart';
+import '../services/listing_service.dart';
 import '../services/profile_service.dart';
+import '../services/vision_service.dart';
 import 'firebase_setup.dart';
 
 /// Registers repositories, services, and app-wide controllers.
@@ -36,6 +43,15 @@ List<SingleChildWidget> buildProviders() {
     Provider<AddressRepository>(create: (_) => FirestoreAddressRepository(FirebaseFirestore.instance)),
     Provider<UnitRepository>(create: (_) => FirestoreUnitRepository(FirebaseFirestore.instance)),
     Provider<HandoffRepository>(create: (_) => FirestoreHandoffRepository(FirebaseFirestore.instance)),
+    Provider<ItemRepository>(create: (_) => FirestoreItemRepository(FirebaseFirestore.instance)),
+    Provider<PhotoRequestRepository>(create: (_) => FirestorePhotoRequestRepository(FirebaseFirestore.instance)),
+    Provider<PhotoStorage>(create: (_) => FirebasePhotoStorage(FirebaseStorage.instance)),
+    Provider<PhotoPicker>(create: (_) => DevicePhotoPicker()),
+    Provider<VisionService>(
+      create: (_) => GeminiVisionService(
+        modelName: const String.fromEnvironment('VISION_MODEL', defaultValue: GeminiVisionService.defaultModel),
+      ),
+    ),
 
     // Services
     Provider<AuthService>(
@@ -48,6 +64,15 @@ List<SingleChildWidget> buildProviders() {
         addresses: context.read<AddressRepository>(),
         units: context.read<UnitRepository>(),
         handoffs: context.read<HandoffRepository>(),
+      ),
+    ),
+    Provider<ListingService>(
+      create: (context) => ListingService(
+        items: context.read<ItemRepository>(),
+        photoRequests: context.read<PhotoRequestRepository>(),
+        handoffs: context.read<HandoffRepository>(),
+        storage: context.read<PhotoStorage>(),
+        vision: context.read<VisionService>(),
       ),
     ),
 
