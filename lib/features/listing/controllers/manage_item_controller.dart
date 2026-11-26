@@ -69,10 +69,11 @@ class ManageItemController extends ChangeNotifier {
           if (!_dirty || _editing == null) {
             _editing = item.copy();
           } else {
-            // Photos are saved on their own, so keep them in step with the unsaved edits.
+            // Photos and the expiry are saved on their own, so keep them in step with the unsaved edits.
             _editing!.photos
               ..clear()
               ..addAll(item.copy().photos);
+            _editing!.expiresAt = item.expiresAt;
           }
           if (_requestSub == null && item.sellerId == userId) {
             _requestSub = _service.watchPhotoRequests(item).listen((requests) {

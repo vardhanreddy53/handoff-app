@@ -37,6 +37,13 @@ class FirestoreItemRepository extends FirestoreRepository<Item> implements ItemR
   @override
   String newId() => collection.doc().id;
 
+  /// Leaves out `expiresAt`: after an item is created, Cloud Functions keep it
+  /// in step with the seller's move-out (FR-25), so an edit made from an older
+  /// copy never moves it back.
+  @override
+  Future<void> update(Item entity) =>
+      collection.doc(entity.id).set(entity.toMap()..remove('expiresAt'), SetOptions(merge: true));
+
   @override
   Stream<List<Item>> watchAvailable(String addressId, {String? unitId}) {
     var query = collection

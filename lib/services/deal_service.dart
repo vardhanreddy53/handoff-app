@@ -20,8 +20,9 @@ import '../data/repositories/deal_repository.dart';
 /// again). Before it's sent, the buyer can ask for a different amount and the
 /// seller can change it (FR-21). Handoff only records these steps (FR-22).
 ///
-/// A scheduled function will also time out deals nobody opens; until then the
-/// app times them out when either side looks.
+/// The `timeOutConfirmations` Cloud Function times out deals every 15 minutes
+/// (functions/src/scheduler). The app also does it when either side opens an
+/// overdue deal, so nobody waits for the next run.
 class DealService {
   DealService({required this._deals, DateTime Function()? clock}) : _now = clock ?? (() => DateTime.now().toUtc());
 

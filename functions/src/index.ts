@@ -17,3 +17,10 @@ export { cleanUpDeletedUser } from "./auth/cleanUpDeletedUser";
 export { deleteExpiredChats } from "./chat/deleteExpiredChats";
 export { refreshChatDeleteDates } from "./chat/refreshChatDeleteDates";
 export { applyReportReview } from "./report/applyReportReview";
+
+// SchedulerService (FR-20, FR-25): confirmation timeouts, listing expiry, the 3-day reminder,
+// and keeping listings in step with the seller's move-out time.
+export { timeOutConfirmations } from "./scheduler/timeOutConfirmations";
+export { expireListings } from "./scheduler/expireListings";
+export { remindBeforeExpiry } from "./scheduler/remindBeforeExpiry";
+export { syncMoveOut } from "./scheduler/syncMoveOut";

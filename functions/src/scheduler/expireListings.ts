@@ -1,0 +1,88 @@
+// Listing expiry (FR-25). Every 15 minutes, listed items still unsold at the
+// seller's move-out (`expiresAt`) expire: they leave Browse, their open
+// requests close, and the seller and the requesters are told.
+//
+// Only `available` items expire here. An accepted item's deadline already
+// ends at the move-out (FR-20), so the timeout job expires it. Items whose
+// advance is sent, or that are sold, are never expired.
+
+import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { logger } from "firebase-functions/v2";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+
+import { Alert, addAlerts } from "./notify";
+
+/** Requests the seller could still have answered. */
+const PENDING = ["open", "countered"];
+
+/** Expires one item if it's still listed past its expiry. Returns whose move-out it was, if it did. */
+export async function expireItem(
+  db: Firestore,
+  itemId: string,
+  now: Timestamp,
+): Promise<{ sellerId: string; handoffId: string } | null> {
+  return db.runTransaction(async (tx) => {
+    const itemRef = db.doc(`items/${itemId}`);
+    const item = (await tx.get(itemRef)).data();
+    if (!item || item.status !== "available" || (item.expiresAt as Timestamp).toMillis() > now.toMillis()) {
+      return null;
+    }
+    const requests = await tx.get(db.collection("requests").where("itemId", "==", itemId));
+    const title = (item.title as string) || "An item";
+
+    tx.update(itemRef, { status: "expired", updatedAt: now });
+    const alerts: Alert[] = [];
+    for (const snap of requests.docs) {
+      const r = snap.data();
+      if (!PENDING.includes(r.status)) continue;
+      tx.update(snap.ref, { status: "closed", closedAt: now, updatedAt: now, queuePosition: null });
+      alerts.push({
+        userId: r.buyerId,
+        type: "itemsExpired",
+        refType: "item",
+        refId: itemId,
+        title: `${title} is no longer listed`,
+        body: "The seller has moved out, so the listing expired and your request closed.",
+      });
+    }
+    addAlerts(db, tx, alerts, now);
+    return { sellerId: item.sellerId as string, handoffId: item.sellerHandoffId as string };
+  });
+}
+
+/** One run: expires every listed item past its expiry and tells each seller once. Returns how many expired. */
+export async function expireDueItems(db: Firestore, now: Timestamp): Promise<number> {
+  // Uses the (status, expiresAt) index in firestore.indexes.json.
+  const due = await db.collection("items").where("status", "==", "available").where("expiresAt", "<=", now).get();
+  // One alert per move-out, however many items expired.
+  const perMove = new Map<string, { sellerId: string; count: number }>();
+  for (const doc of due.docs) {
+    const expired = await expireItem(db, doc.id, now);
+    if (!expired) continue;
+    const entry = perMove.get(expired.handoffId) ?? { sellerId: expired.sellerId, count: 0 };
+    entry.count++;
+    perMove.set(expired.handoffId, entry);
+  }
+  if (perMove.size > 0) {
+    const batch = db.batch();
+    addAlerts(db, batch, [...perMove].map(([handoffId, { sellerId, count }]) => ({
+      userId: sellerId,
+      type: "itemsExpired" as const,
+      refType: "handoff" as const,
+      refId: handoffId,
+      title: count === 1 ? "1 unsold item expired" : `${count} unsold items expired`,
+      body: "Your move-out time passed, so they are no longer listed. What happens to them is up to you.",
+      actionLabel: "My items",
+    })), now);
+    await batch.commit();
+  }
+  return [...perMove.values()].reduce((sum, m) => sum + m.count, 0);
+}
+
+export const expireListings = onSchedule(
+  { schedule: "every 15 minutes", timeZone: "America/New_York", retryCount: 1 },
+  async () => {
+    const expired = await expireDueItems(getFirestore(), Timestamp.now());
+    if (expired > 0) logger.info(`Expired ${expired} listings.`);
+  },
+);
