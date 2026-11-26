@@ -9,8 +9,9 @@ import '../../../data/models/item.dart';
 import '../../../services/browse_service.dart';
 import '../../../services/profile_service.dart';
 
-/// State for Browse (wireframe 05): which address, the live items there, and
-/// the search, unit, and sort choices (FR-13, FR-17, FR-41).
+/// State for Browse (wireframe 05): which address, the live items there, the
+/// search, unit, and sort choices (FR-13, FR-17, FR-41), and whether the list
+/// or the map is showing (FR-40).
 class BrowseController extends ChangeNotifier {
   BrowseController(
     this._browse,
@@ -41,6 +42,7 @@ class BrowseController extends ChangeNotifier {
   String? _unitId;
   BrowseSort _sort;
   bool _rememberSort;
+  bool _showMap = false;
 
   /// Every address the user is moving into. Browse shows one at a time.
   List<Handoff> get handoffs => _handoffs;
@@ -73,6 +75,40 @@ class BrowseController extends ChangeNotifier {
     final handoff = _handoff;
     if (handoff == null) return const [];
     return BrowseService.unitsFor(_all, handoff, userId: userId, now: _browse.now());
+  }
+
+  /// The map instead of the list (FR-40).
+  bool get showMap => _showMap;
+
+  /// How many items each unit has listed, own unit first (FR-40). Ignores the
+  /// search and unit filter, so the map always shows the whole building.
+  List<({BrowseUnit unit, int count})> get unitCounts {
+    final handoff = _handoff;
+    if (handoff == null) return const [];
+    final now = _browse.now();
+    final listed = BrowseService.apply(
+      _all,
+      BrowseQuery(addressId: handoff.addressId, keyword: '', sort: _sort),
+      userId: userId,
+      now: now,
+    );
+    return [
+      for (final unit in BrowseService.unitsFor(_all, handoff, userId: userId, now: now))
+        (unit: unit, count: listed.where((i) => i.unitId == unit.unitId).length),
+    ];
+  }
+
+  void setShowMap(bool showMap) {
+    if (showMap == _showMap) return;
+    _showMap = showMap;
+    _notify();
+  }
+
+  /// From the map: the list, narrowed to one unit.
+  void showUnitInList(String unitId) {
+    _unitId = unitId;
+    _showMap = false;
+    _notify();
   }
 
   /// Whether [item] is in the unit the user is moving into, so it stays in their room.

@@ -1087,11 +1087,13 @@ classDiagram
     }
 
     class MapsService {
-        -AddressService addressService
+        -AddressRepository addresses
         +double campusLatitude$
         +double campusLongitude$
-        +distanceToCampusMiles(Address address) double
-        +itemsPerUnit(String addressId, String userId) Future~List~UnitSummary~~
+        +address(String addressId) Future~Address?~
+        +distanceToCampusMiles(double latitude, double longitude) double$
+        +distanceLabel(double miles) String$
+        +directionsUri(Address address) Uri
         +openDirections(Address address) Future~void~
     }
 
@@ -1294,7 +1296,7 @@ classDiagram
     RequestSort --> SortOrder
     ProfileService ..> BrowseSort
     ProfileService ..> RequestSort
-    MapsService ..> AddressService
+    MapsService ..> AddressRepository
     DealService ..> RequestService : reopens items through
     SchedulerService ..> DealService
     SchedulerService ..> ChatService
@@ -1314,7 +1316,7 @@ classDiagram
 **Notes**
 - `AuthService`: FR-1, FR-2, sign-out and delete from FR-4 (US-1).
 - `ProfileService`: FR-4, FR-38, and the remembered sort choice from FR-17.
-- `AddressService`: FR-3, FR-5, FR-6 (US-2). `MapsService`: FR-40 (US-4). It shows the building, its distance to Northeastern's Boston campus, and the number of items in each unit, and opens directions in the phone's maps app.
+- `AddressService`: FR-3, FR-5, FR-6 (US-2). `MapsService`: FR-40 (US-4). It loads the building's coordinates, works out its distance to Northeastern's Boston campus, and opens directions in the phone's maps app (Apple Maps on iPhone, Google Maps elsewhere). The number of items in each unit comes from Browse's live list (`BrowseController.unitCounts`), so the map reads nothing extra.
 - `ListingService`: FR-8 to FR-12 (US-3). `VisionService`: FR-9, NFR-2.
 - `BrowseService`: FR-13, FR-14, FR-17, FR-41 (US-4). `BrowseQuery.keyword` is matched with `Item.matchesKeyword()`. `defaultQuery()` starts from `User.savedBrowseSort`.
 - `RequestService`: FR-15 to FR-19 (US-5, US-6). `RequestSort` sorts the seller's request list by amount, newest, or unit, in either order (FR-17). `reopenItem()` is the single place that sets the Item back to `available`, returns queued requests to `open`, and sends `itemReopened`. It never accepts a request automatically (FR-20).
@@ -1331,7 +1333,7 @@ classDiagram
 | Join an address | `AddressService.join()` | Finds or creates the Address and Unit, then creates the Handoff (FR-5) |
 | List an item | `ListingService.createDraft()` → `runRecognition()` → `confirmField()` → `publish()` | Item goes from `draft` to `available` (FR-8 to FR-10) |
 | Browse and search | `BrowseService.watchItems(userId, query)` | Items filtered by unit and keyword, sorted by the chosen field and order (FR-13, FR-17, FR-41) |
-| Map | `MapsService.itemsPerUnit()`, `distanceToCampusMiles()`, `openDirections()` | Read only (FR-40) |
+| Map | `BrowseController.unitCounts`, `MapsService.distanceToCampusMiles()`, `openDirections()` | Read only (FR-40) |
 | Chat | `ChatService.startAsBuyer()` or `startAsSeller()` → `send()` → `shareMyNumber()` | Chat created per item and buyer; contact revealed only after sharing (FR-36) |
 | Request | `RequestService.sendRequest()` | New Request (`open`), seller notified (FR-15) |
 | Counter | `counter()` → `respondToCounter()` | Offer added; buyer notified (FR-16) |

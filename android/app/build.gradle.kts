@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -30,6 +32,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The Google Maps key for the map view (FR-40), from the same
+        // `--dart-define=MAPS_API_KEY=...` as address search, so it is never committed.
+        manifestPlaceholders["MAPS_API_KEY"] = dartDefine("MAPS_API_KEY")
     }
 
     buildTypes {
@@ -49,4 +54,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+/** A value passed with `flutter run --dart-define=NAME=value`, or "" when there is none. */
+fun dartDefine(name: String): String {
+    val encoded = project.findProperty("dart-defines") as String? ?: return ""
+    return encoded.split(",")
+        .map { String(Base64.getDecoder().decode(it)) }
+        .firstOrNull { it.startsWith("$name=") }
+        ?.substringAfter("=") ?: ""
 }

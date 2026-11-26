@@ -53,6 +53,7 @@ import 'package:handoff/services/chat_service.dart' as _i51;
 import 'package:handoff/services/deal_service.dart' as _i40;
 import 'package:handoff/services/history_service.dart' as _i46;
 import 'package:handoff/services/listing_service.dart' as _i36;
+import 'package:handoff/services/maps_service.dart' as _i54;
 import 'package:handoff/services/move_in_service.dart' as _i44;
 import 'package:handoff/services/payment_service.dart' as _i45;
 import 'package:handoff/services/profile_service.dart' as _i22;
@@ -177,6 +178,11 @@ class _FakeChat_18 extends _i1.SmartFake implements _i17.Chat {
 
 class _FakeReport_19 extends _i1.SmartFake implements _i18.Report {
   _FakeReport_19(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeUri_20 extends _i1.SmartFake implements Uri {
+  _FakeUri_20(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -2655,4 +2661,36 @@ class MockReportService extends _i1.Mock implements _i53.ReportService {
       ),
     ),
   ) as _i11.Future<_i18.Report>);
+}
+
+/// A class which mocks [MapsService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockMapsService extends _i1.Mock implements _i54.MapsService {
+  @override
+  _i11.Future<_i4.Address?> address(String? addressId) => (super.noSuchMethod(
+    Invocation.method(#address, [addressId]),
+    returnValue: _i11.Future<_i4.Address?>.value(),
+    returnValueForMissingStub: _i11.Future<_i4.Address?>.value(),
+  ) as _i11.Future<_i4.Address?>);
+
+  @override
+  Uri directionsUri(_i4.Address? address) => (super.noSuchMethod(
+    Invocation.method(#directionsUri, [address]),
+    returnValue: _FakeUri_20(
+      this,
+      Invocation.method(#directionsUri, [address]),
+    ),
+    returnValueForMissingStub: _FakeUri_20(
+      this,
+      Invocation.method(#directionsUri, [address]),
+    ),
+  ) as Uri);
+
+  @override
+  _i11.Future<void> openDirections(_i4.Address? address) => (super.noSuchMethod(
+    Invocation.method(#openDirections, [address]),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
 }
