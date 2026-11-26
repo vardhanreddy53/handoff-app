@@ -21,12 +21,17 @@ abstract interface class VisionService {
 
 /// Gemini through Firebase AI Logic. The model name can be changed without a
 /// code change: `flutter run --dart-define=VISION_MODEL=...`.
+///
+/// Uses the Vertex AI backend (`agentPlatform`), which bills to the project's
+/// Google Cloud billing account, so Cloud credits and the budget alert cover it.
+/// The Gemini Developer API backend (`googleAI`) needs separately prepaid
+/// AI Studio credit on Blaze projects.
 class GeminiVisionService implements VisionService {
   GeminiVisionService({required this.modelName, GenerativeModel? model, DateTime Function()? clock})
       : _model = model ?? _createModel(modelName),
         _now = clock ?? (() => DateTime.now().toUtc());
 
-  static const String defaultModel = 'gemini-2.5-flash-lite';
+  static const String defaultModel = 'gemini-3.1-flash-lite';
 
   /// Drafts must appear within 5 seconds (NFR-1); give the network some slack before giving up.
   static const Duration timeout = Duration(seconds: 15);
@@ -58,7 +63,7 @@ If the photos don't clearly show a furniture or household item, set recognized t
     },
   );
 
-  static GenerativeModel _createModel(String modelName) => FirebaseAI.googleAI().generativeModel(
+  static GenerativeModel _createModel(String modelName) => FirebaseAI.agentPlatform().generativeModel(
         model: modelName,
         generationConfig: GenerationConfig(
           responseMimeType: 'application/json',
