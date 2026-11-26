@@ -1,7 +1,7 @@
 // Cloud Functions entry point. Each function lives in its own file so we can
 // work on different functions without editing the same file.
 //
-// Sai Vardhan: auth/ (sign-in code, account cleanup), chat deletion, push fan-out.
+// Sai Vardhan: auth/ (sign-in code, account cleanup), chat/ (deletion), report/ (reviews), push fan-out.
 // Sai Dheekshit: SchedulerService jobs (expiry, reminders, confirmation timeouts).
 
 import { initializeApp } from "firebase-admin/app";
@@ -16,3 +16,4 @@ export { sendSignInEmail, verifySignInCode } from "./auth/signInCode";
 export { cleanUpDeletedUser } from "./auth/cleanUpDeletedUser";
 export { deleteExpiredChats } from "./chat/deleteExpiredChats";
 export { refreshChatDeleteDates } from "./chat/refreshChatDeleteDates";
+export { applyReportReview } from "./report/applyReportReview";

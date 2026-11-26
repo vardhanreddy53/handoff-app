@@ -25,6 +25,7 @@ void main() {
   final screens = <String, Widget Function()>{
     'Browse': () => const BrowseScreen(),
     'Item detail': () => const ItemDetailScreen(ownUnitId: 'addr_2'),
+    'Report sheet': () => const Scaffold(body: ReportSheet()),
     'Sort sheet': () => Scaffold(
           body: SortSheet<BrowseSortField>(
             options: browseSortOptions,
@@ -76,7 +77,7 @@ void main() {
                   create: (_) => BrowseController(browse, MockProfileService(), userId: buyerId),
                 ),
                 ChangeNotifierProvider(
-                  create: (_) => ItemDetailController(browse, MockListingService(), itemId: 'bed', userId: buyerId),
+                  create: (_) => ItemDetailController(browse, MockListingService(), MockReportService(), itemId: 'bed', userId: buyerId),
                 ),
                 ChangeNotifierProvider(
                   create: (_) => BuyerRequestController(

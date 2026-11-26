@@ -44,6 +44,7 @@ import '../services/chat_service.dart';
 import '../services/deal_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
+import '../services/report_service.dart';
 import '../services/request_service.dart';
 import 'routes.dart';
 
@@ -175,6 +176,7 @@ GoRouter createRouter(AuthController auth) {
                         create: (_) => ItemDetailController(
                           context.read<BrowseService>(),
                           context.read<ListingService>(),
+                          context.read<ReportService>(),
                           itemId: state.pathParameters['itemId'] ?? '',
                           userId: auth.user?.id ?? '',
                         ),

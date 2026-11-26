@@ -5,48 +5,51 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'dart:async' as _i11;
-import 'dart:typed_data' as _i30;
+import 'dart:typed_data' as _i31;
 
 import 'package:handoff/data/models/address.dart' as _i4;
 import 'package:handoff/data/models/ai_draft.dart' as _i7;
-import 'package:handoff/data/models/browse_sort.dart' as _i20;
+import 'package:handoff/data/models/browse_sort.dart' as _i21;
 import 'package:handoff/data/models/cancellation.dart' as _i14;
 import 'package:handoff/data/models/chat.dart' as _i15;
 import 'package:handoff/data/models/deal.dart' as _i13;
 import 'package:handoff/data/models/handoff.dart' as _i8;
 import 'package:handoff/data/models/item.dart' as _i9;
-import 'package:handoff/data/models/message.dart' as _i40;
+import 'package:handoff/data/models/message.dart' as _i41;
 import 'package:handoff/data/models/photo.dart' as _i6;
 import 'package:handoff/data/models/photo_request.dart' as _i10;
+import 'package:handoff/data/models/report.dart' as _i16;
 import 'package:handoff/data/models/request.dart' as _i12;
-import 'package:handoff/data/models/request_sort.dart' as _i21;
+import 'package:handoff/data/models/request_sort.dart' as _i22;
 import 'package:handoff/data/models/unit.dart' as _i5;
 import 'package:handoff/data/models/user.dart' as _i3;
-import 'package:handoff/data/repositories/address_repository.dart' as _i23;
+import 'package:handoff/data/repositories/address_repository.dart' as _i24;
 import 'package:handoff/data/repositories/auth_gateway.dart' as _i2;
-import 'package:handoff/data/repositories/chat_repository.dart' as _i39;
-import 'package:handoff/data/repositories/deal_repository.dart' as _i35;
-import 'package:handoff/data/repositories/handoff_repository.dart' as _i25;
-import 'package:handoff/data/repositories/item_repository.dart' as _i27;
-import 'package:handoff/data/repositories/photo_picker.dart' as _i31;
+import 'package:handoff/data/repositories/chat_repository.dart' as _i40;
+import 'package:handoff/data/repositories/deal_repository.dart' as _i36;
+import 'package:handoff/data/repositories/handoff_repository.dart' as _i26;
+import 'package:handoff/data/repositories/item_repository.dart' as _i28;
+import 'package:handoff/data/repositories/photo_picker.dart' as _i32;
 import 'package:handoff/data/repositories/photo_request_repository.dart'
-    as _i28;
-import 'package:handoff/data/repositories/photo_storage.dart' as _i29;
-import 'package:handoff/data/repositories/places_gateway.dart' as _i22;
-import 'package:handoff/data/repositories/request_repository.dart' as _i34;
-import 'package:handoff/data/repositories/unit_repository.dart' as _i24;
-import 'package:handoff/data/repositories/user_repository.dart' as _i16;
-import 'package:handoff/services/address_service.dart' as _i26;
-import 'package:handoff/services/auth_service.dart' as _i18;
-import 'package:handoff/services/browse_service.dart' as _i38;
-import 'package:handoff/services/chat_service.dart' as _i41;
-import 'package:handoff/services/deal_service.dart' as _i37;
-import 'package:handoff/services/listing_service.dart' as _i33;
-import 'package:handoff/services/profile_service.dart' as _i19;
-import 'package:handoff/services/request_service.dart' as _i36;
-import 'package:handoff/services/vision_service.dart' as _i32;
+    as _i29;
+import 'package:handoff/data/repositories/photo_storage.dart' as _i30;
+import 'package:handoff/data/repositories/places_gateway.dart' as _i23;
+import 'package:handoff/data/repositories/report_repository.dart' as _i43;
+import 'package:handoff/data/repositories/request_repository.dart' as _i35;
+import 'package:handoff/data/repositories/unit_repository.dart' as _i25;
+import 'package:handoff/data/repositories/user_repository.dart' as _i17;
+import 'package:handoff/services/address_service.dart' as _i27;
+import 'package:handoff/services/auth_service.dart' as _i19;
+import 'package:handoff/services/browse_service.dart' as _i39;
+import 'package:handoff/services/chat_service.dart' as _i42;
+import 'package:handoff/services/deal_service.dart' as _i38;
+import 'package:handoff/services/listing_service.dart' as _i34;
+import 'package:handoff/services/profile_service.dart' as _i20;
+import 'package:handoff/services/report_service.dart' as _i44;
+import 'package:handoff/services/request_service.dart' as _i37;
+import 'package:handoff/services/vision_service.dart' as _i33;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i17;
+import 'package:mockito/src/dummies.dart' as _i18;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -147,6 +150,11 @@ class _FakeCancellation_15 extends _i1.SmartFake implements _i14.Cancellation {
 
 class _FakeChat_16 extends _i1.SmartFake implements _i15.Chat {
   _FakeChat_16(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeReport_17 extends _i1.SmartFake implements _i16.Report {
+  _FakeReport_17(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -254,7 +262,7 @@ class MockAuthGateway extends _i1.Mock implements _i2.AuthGateway {
 /// A class which mocks [UserRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockUserRepository extends _i1.Mock implements _i16.UserRepository {
+class MockUserRepository extends _i1.Mock implements _i17.UserRepository {
   @override
   _i11.Future<_i3.User?> getByEmail(String? email) => (super.noSuchMethod(
     Invocation.method(#getByEmail, [email]),
@@ -288,10 +296,10 @@ class MockUserRepository extends _i1.Mock implements _i16.UserRepository {
   _i11.Future<String> create(_i3.User? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -313,7 +321,7 @@ class MockUserRepository extends _i1.Mock implements _i16.UserRepository {
 /// A class which mocks [AuthService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAuthService extends _i1.Mock implements _i18.AuthService {
+class MockAuthService extends _i1.Mock implements _i19.AuthService {
   @override
   _i11.Future<void> sendSignInLink(String? email) => (super.noSuchMethod(
     Invocation.method(#sendSignInLink, [email]),
@@ -385,7 +393,7 @@ class MockAuthService extends _i1.Mock implements _i18.AuthService {
 /// A class which mocks [ProfileService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockProfileService extends _i1.Mock implements _i19.ProfileService {
+class MockProfileService extends _i1.Mock implements _i20.ProfileService {
   @override
   _i11.Future<_i3.User> completeProfile({
     required String? userId,
@@ -477,7 +485,7 @@ class MockProfileService extends _i1.Mock implements _i19.ProfileService {
   ) as _i11.Future<_i3.User>);
 
   @override
-  _i11.Future<_i3.User> saveBrowseSort(String? userId, _i20.BrowseSort? sort) =>
+  _i11.Future<_i3.User> saveBrowseSort(String? userId, _i21.BrowseSort? sort) =>
       (super.noSuchMethod(
         Invocation.method(#saveBrowseSort, [userId, sort]),
         returnValue: _i11.Future<_i3.User>.value(
@@ -491,7 +499,7 @@ class MockProfileService extends _i1.Mock implements _i19.ProfileService {
   @override
   _i11.Future<_i3.User> saveRequestSort(
     String? userId,
-    _i21.RequestSort? sort,
+    _i22.RequestSort? sort,
   ) => (super.noSuchMethod(
     Invocation.method(#saveRequestSort, [userId, sort]),
     returnValue: _i11.Future<_i3.User>.value(
@@ -506,7 +514,7 @@ class MockProfileService extends _i1.Mock implements _i19.ProfileService {
 /// A class which mocks [PlacesGateway].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockPlacesGateway extends _i1.Mock implements _i22.PlacesGateway {
+class MockPlacesGateway extends _i1.Mock implements _i23.PlacesGateway {
   @override
   _i11.Future<List<_i4.AddressPrediction>> autocomplete(
     String? query,
@@ -545,7 +553,7 @@ class MockPlacesGateway extends _i1.Mock implements _i22.PlacesGateway {
 /// A class which mocks [AddressRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAddressRepository extends _i1.Mock implements _i23.AddressRepository {
+class MockAddressRepository extends _i1.Mock implements _i24.AddressRepository {
   @override
   _i11.Future<_i4.Address?> findByKey(String? normalizedKey) =>
       (super.noSuchMethod(
@@ -599,10 +607,10 @@ class MockAddressRepository extends _i1.Mock implements _i23.AddressRepository {
   _i11.Future<String> create(_i4.Address? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -624,7 +632,7 @@ class MockAddressRepository extends _i1.Mock implements _i23.AddressRepository {
 /// A class which mocks [UnitRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockUnitRepository extends _i1.Mock implements _i24.UnitRepository {
+class MockUnitRepository extends _i1.Mock implements _i25.UnitRepository {
   @override
   _i11.Future<_i5.Unit?> find(String? addressId, String? normalizedUnit) =>
       (super.noSuchMethod(
@@ -686,10 +694,10 @@ class MockUnitRepository extends _i1.Mock implements _i24.UnitRepository {
   _i11.Future<String> create(_i5.Unit? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -711,7 +719,7 @@ class MockUnitRepository extends _i1.Mock implements _i24.UnitRepository {
 /// A class which mocks [HandoffRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockHandoffRepository extends _i1.Mock implements _i25.HandoffRepository {
+class MockHandoffRepository extends _i1.Mock implements _i26.HandoffRepository {
   @override
   _i11.Stream<List<_i8.Handoff>> listForUser(String? userId) =>
       (super.noSuchMethod(
@@ -760,10 +768,10 @@ class MockHandoffRepository extends _i1.Mock implements _i25.HandoffRepository {
   _i11.Future<String> create(_i8.Handoff? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -785,7 +793,7 @@ class MockHandoffRepository extends _i1.Mock implements _i25.HandoffRepository {
 /// A class which mocks [AddressService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAddressService extends _i1.Mock implements _i26.AddressService {
+class MockAddressService extends _i1.Mock implements _i27.AddressService {
   @override
   _i11.Future<List<_i4.AddressPrediction>> autocomplete(String? query) =>
       (super.noSuchMethod(
@@ -884,12 +892,12 @@ class MockAddressService extends _i1.Mock implements _i26.AddressService {
 /// A class which mocks [ItemRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockItemRepository extends _i1.Mock implements _i27.ItemRepository {
+class MockItemRepository extends _i1.Mock implements _i28.ItemRepository {
   @override
   String newId() => (super.noSuchMethod(
     Invocation.method(#newId, []),
-    returnValue: _i17.dummyValue<String>(this, Invocation.method(#newId, [])),
-    returnValueForMissingStub: _i17.dummyValue<String>(
+    returnValue: _i18.dummyValue<String>(this, Invocation.method(#newId, [])),
+    returnValueForMissingStub: _i18.dummyValue<String>(
       this,
       Invocation.method(#newId, []),
     ),
@@ -931,10 +939,10 @@ class MockItemRepository extends _i1.Mock implements _i27.ItemRepository {
   _i11.Future<String> create(_i9.Item? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -957,7 +965,7 @@ class MockItemRepository extends _i1.Mock implements _i27.ItemRepository {
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockPhotoRequestRepository extends _i1.Mock
-    implements _i28.PhotoRequestRepository {
+    implements _i29.PhotoRequestRepository {
   @override
   _i11.Stream<List<_i10.PhotoRequest>> watchOpenForItem(
     String? itemId, {
@@ -1000,10 +1008,10 @@ class MockPhotoRequestRepository extends _i1.Mock
   _i11.Future<String> create(_i10.PhotoRequest? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -1025,7 +1033,7 @@ class MockPhotoRequestRepository extends _i1.Mock
 /// A class which mocks [PhotoStorage].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockPhotoStorage extends _i1.Mock implements _i29.PhotoStorage {
+class MockPhotoStorage extends _i1.Mock implements _i30.PhotoStorage {
   @override
   _i11.Future<_i6.Photo> upload(
     _i6.LocalPhoto? photo, {
@@ -1072,14 +1080,14 @@ class MockPhotoStorage extends _i1.Mock implements _i29.PhotoStorage {
   ) as _i11.Future<_i6.Photo>);
 
   @override
-  _i11.Future<_i30.Uint8List> download(String? storagePath) =>
+  _i11.Future<_i31.Uint8List> download(String? storagePath) =>
       (super.noSuchMethod(
         Invocation.method(#download, [storagePath]),
-        returnValue: _i11.Future<_i30.Uint8List>.value(_i30.Uint8List(0)),
-        returnValueForMissingStub: _i11.Future<_i30.Uint8List>.value(
-          _i30.Uint8List(0),
+        returnValue: _i11.Future<_i31.Uint8List>.value(_i31.Uint8List(0)),
+        returnValueForMissingStub: _i11.Future<_i31.Uint8List>.value(
+          _i31.Uint8List(0),
         ),
-      ) as _i11.Future<_i30.Uint8List>);
+      ) as _i11.Future<_i31.Uint8List>);
 
   @override
   _i11.Future<void> delete(String? storagePath) => (super.noSuchMethod(
@@ -1092,10 +1100,10 @@ class MockPhotoStorage extends _i1.Mock implements _i29.PhotoStorage {
 /// A class which mocks [PhotoPicker].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockPhotoPicker extends _i1.Mock implements _i31.PhotoPicker {
+class MockPhotoPicker extends _i1.Mock implements _i32.PhotoPicker {
   @override
   _i11.Future<List<_i6.LocalPhoto>> pick(
-    _i31.PhotoSource? source, {
+    _i32.PhotoSource? source, {
     int? limit = 1,
   }) => (super.noSuchMethod(
     Invocation.method(#pick, [source], {#limit: limit}),
@@ -1109,19 +1117,19 @@ class MockPhotoPicker extends _i1.Mock implements _i31.PhotoPicker {
 /// A class which mocks [VisionService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockVisionService extends _i1.Mock implements _i32.VisionService {
+class MockVisionService extends _i1.Mock implements _i33.VisionService {
   @override
   String get modelName => (super.noSuchMethod(
     Invocation.getter(#modelName),
-    returnValue: _i17.dummyValue<String>(this, Invocation.getter(#modelName)),
-    returnValueForMissingStub: _i17.dummyValue<String>(
+    returnValue: _i18.dummyValue<String>(this, Invocation.getter(#modelName)),
+    returnValueForMissingStub: _i18.dummyValue<String>(
       this,
       Invocation.getter(#modelName),
     ),
   ) as String);
 
   @override
-  _i11.Future<_i7.AiDraft> recognizeItem(List<_i30.Uint8List>? jpegPhotos) =>
+  _i11.Future<_i7.AiDraft> recognizeItem(List<_i31.Uint8List>? jpegPhotos) =>
       (super.noSuchMethod(
         Invocation.method(#recognizeItem, [jpegPhotos]),
         returnValue: _i11.Future<_i7.AiDraft>.value(
@@ -1136,7 +1144,7 @@ class MockVisionService extends _i1.Mock implements _i32.VisionService {
 /// A class which mocks [ListingService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockListingService extends _i1.Mock implements _i33.ListingService {
+class MockListingService extends _i1.Mock implements _i34.ListingService {
   @override
   _i11.Future<_i8.Handoff> sellerHandoff(String? userId, String? handoffId) =>
       (super.noSuchMethod(
@@ -1364,7 +1372,7 @@ class MockListingService extends _i1.Mock implements _i33.ListingService {
 /// A class which mocks [RequestRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockRequestRepository extends _i1.Mock implements _i34.RequestRepository {
+class MockRequestRepository extends _i1.Mock implements _i35.RequestRepository {
   @override
   _i11.Stream<List<_i12.Request>> watchForItem(
     String? itemId, {
@@ -1431,10 +1439,10 @@ class MockRequestRepository extends _i1.Mock implements _i34.RequestRepository {
   _i11.Future<String> create(_i12.Request? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -1456,12 +1464,12 @@ class MockRequestRepository extends _i1.Mock implements _i34.RequestRepository {
 /// A class which mocks [DealRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockDealRepository extends _i1.Mock implements _i35.DealRepository {
+class MockDealRepository extends _i1.Mock implements _i36.DealRepository {
   @override
   String newId() => (super.noSuchMethod(
     Invocation.method(#newId, []),
-    returnValue: _i17.dummyValue<String>(this, Invocation.method(#newId, [])),
-    returnValueForMissingStub: _i17.dummyValue<String>(
+    returnValue: _i18.dummyValue<String>(this, Invocation.method(#newId, [])),
+    returnValueForMissingStub: _i18.dummyValue<String>(
       this,
       Invocation.method(#newId, []),
     ),
@@ -1485,12 +1493,12 @@ class MockDealRepository extends _i1.Mock implements _i35.DealRepository {
 
   @override
   _i11.Future<T> runTransaction<T>(
-    _i11.Future<T> Function(_i35.DealTransaction)? action,
+    _i11.Future<T> Function(_i36.DealTransaction)? action,
   ) => (super.noSuchMethod(
     Invocation.method(#runTransaction, [action]),
     returnValue:
-        _i17.ifNotNull(
-          _i17.dummyValueOrNull<T>(
+        _i18.ifNotNull(
+          _i18.dummyValueOrNull<T>(
             this,
             Invocation.method(#runTransaction, [action]),
           ),
@@ -1498,8 +1506,8 @@ class MockDealRepository extends _i1.Mock implements _i35.DealRepository {
         ) ??
         _FakeFuture_11<T>(this, Invocation.method(#runTransaction, [action])),
     returnValueForMissingStub:
-        _i17.ifNotNull(
-          _i17.dummyValueOrNull<T>(
+        _i18.ifNotNull(
+          _i18.dummyValueOrNull<T>(
             this,
             Invocation.method(#runTransaction, [action]),
           ),
@@ -1526,10 +1534,10 @@ class MockDealRepository extends _i1.Mock implements _i35.DealRepository {
   _i11.Future<String> create(_i13.Deal? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -1551,7 +1559,7 @@ class MockDealRepository extends _i1.Mock implements _i35.DealRepository {
 /// A class which mocks [RequestService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockRequestService extends _i1.Mock implements _i36.RequestService {
+class MockRequestService extends _i1.Mock implements _i37.RequestService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -1743,7 +1751,7 @@ class MockRequestService extends _i1.Mock implements _i36.RequestService {
 /// A class which mocks [DealService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockDealService extends _i1.Mock implements _i37.DealService {
+class MockDealService extends _i1.Mock implements _i38.DealService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -1830,7 +1838,7 @@ class MockDealService extends _i1.Mock implements _i37.DealService {
 /// A class which mocks [BrowseService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockBrowseService extends _i1.Mock implements _i38.BrowseService {
+class MockBrowseService extends _i1.Mock implements _i39.BrowseService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -1887,7 +1895,7 @@ class MockBrowseService extends _i1.Mock implements _i38.BrowseService {
 /// A class which mocks [ChatRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockChatRepository extends _i1.Mock implements _i39.ChatRepository {
+class MockChatRepository extends _i1.Mock implements _i40.ChatRepository {
   @override
   _i11.Future<_i15.Chat> createIfMissing(_i15.Chat? chat) =>
       (super.noSuchMethod(
@@ -1927,15 +1935,15 @@ class MockChatRepository extends _i1.Mock implements _i39.ChatRepository {
   ) as _i11.Stream<List<_i15.Chat>>);
 
   @override
-  _i11.Stream<List<_i40.Message>> watchMessages(String? chatId) =>
+  _i11.Stream<List<_i41.Message>> watchMessages(String? chatId) =>
       (super.noSuchMethod(
         Invocation.method(#watchMessages, [chatId]),
-        returnValue: _i11.Stream<List<_i40.Message>>.empty(),
-        returnValueForMissingStub: _i11.Stream<List<_i40.Message>>.empty(),
-      ) as _i11.Stream<List<_i40.Message>>);
+        returnValue: _i11.Stream<List<_i41.Message>>.empty(),
+        returnValueForMissingStub: _i11.Stream<List<_i41.Message>>.empty(),
+      ) as _i11.Stream<List<_i41.Message>>);
 
   @override
-  _i11.Future<void> addMessage(_i15.Chat? chat, _i40.Message? message) =>
+  _i11.Future<void> addMessage(_i15.Chat? chat, _i41.Message? message) =>
       (super.noSuchMethod(
         Invocation.method(#addMessage, [chat, message]),
         returnValue: _i11.Future<void>.value(),
@@ -1946,7 +1954,7 @@ class MockChatRepository extends _i1.Mock implements _i39.ChatRepository {
   _i11.Future<void> shareContact(
     _i15.Chat? chat,
     String? userId,
-    _i40.Message? notice,
+    _i41.Message? notice,
   ) => (super.noSuchMethod(
     Invocation.method(#shareContact, [chat, userId, notice]),
     returnValue: _i11.Future<void>.value(),
@@ -1979,10 +1987,10 @@ class MockChatRepository extends _i1.Mock implements _i39.ChatRepository {
   _i11.Future<String> create(_i15.Chat? entity) => (super.noSuchMethod(
     Invocation.method(#create, [entity]),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(this, Invocation.method(#create, [entity])),
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
     ),
   ) as _i11.Future<String>);
 
@@ -2004,7 +2012,7 @@ class MockChatRepository extends _i1.Mock implements _i39.ChatRepository {
 /// A class which mocks [ChatService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockChatService extends _i1.Mock implements _i41.ChatService {
+class MockChatService extends _i1.Mock implements _i42.ChatService {
   @override
   DateTime now() => (super.noSuchMethod(
     Invocation.method(#now, []),
@@ -2029,7 +2037,7 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
       #sellerName: sellerName,
     }),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(
+      _i18.dummyValue<String>(
         this,
         Invocation.method(#startAsBuyer, [], {
           #item: item,
@@ -2040,7 +2048,7 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
       ),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(
+      _i18.dummyValue<String>(
         this,
         Invocation.method(#startAsBuyer, [], {
           #item: item,
@@ -2066,7 +2074,7 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
       #sellerName: sellerName,
     }),
     returnValue: _i11.Future<String>.value(
-      _i17.dummyValue<String>(
+      _i18.dummyValue<String>(
         this,
         Invocation.method(#startAsSeller, [], {
           #request: request,
@@ -2077,7 +2085,7 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
       ),
     ),
     returnValueForMissingStub: _i11.Future<String>.value(
-      _i17.dummyValue<String>(
+      _i18.dummyValue<String>(
         this,
         Invocation.method(#startAsSeller, [], {
           #request: request,
@@ -2097,12 +2105,12 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
   ) as _i11.Stream<_i15.Chat?>);
 
   @override
-  _i11.Stream<List<_i40.Message>> watchMessages(String? chatId) =>
+  _i11.Stream<List<_i41.Message>> watchMessages(String? chatId) =>
       (super.noSuchMethod(
         Invocation.method(#watchMessages, [chatId]),
-        returnValue: _i11.Stream<List<_i40.Message>>.empty(),
-        returnValueForMissingStub: _i11.Stream<List<_i40.Message>>.empty(),
-      ) as _i11.Stream<List<_i40.Message>>);
+        returnValue: _i11.Stream<List<_i41.Message>>.empty(),
+        returnValueForMissingStub: _i11.Stream<List<_i41.Message>>.empty(),
+      ) as _i11.Stream<List<_i41.Message>>);
 
   @override
   _i11.Stream<List<_i15.Chat>> watchMine(String? userId) => (super.noSuchMethod(
@@ -2147,4 +2155,94 @@ class MockChatService extends _i1.Mock implements _i41.ChatService {
         returnValue: _i11.Future<void>.value(),
         returnValueForMissingStub: _i11.Future<void>.value(),
       ) as _i11.Future<void>);
+}
+
+/// A class which mocks [ReportRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockReportRepository extends _i1.Mock implements _i43.ReportRepository {
+  @override
+  _i11.Future<void> submit(_i16.Report? report) => (super.noSuchMethod(
+    Invocation.method(#submit, [report]),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<_i16.Report?> getById(String? id) => (super.noSuchMethod(
+    Invocation.method(#getById, [id]),
+    returnValue: _i11.Future<_i16.Report?>.value(),
+    returnValueForMissingStub: _i11.Future<_i16.Report?>.value(),
+  ) as _i11.Future<_i16.Report?>);
+
+  @override
+  _i11.Stream<_i16.Report?> watchById(String? id) => (super.noSuchMethod(
+    Invocation.method(#watchById, [id]),
+    returnValue: _i11.Stream<_i16.Report?>.empty(),
+    returnValueForMissingStub: _i11.Stream<_i16.Report?>.empty(),
+  ) as _i11.Stream<_i16.Report?>);
+
+  @override
+  _i11.Future<String> create(_i16.Report? entity) => (super.noSuchMethod(
+    Invocation.method(#create, [entity]),
+    returnValue: _i11.Future<String>.value(
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+    returnValueForMissingStub: _i11.Future<String>.value(
+      _i18.dummyValue<String>(this, Invocation.method(#create, [entity])),
+    ),
+  ) as _i11.Future<String>);
+
+  @override
+  _i11.Future<void> update(_i16.Report? entity) => (super.noSuchMethod(
+    Invocation.method(#update, [entity]),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
+  _i11.Future<void> delete(String? id) => (super.noSuchMethod(
+    Invocation.method(#delete, [id]),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+}
+
+/// A class which mocks [ReportService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockReportService extends _i1.Mock implements _i44.ReportService {
+  @override
+  _i11.Future<_i16.Report> reportListing(
+    _i9.Item? item, {
+    required String? reporterId,
+    required _i16.ReportReason? reason,
+    String? details,
+  }) => (super.noSuchMethod(
+    Invocation.method(
+      #reportListing,
+      [item],
+      {#reporterId: reporterId, #reason: reason, #details: details},
+    ),
+    returnValue: _i11.Future<_i16.Report>.value(
+      _FakeReport_17(
+        this,
+        Invocation.method(
+          #reportListing,
+          [item],
+          {#reporterId: reporterId, #reason: reason, #details: details},
+        ),
+      ),
+    ),
+    returnValueForMissingStub: _i11.Future<_i16.Report>.value(
+      _FakeReport_17(
+        this,
+        Invocation.method(
+          #reportListing,
+          [item],
+          {#reporterId: reporterId, #reason: reason, #details: details},
+        ),
+      ),
+    ),
+  ) as _i11.Future<_i16.Report>);
 }

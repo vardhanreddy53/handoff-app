@@ -222,7 +222,7 @@ Profile shows the user's name and verified Northeastern email. From here users c
 
 ### 5.17 Reporting and safety
 
-Any listing can be reported from its detail page with a reason: it doesn't match the photos, it's unsafe or prohibited, it's spam or a duplicate, or something else. A reported listing is hidden until reviewed. Reporting a person, such as a no-show, is planned for a later release (FR-32, Backlog).
+Any listing can be reported from its detail page with a reason: it doesn't match the photos, it's unsafe or prohibited, it's spam or a duplicate, or something else. A reported listing is hidden until reviewed. The seller never sees who reported it. Reviews happen in the Firebase console: dismissing a report lists the item again, and taking action removes it. Reporting a person, such as a no-show, is planned for a later release (FR-32, Backlog).
 
 Safety comes from several layers: every user has a verified Northeastern email; buyers pay only a small advance before seeing an item; timestamped condition photos are compared at move-in; contact details stay hidden by default; and no payment data is ever stored. A student-to-student handoff is also safer than taking curbside furniture, which can carry bed bugs.
 
@@ -309,7 +309,7 @@ The main entities stored in Firestore, with their key fields. Names match the [c
 | BalancePayment | id, buyerId, sellerId, dealIds, amountCents, method (Venmo, Zelle, or cash; record only), status, buyerMarkedPaidAt, sellerConfirmedAt |
 | Chat | id (itemId_buyerId), itemId, sellerId, buyerId, itemTitle, itemPhotoUrl, sellerName, buyerName, requestId, sharedContacts (phone and email of whoever tapped "Share my number"), lastMessagePreview, lastMessageAt, lastSenderId, readAt, deleteAt (10 to 15 days after the later of move-out and move-in), createdAt |
 | Message | id, chatId, senderId, text, kind (text, or the note that someone shared their number), sentAt |
-| Report | id, reporterId, itemId, reason, details, status, reviewerNote, createdAt, reviewedAt |
+| Report | id (itemId_reporterId), reporterId, itemId, sellerId, addressId, itemTitle, reason, details, status (pending, dismissed, actionTaken), reviewerNote, createdAt, reviewedAt |
 | Notification | id, userId, type, refType, refId, title, body, actionLabel, read, pushed, createdAt |
 
 History (FR-39) is not stored separately. It is built from a user's closed Handoffs, Deals, and expired Items.

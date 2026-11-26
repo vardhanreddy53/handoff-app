@@ -16,6 +16,7 @@ import '../data/repositories/photo_picker.dart';
 import '../data/repositories/photo_request_repository.dart';
 import '../data/repositories/photo_storage.dart';
 import '../data/repositories/places_gateway.dart';
+import '../data/repositories/report_repository.dart';
 import '../data/repositories/request_repository.dart';
 import '../data/repositories/unit_repository.dart';
 import '../data/repositories/user_repository.dart';
@@ -28,6 +29,7 @@ import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
+import '../services/report_service.dart';
 import '../services/request_service.dart';
 import '../services/vision_service.dart';
 import 'firebase_setup.dart';
@@ -54,6 +56,7 @@ List<SingleChildWidget> buildProviders() {
     Provider<RequestRepository>(create: (_) => FirestoreRequestRepository(FirebaseFirestore.instance)),
     Provider<DealRepository>(create: (_) => FirestoreDealRepository(FirebaseFirestore.instance)),
     Provider<ChatRepository>(create: (_) => FirestoreChatRepository(FirebaseFirestore.instance)),
+    Provider<ReportRepository>(create: (_) => FirestoreReportRepository(FirebaseFirestore.instance)),
     Provider<PhotoRequestRepository>(create: (_) => FirestorePhotoRequestRepository(FirebaseFirestore.instance)),
     Provider<PhotoStorage>(create: (_) => FirebasePhotoStorage(FirebaseStorage.instance)),
     Provider<PhotoPicker>(create: (_) => DevicePhotoPicker()),
@@ -91,6 +94,7 @@ List<SingleChildWidget> buildProviders() {
       ),
     ),
     Provider<DealService>(create: (context) => DealService(deals: context.read<DealRepository>())),
+    Provider<ReportService>(create: (context) => ReportService(reports: context.read<ReportRepository>())),
     Provider<ChatService>(
       create: (context) => ChatService(chats: context.read<ChatRepository>(), handoffs: context.read<HandoffRepository>()),
     ),
