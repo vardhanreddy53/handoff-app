@@ -35,8 +35,16 @@ class ItemDetailController extends ChangeNotifier {
   PublicProfile? get seller => _seller;
   bool get loading => _loading;
 
-  /// The item was sold, removed, or expired while the buyer was looking.
+  /// The item was sold, removed, or expired while the buyer was looking, or
+  /// it is held for someone else.
   bool get gone => _gone;
+
+  /// The seller accepted this buyer's request, so the item is held for them
+  /// (or sold to them). Browse no longer lists it, but they still see it (FR-18).
+  bool get heldForMe {
+    final item = _item;
+    return item != null && item.acceptedBuyerId == userId && !item.isAvailable();
+  }
   bool get asking => _asking;
   bool get askedForPhotos => _askedForPhotos;
   AppException? get error => _error;
@@ -74,7 +82,8 @@ class ItemDetailController extends ChangeNotifier {
 
   Future<void> _onItem(Item? item) async {
     _loading = false;
-    if (item == null || !item.isAvailable() || item.isExpired(_browse.now())) {
+    final heldForMe = item != null && item.acceptedBuyerId == userId && !item.isAvailable();
+    if (item == null || (!heldForMe && (!item.isAvailable() || item.isExpired(_browse.now())))) {
       _gone = true;
       _notify();
       return;

@@ -12,6 +12,10 @@ import '../features/browse/controllers/browse_controller.dart';
 import '../features/browse/controllers/item_detail_controller.dart';
 import '../features/browse/screens/browse_screen.dart';
 import '../features/browse/screens/item_detail_screen.dart';
+import '../features/chat/controllers/chat_controller.dart';
+import '../features/chat/controllers/chat_list_controller.dart';
+import '../features/chat/screens/chat_list_screen.dart';
+import '../features/chat/screens/chat_screen.dart';
 import '../features/auth/screens/complete_profile_screen.dart';
 import '../features/auth/screens/enter_code_screen.dart';
 import '../features/auth/screens/finish_sign_in_screen.dart';
@@ -36,6 +40,7 @@ import '../features/profile/screens/profile_screen.dart';
 import '../data/repositories/photo_picker.dart';
 import '../services/address_service.dart';
 import '../services/browse_service.dart';
+import '../services/chat_service.dart';
 import '../services/deal_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
@@ -111,6 +116,29 @@ GoRouter createRouter(AuthController auth) {
             draftId: state.uri.queryParameters['draft'],
           ),
           child: const ListingFlowScreen(),
+        ),
+      ),
+      // Chats (FR-36), over the tabs. `?item=<id>` lists the seller's chats on one item.
+      GoRoute(
+        path: Routes.chats,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => ChatListController(
+            context.read<ChatService>(),
+            userId: auth.user?.id ?? '',
+            itemId: state.uri.queryParameters['item'],
+          ),
+          child: ChatListScreen(forItem: state.uri.queryParameters['item'] != null),
+        ),
+      ),
+      GoRoute(
+        path: '/chat/:chatId',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => ChatController(
+            context.read<ChatService>(),
+            chatId: state.pathParameters['chatId'] ?? '',
+            userId: auth.user?.id ?? '',
+          ),
+          child: const ChatScreen(),
         ),
       ),
       StatefulShellRoute.indexedStack(

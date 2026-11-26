@@ -7,6 +7,7 @@ import '../../../core/utils/time_formatter.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../data/models/handoff.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../../chat/widgets/chat_inbox_button.dart';
 import '../controllers/home_controller.dart';
 
 /// Wireframe 02. Every handoff the user is part of, and buttons to start a new one (FR-3).
@@ -54,6 +55,8 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Chats (FR-36), with the unread count.
+                if (user != null) ChatInboxButton(key: ValueKey(user.id), userId: user.id),
                 Semantics(
                   button: true,
                   label: 'Open profile',

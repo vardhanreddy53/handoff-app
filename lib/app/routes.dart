@@ -49,6 +49,15 @@ abstract final class Routes {
   /// One deal after the seller accepts: confirm, pass, or cancel (FR-20, FR-42).
   static String deal(String dealId) => '$myItems/deal/$dealId';
 
+  /// Every chat the user is in (FR-36). Opens over the tabs.
+  static const String chats = '/chats';
+
+  /// The seller's chats on one item.
+  static String itemChats(String itemId) => '$chats?item=$itemId';
+
+  /// One chat between a buyer and a seller about one item (FR-36).
+  static String chat(String chatId) => '/chat/$chatId';
+
   /// My items, opened on Buying or Selling.
   static String myItemsTab({required bool selling}) => '$myItems?tab=${selling ? 'selling' : 'buying'}';
 

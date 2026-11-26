@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:handoff/core/errors/app_exception.dart';
 import 'package:handoff/core/theme/app_theme.dart';
 import 'package:handoff/data/models/browse_sort.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
 import 'package:handoff/data/models/photo_request.dart';
+import 'package:handoff/data/models/request.dart';
 import 'package:handoff/data/models/user.dart';
 import 'package:handoff/features/auth/controllers/auth_controller.dart';
 import 'package:handoff/features/browse/controllers/browse_controller.dart';
@@ -15,6 +17,7 @@ import 'package:handoff/features/browse/controllers/item_detail_controller.dart'
 import 'package:handoff/features/browse/screens/browse_screen.dart';
 import 'package:handoff/features/browse/screens/item_detail_screen.dart';
 import 'package:handoff/features/requests/controllers/buyer_request_controller.dart';
+import 'package:handoff/services/chat_service.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
@@ -244,6 +247,120 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('More photos'), findsNothing);
       expect(find.textContaining('Buy for'), findsNothing);
+    });
+  });
+
+  group('ItemDetailScreen with requests and chat (FR-19, FR-36)', () {
+    late MockRequestService requests;
+    late MockChatService chats;
+
+    setUp(() {
+      requests = MockRequestService();
+      chats = MockChatService();
+      when(browse.seller('seller'))
+          .thenAnswer((_) async => const PublicProfile(id: 'seller', name: 'Maya C.', verified: true));
+    });
+
+    Future<void> pump(WidgetTester tester, {required Stream<Item?> item, Request? mine}) async {
+      phoneSize(tester);
+      when(browse.watchItem('bed')).thenAnswer((_) => item);
+      when(requests.watchMine('bed', buyerId)).thenAnswer((_) => Stream.value(mine));
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider(
+                create: (_) => ItemDetailController(browse, listing, itemId: 'bed', userId: buyerId),
+              ),
+              ChangeNotifierProvider(
+                create: (_) =>
+                    BuyerRequestController(requests, itemId: 'bed', buyerId: buyerId, buyerName: 'Arjun R.'),
+              ),
+            ],
+            child: const ItemDetailScreen(ownUnitId: 'addr_2'),
+          ),
+        ),
+        GoRoute(path: '/chat/:id', builder: (_, s) => Text('chat ${s.pathParameters['id']}')),
+      ]);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: auth),
+            Provider<ChatService>.value(value: chats),
+          ],
+          child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a buyer in line sees their place and can leave the line', (tester) async {
+      // The item is held for someone else, so the rules refuse to show it.
+      await pump(
+        tester,
+        item: Stream.error(Exception('permission-denied')),
+        mine: testRequest(buyerId: buyerId, status: RequestStatus.queued, queuePosition: 2, dealId: 'deal1'),
+      );
+
+      expect(find.text("You're number 2 in line"), findsOneWidget);
+      expect(find.text('Full-size bed frame'), findsOneWidget);
+      expect(find.text('This item is no longer available.'), findsNothing);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Leave the line'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Leave the line'));
+      await tester.pumpAndSettle();
+      verify(requests.withdraw(any, buyerId: buyerId)).called(1);
+    });
+
+    testWidgets('the buyer an item is held for still sees it, with their deal (FR-18)', (tester) async {
+      final held = listed('bed', title: 'Full-size bed frame', priceCents: 4000, status: ItemStatus.accepted)
+        ..acceptedBuyerId = buyerId;
+      await pump(
+        tester,
+        item: Stream.value(held),
+        mine: testRequest(buyerId: buyerId, status: RequestStatus.accepted, dealId: 'deal1'),
+      );
+
+      expect(find.text('Full-size bed frame'), findsOneWidget);
+      expect(find.text('Confirm or pass'), findsOneWidget);
+      expect(find.text('Message Maya'), findsOneWidget);
+      expect(find.text('More photos'), findsNothing, reason: 'photos are asked for only while listed');
+    });
+
+    testWidgets('an item accepted for someone else is gone', (tester) async {
+      final other = listed('bed', status: ItemStatus.accepted)..acceptedBuyerId = 'someone';
+      await pump(tester, item: Stream.value(other));
+      expect(find.text('This item is no longer available.'), findsOneWidget);
+    });
+
+    testWidgets('Message opens the chat with the seller (US-8)', (tester) async {
+      when(chats.startAsBuyer(
+        item: anyNamed('item'),
+        buyerId: buyerId,
+        buyerName: 'Arjun R.',
+        sellerName: 'Maya C.',
+      )).thenAnswer((_) async => 'bed_$buyerId');
+      await pump(tester, item: Stream.value(listed('bed', title: 'Full-size bed frame')));
+
+      await tester.tap(find.text('Message Maya'));
+      await tester.pumpAndSettle();
+      expect(find.text('chat bed_$buyerId'), findsOneWidget);
+    });
+
+    testWidgets("Message explains when it can't open the chat", (tester) async {
+      when(chats.startAsBuyer(
+        item: anyNamed('item'),
+        buyerId: anyNamed('buyerId'),
+        buyerName: anyNamed('buyerName'),
+        sellerName: anyNamed('sellerName'),
+      )).thenThrow(const AppException('Add the address you are moving into before messaging a seller.'));
+      await pump(tester, item: Stream.value(listed('bed')));
+
+      await tester.tap(find.text('Message Maya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add the address you are moving into before messaging a seller.'), findsOneWidget);
     });
   });
 }

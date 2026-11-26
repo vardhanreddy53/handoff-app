@@ -740,18 +740,36 @@ classDiagram
         +String itemId
         +String sellerId
         +String buyerId
-        +List~String~ contactsSharedBy
+        +String itemTitle
+        +String? itemPhotoUrl
+        +String sellerName
+        +String buyerName
+        +String? requestId
+        +Map~String, SharedContact~ sharedContacts
         +String? lastMessagePreview
         +DateTime? lastMessageAt
+        +String? lastSenderId
+        +Map~String, DateTime~ readAt
         +DateTime deleteAt
         +DateTime createdAt
         +int minDeleteDays$
         +int maxDeleteDays$
+        +idFor(String itemId, String buyerId) String$
         +computeDeleteAt(DateTime sellerMoveOut, DateTime buyerMoveIn) DateTime$
-        +shareMyNumber(String userId) void
+        +shareMyNumber(String userId, String? phone, String email, DateTime now) void
         +hasShared(String userId) bool
         +isParticipant(String userId) bool
+        +otherId(String userId) String
+        +isUnreadFor(String userId) bool
+        +recordMessage(Message message) void
+        +markRead(String userId, DateTime now) void
         +isExpired(DateTime now) bool
+    }
+
+    class SharedContact {
+        +String? phone
+        +String email
+        +DateTime sharedAt
     }
 
     class Message {
@@ -759,19 +777,30 @@ classDiagram
         +String chatId
         +String senderId
         +String text
+        +MessageKind kind
         +DateTime sentAt
-        +DateTime? readAt
-        +markRead(DateTime now) void
+        +int maxLength$
+        +preview String
+    }
+
+    class MessageKind {
+        <<enumeration>>
+        text
+        contactShared
     }
 
     Chat "1" *-- "0..*" Message : messages
+    Chat "1" *-- "0..*" SharedContact : sharedContacts
+    Message --> MessageKind
 ```
 
 **Notes**
 - Implements FR-36 (US-8) and the privacy rule NFR-3.
-- One `Chat` exists per item and buyer. `ChatService.openChat()` (Section 9) finds or creates it.
-- `Chat.shareMyNumber()` adds the user to `contactsSharedBy`. `VisibilityPolicy.canSeeContact()` then reveals that user's phone and email to the other participant.
-- `Chat.computeDeleteAt()` returns 10 to 15 days (`minDeleteDays` to `maxDeleteDays`) after the later of the seller's move-out and the buyer's move-in. `deleteAt` is shown at the top of the chat and recalculated if either move date changes.
+- One `Chat` exists per item and buyer, so its id is `{itemId}_{buyerId}`. `ChatService.startAsBuyer()` (item page) and `startAsSeller()` (a request) find or create it (Section 9). Security rules let the buyer start one about an item listed at their address or held for them, and the seller only with someone who requested the item.
+- Item title, photo, and both names are copied into the chat when it starts, so the chat list still works after the item is sold to someone else and hidden (FR-18).
+- `Chat.shareMyNumber()` copies the user's phone (if they added one) and email into `sharedContacts`, which only the two people in the chat can read. It can't be changed afterwards, and the email must be the one the user signed in with.
+- Read markers are kept per person on the chat (`readAt`) rather than on each message, so opening a chat is one write.
+- `Chat.computeDeleteAt()` returns `minDeleteDays` (10) after the later of the seller's move-out and the buyer's move-in. `deleteAt` is shown at the top of the chat. The `refreshChatDeleteDates` Cloud Function recalculates it when either move date changes, and `deleteExpiredChats` runs hourly and deletes chats past it with their messages, well inside the 15-day limit (`maxDeleteDays`).
 
 ---
 
@@ -966,11 +995,14 @@ classDiagram
 
     class ChatRepository {
         <<interface>>
-        +findForItemAndBuyer(String itemId, String buyerId) Future~Chat?~
-        +watchForUser(String userId) Stream~List~Chat~~
+        +createIfMissing(Chat chat) Future~Chat~
+        +watchForBuyer(String buyerId) Stream~List~Chat~~
+        +watchForSeller(String sellerId) Stream~List~Chat~~
+        +watchForItem(String itemId, String sellerId) Stream~List~Chat~~
         +watchMessages(String chatId) Stream~List~Message~~
-        +addMessage(Message message) Future~String~
-        +findDeleteBefore(DateTime now) Future~List~Chat~~
+        +addMessage(Chat chat, Message message) Future~void~
+        +shareContact(Chat chat, String userId, Message notice) Future~void~
+        +saveReadAt(Chat chat, String userId) Future~void~
     }
 
     class HistoryRepository {
@@ -1199,12 +1231,15 @@ classDiagram
         -ChatRepository chats
         -HandoffRepository handoffs
         -NotificationService notifier
-        +openChat(String itemId, String buyerId) Future~Chat~
-        +send(String chatId, String senderId, String text) Future~Message~
+        +startAsBuyer(Item item, String buyerId, String buyerName, String sellerName) Future~String~
+        +startAsSeller(Request request, DateTime sellerMoveOut, String sellerId, String sellerName) Future~String~
+        +watchChat(String chatId) Stream~Chat?~
         +watchMessages(String chatId) Stream~List~Message~~
-        +watchChats(String userId) Stream~List~Chat~~
-        +shareMyNumber(String chatId, String userId) Future~void~
-        +deleteExpired(DateTime now) Future~void~
+        +watchMine(String userId) Stream~List~Chat~~
+        +watchForItem(String itemId, String sellerId) Stream~List~Chat~~
+        +send(Chat chat, String senderId, String text) Future~void~
+        +shareMyNumber(Chat chat, User user) Future~void~
+        +markRead(Chat chat, String userId) Future~void~
     }
 
     class HistoryService {
@@ -1314,7 +1349,7 @@ classDiagram
 | List an item | `ListingService.createDraft()` → `runRecognition()` → `confirmField()` → `publish()` | Item goes from `draft` to `available` (FR-8 to FR-10) |
 | Browse and search | `BrowseService.watchItems(userId, query)` | Items filtered by unit and keyword, sorted by the chosen field and order (FR-13, FR-17, FR-41) |
 | Map | `MapsService.itemsPerUnit()`, `distanceToCampusMiles()`, `openDirections()` | Read only (FR-40) |
-| Chat | `ChatService.openChat()` → `send()` → `shareMyNumber()` | Chat created per item and buyer; contact revealed only after sharing (FR-36) |
+| Chat | `ChatService.startAsBuyer()` or `startAsSeller()` → `send()` → `shareMyNumber()` | Chat created per item and buyer; contact revealed only after sharing (FR-36) |
 | Request | `RequestService.sendRequest()` | New Request (`open`), seller notified (FR-15) |
 | Counter | `counter()` → `respondToCounter()` | Offer added; buyer notified (FR-16) |
 | Accept | `RequestService.accept(requestId, advanceCents)` | Request `accepted`, others `queued`, Deal `awaitingConfirmation` with `confirmBy` 24 hours ahead or at the seller's move-out, whichever is first, Item `accepted` (FR-18, FR-21) |

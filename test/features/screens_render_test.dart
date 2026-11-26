@@ -17,6 +17,7 @@ import 'package:handoff/features/profile/screens/alert_settings_screen.dart';
 import 'package:handoff/features/profile/screens/edit_profile_screen.dart';
 import 'package:handoff/features/profile/screens/help_screen.dart';
 import 'package:handoff/features/profile/screens/profile_screen.dart';
+import 'package:handoff/services/chat_service.dart';
 import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
@@ -88,6 +89,7 @@ void main() {
                 ChangeNotifierProvider.value(value: auth),
                 ChangeNotifierProvider(create: (_) => ProfileController(MockProfileService())),
                 ChangeNotifierProvider(create: (_) => HomeController(addresses, userId: 'u1')),
+                Provider<ChatService>.value(value: MockChatService()),
               ],
               child: MaterialApp.router(
                 theme: AppTheme.light,

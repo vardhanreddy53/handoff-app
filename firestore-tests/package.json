@@ -4,7 +4,7 @@
   "description": "Security rule tests for firestore.rules, run against the local Firestore emulator (NFR-3).",
   "type": "module",
   "scripts": {
-    "test": "PATH=\"$(brew --prefix openjdk@21 2>/dev/null)/bin:$PATH\" firebase emulators:exec --only firestore --project demo-handoff \"node --test\""
+    "test": "PATH=\"$(brew --prefix openjdk@21 2>/dev/null)/bin:$PATH\" firebase emulators:exec --only firestore --project demo-handoff \"$npm_node_execpath --test\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

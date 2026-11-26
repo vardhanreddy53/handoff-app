@@ -14,3 +14,5 @@ setGlobalOptions({ region: "us-central1" });
 
 export { sendSignInEmail, verifySignInCode } from "./auth/signInCode";
 export { cleanUpDeletedUser } from "./auth/cleanUpDeletedUser";
+export { deleteExpiredChats } from "./chat/deleteExpiredChats";
+export { refreshChatDeleteDates } from "./chat/refreshChatDeleteDates";
