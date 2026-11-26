@@ -74,6 +74,7 @@ Each story follows the format "As a [role], I want [action] so that [benefit]," 
 **US-2 (MVP)** As an outgoing tenant, I want to enter my address and unit the way my lease writes them so that my roommates and I end up on the same unit.
 - The street address uses autocomplete so it is saved in one standard format.
 - "Apt #2," "Unit 2," "#2," and "2" are all saved as the same unit, and the form shows the saved value ("Saved as Unit 2").
+- When moving out, I enter my move-out date and time in Boston time. Unsold items expire at that time (FR-25), and buyers must confirm before it (FR-20).
 - If the address or unit already exists, I'm added to it. If not, it's created.
 - Each item shows who listed it, and only that person can edit or remove it.
 
@@ -144,7 +145,7 @@ flowchart TD
     P0 -- No --> F[Home: all my handoffs]
     P1 --> F
     F --> G{Start a handoff as}
-    G -- Moving out --> H[Enter address, unit, and move-out date]
+    G -- Moving out --> H[Enter address, unit, and move-out date and time]
     G -- Moving in --> I[Enter address, unit, and move-in date]
     H --> J{Address exists?}
     I --> J

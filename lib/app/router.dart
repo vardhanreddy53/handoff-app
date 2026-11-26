@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../core/widgets/coming_soon_view.dart';
 import '../core/widgets/loading_view.dart';
+import '../data/models/handoff.dart';
+import '../features/address/controllers/address_controller.dart';
+import '../features/address/screens/add_address_screen.dart';
 import '../features/auth/controllers/auth_controller.dart';
 import '../features/auth/screens/complete_profile_screen.dart';
 import '../features/auth/screens/enter_code_screen.dart';
@@ -13,6 +17,7 @@ import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/profile/screens/help_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
+import '../services/address_service.dart';
 import 'routes.dart';
 
 /// Decides where to send the user before any screen opens.
@@ -61,11 +66,15 @@ GoRouter createRouter(AuthController auth) {
       ),
       GoRoute(path: Routes.help, builder: (_, _) => const HelpScreen()),
       GoRoute(path: Routes.completeProfile, builder: (_, _) => const CompleteProfileScreen()),
-      // The address flow (US-2) replaces this.
+      // The address flow (US-2). `?role=moving-out` or `?role=moving-in`.
       GoRoute(
         path: Routes.newHandoff,
-        builder: (_, state) => ComingSoonView(
-          title: state.uri.queryParameters['role'] == 'moving-in' ? "I'm moving in" : "I'm moving out",
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => AddressController(
+            context.read<AddressService>(),
+            role: HandoffRole.fromRouteParam(state.uri.queryParameters['role']),
+          ),
+          child: const AddAddressScreen(),
         ),
       ),
       StatefulShellRoute.indexedStack(

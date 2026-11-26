@@ -139,8 +139,9 @@ dart pub global activate flutterfire_cli
 firebase login
 flutterfire configure --platforms=android,ios
 
-# 3. Run
-flutter run
+# 3. Run (the Maps key enables address autocomplete and the map;
+#    without it, address search offers a few sample Boston addresses)
+flutter run --dart-define=MAPS_API_KEY=<your-google-maps-api-key>
 ```
 
 ### Quality checks

@@ -1,1 +1,50 @@
-// Interface: HandoffRepository (FR-3).
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../core/constants/firestore_paths.dart';
+import '../models/handoff.dart';
+import 'repository.dart';
+
+/// Each user's handoffs (FR-3).
+///
+/// `findMovingOutBefore` from the class diagram is used only by the scheduled
+/// Cloud Functions (expiry and reminders, FR-25), so it lives in `functions/`.
+abstract interface class HandoffRepository implements Repository<Handoff> {
+  /// The user's active handoffs, soonest move first. Home shows these (FR-3).
+  Stream<List<Handoff>> listForUser(String userId);
+
+  /// The user's active handoff for this unit and role, if they already joined it.
+  Future<Handoff?> findActive(String userId, String unitId, HandoffRole role);
+}
+
+/// `handoffs/{id}`.
+class FirestoreHandoffRepository extends FirestoreRepository<Handoff> implements HandoffRepository {
+  FirestoreHandoffRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.handoffs);
+
+  @override
+  Handoff fromMap(String id, Map<String, dynamic> data) => Handoff.fromMap(id, data);
+
+  @override
+  Map<String, dynamic> toMap(Handoff entity) => entity.toMap();
+
+  @override
+  String idOf(Handoff entity) => entity.id;
+
+  // Filters on userId only and sorts on the phone, so no composite index is needed.
+  @override
+  Stream<List<Handoff>> listForUser(String userId) =>
+      collection.where('userId', isEqualTo: userId).snapshots().map((snapshot) {
+        final handoffs = snapshot.docs.map(fromSnapshot).whereType<Handoff>().where((h) => h.isActive).toList()
+          ..sort((a, b) => a.moveDate.compareTo(b.moveDate));
+        return handoffs;
+      });
+
+  @override
+  Future<Handoff?> findActive(String userId, String unitId, HandoffRole role) async {
+    final result = await collection.where('userId', isEqualTo: userId).where('unitId', isEqualTo: unitId).get();
+    for (final doc in result.docs) {
+      final handoff = fromSnapshot(doc);
+      if (handoff != null && handoff.isActive && handoff.role == role) return handoff;
+    }
+    return null;
+  }
+}

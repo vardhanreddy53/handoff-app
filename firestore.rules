@@ -47,5 +47,63 @@ service cloud.firestore {
     }
 
     // ---- Sai Dheekshit: addresses, units, handoffs, items, requests, deals, checks, payments ----
+
+    // Has this user joined the address? Unit numbers and items are shown only to them (NFR-3).
+    function isMember(addressId) {
+      return verified()
+        && exists(/databases/$(database)/documents/addresses/$(addressId)/members/$(request.auth.uid));
+    }
+
+    // A building. The id is its normalized key, so the same building is never saved twice (FR-5).
+    // Street addresses aren't private, so any verified student can read one. Never edited or deleted.
+    match /addresses/{addressId} {
+      allow read: if verified();
+      allow create: if verified()
+        && request.resource.data.normalizedKey == addressId
+        && request.resource.data.keys().hasOnly(['normalizedKey', 'displayAddress', 'street', 'city',
+             'state', 'zip', 'latitude', 'longitude', 'timeZone', 'createdAt']);
+      allow update, delete: if false;
+
+      // Who has joined this address. Users add only themselves.
+      match /members/{userId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && verified()
+          && request.resource.data.userId == userId;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // An apartment inside an address. Id is `{addressId}_{normalizedUnit}` (FR-5, FR-6).
+    // Address ids never contain "_", so the part before it is the address.
+    // `get` checks the id, because joining reads a unit before it exists (resource is null then).
+    // `list` checks the data, which works for queries filtered by addressId.
+    match /units/{unitId} {
+      allow get: if isMember(unitId.split('_')[0]);
+      allow list: if isMember(resource.data.addressId);
+      allow create: if isMember(request.resource.data.addressId)
+        && unitId == request.resource.data.addressId + '_' + request.resource.data.normalizedUnit
+        && request.resource.data.keys().hasOnly(['addressId', 'normalizedUnit', 'displayLabel', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    // A user's move in or out (FR-3). Only the owner reads or changes it.
+    match /handoffs/{handoffId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId)
+        && isMember(request.resource.data.addressId)
+        && request.resource.data.role in ['movingOut', 'movingIn'];
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.addressId == resource.data.addressId
+        && request.resource.data.unitId == resource.data.unitId
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // Listings. Read access for now, so the address form can count items per unit.
+    // Writes are added with the listing work (Sprint 2).
+    match /items/{itemId} {
+      allow read: if isMember(resource.data.addressId);
+    }
   }
 }

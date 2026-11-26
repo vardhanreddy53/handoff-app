@@ -1,13 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../data/repositories/address_repository.dart';
 import '../data/repositories/auth_gateway.dart';
+import '../data/repositories/handoff_repository.dart';
+import '../data/repositories/places_gateway.dart';
+import '../data/repositories/unit_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../features/auth/controllers/auth_controller.dart';
 import '../features/profile/controllers/profile_controller.dart';
+import '../services/address_service.dart';
 import '../services/auth_service.dart';
 import '../services/profile_service.dart';
 import 'firebase_setup.dart';
@@ -26,12 +32,24 @@ List<SingleChildWidget> buildProviders() {
       ),
     ),
     Provider<UserRepository>(create: (_) => FirestoreUserRepository(FirebaseFirestore.instance)),
+    Provider<PlacesGateway>(create: (_) => _placesGateway()),
+    Provider<AddressRepository>(create: (_) => FirestoreAddressRepository(FirebaseFirestore.instance)),
+    Provider<UnitRepository>(create: (_) => FirestoreUnitRepository(FirebaseFirestore.instance)),
+    Provider<HandoffRepository>(create: (_) => FirestoreHandoffRepository(FirebaseFirestore.instance)),
 
     // Services
     Provider<AuthService>(
       create: (context) => AuthService(gateway: context.read<AuthGateway>(), users: context.read<UserRepository>()),
     ),
     Provider<ProfileService>(create: (context) => ProfileService(users: context.read<UserRepository>())),
+    Provider<AddressService>(
+      create: (context) => AddressService(
+        places: context.read<PlacesGateway>(),
+        addresses: context.read<AddressRepository>(),
+        units: context.read<UnitRepository>(),
+        handoffs: context.read<HandoffRepository>(),
+      ),
+    ),
 
     // App-wide controllers
     ChangeNotifierProvider<AuthController>(create: (context) => AuthController(context.read<AuthService>())),
@@ -39,4 +57,14 @@ List<SingleChildWidget> buildProviders() {
       create: (context) => ProfileController(context.read<ProfileService>()),
     ),
   ];
+}
+
+/// Google Places needs an API key: `flutter run --dart-define=MAPS_API_KEY=...`.
+/// Without one, a few sample Boston addresses are offered instead, so the
+/// address flow still works in development.
+PlacesGateway _placesGateway() {
+  const key = String.fromEnvironment('MAPS_API_KEY');
+  if (key.isNotEmpty) return GooglePlacesGateway(apiKey: key);
+  debugPrint('MAPS_API_KEY is not set. Address search uses sample addresses.');
+  return const DemoPlacesGateway();
 }
