@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
+import 'package:handoff/data/models/request.dart';
 import 'package:handoff/features/my_items/controllers/my_items_controller.dart';
 import 'package:handoff/features/my_items/screens/my_items_screen.dart';
 import 'package:mockito/mockito.dart';
@@ -17,12 +18,14 @@ import '../../mocks.dart';
 void main() {
   late MockListingService listings;
   late MockAddressService addresses;
+  late MockRequestService requests;
   late StreamController<List<Item>> itemStream;
   late StreamController<List<Handoff>> handoffStream;
 
   setUp(() {
     listings = MockListingService();
     addresses = MockAddressService();
+    requests = MockRequestService();
     itemStream = StreamController<List<Item>>.broadcast();
     handoffStream = StreamController<List<Handoff>>.broadcast();
     when(listings.watchSelling('u1')).thenAnswer((_) => itemStream.stream);
@@ -39,7 +42,7 @@ void main() {
       ];
 
   MyItemsController newController({DateTime? now}) {
-    final c = MyItemsController(listings, addresses, userId: 'u1', clock: () => now ?? testNow);
+    final c = MyItemsController(listings, addresses, requests, userId: 'u1', clock: () => now ?? testNow);
     addTearDown(c.dispose);
     return c;
   }
@@ -111,6 +114,8 @@ void main() {
         GoRoute(path: '/listing', builder: (_, state) => Text('Listing ${state.uri.query}')),
         GoRoute(path: '/my-items/item/:id', builder: (_, state) => Text('Manage ${state.pathParameters['id']}')),
         GoRoute(path: '/handoff/new', builder: (_, state) => Text('New handoff ${state.uri.query}')),
+        GoRoute(path: '/my-items/deal/:id', builder: (_, state) => Text('Deal ${state.pathParameters['id']}')),
+        GoRoute(path: '/browse/item/:id', builder: (_, state) => Text('Browse item ${state.pathParameters['id']}')),
       ]);
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(
@@ -169,9 +174,47 @@ void main() {
       handoffStream.add([testHandoff()]);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Listed. Expires Aug 31'));
+      await tester.tap(find.text('Listed. No requests yet. Expires Aug 31'));
       await tester.pumpAndSettle();
       expect(find.text('Manage a1'), findsOneWidget);
+    });
+
+    testWidgets('Selling shows request counts, the accepted buyer, and who is next in line (FR-19, FR-23)',
+        (tester) async {
+      when(requests.watchForSeller('u1')).thenAnswer((_) => Stream.value([
+            testRequest(id: 'r1', status: RequestStatus.accepted, dealId: 'deal1'),
+            testRequest(id: 'r2', buyerName: 'Priya S.', status: RequestStatus.queued, queuePosition: 1),
+            testRequest(id: 'r5'),
+          ]));
+      final accepted = testItem(id: 'i1', published: true)
+        ..markAccepted(requestId: 'r1', buyerId: 'u2', dealId: 'deal1', now: testNow);
+      final c = newController();
+      await pump(tester, c);
+      itemStream.add([accepted]);
+      handoffStream.add([testHandoff()]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waiting for Arjun R. to confirm. Next in line: Priya S.'), findsOneWidget);
+      expect(c.requestCount(accepted), 3);
+    });
+
+    testWidgets('Buying lists your requests; an accepted one opens the deal (FR-20)', (tester) async {
+      when(requests.watchActiveForBuyer('u1')).thenAnswer((_) => Stream.value([
+            testRequest(id: 'mine', buyerId: 'u1', status: RequestStatus.accepted, dealId: 'deal1')
+              ..confirmBy = DateTime.utc(2026, 8, 21, 14),
+            testRequest(id: 'waiting', buyerId: 'u1', type: RequestType.offer, amountCents: 3000),
+          ]));
+      final c = newController();
+      await pump(tester, c);
+      itemStream.add(const []);
+      handoffStream.add([testHandoff(role: HandoffRole.movingIn)]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('YOUR REQUESTS (2)'), findsOneWidget);
+      expect(find.text('Waiting for the seller'), findsOneWidget);
+      await tester.tap(find.text('Accepted. Confirm by Aug 21, 10:00 AM Boston.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deal deal1'), findsOneWidget);
     });
 
     testWidgets('someone not moving out is asked to add their address', (tester) async {

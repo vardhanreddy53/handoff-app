@@ -24,6 +24,11 @@ import '../features/listing/screens/listing_flow_screen.dart';
 import '../features/listing/screens/manage_item_screen.dart';
 import '../features/my_items/controllers/my_items_controller.dart';
 import '../features/my_items/screens/my_items_screen.dart';
+import '../features/requests/controllers/buyer_request_controller.dart';
+import '../features/requests/controllers/offer_accepted_controller.dart';
+import '../features/requests/controllers/requests_controller.dart';
+import '../features/requests/screens/offer_accepted_screen.dart';
+import '../features/requests/screens/requests_screen.dart';
 import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/profile/screens/help_screen.dart';
@@ -31,8 +36,10 @@ import '../features/profile/screens/profile_screen.dart';
 import '../data/repositories/photo_picker.dart';
 import '../services/address_service.dart';
 import '../services/browse_service.dart';
+import '../services/deal_service.dart';
 import '../services/listing_service.dart';
 import '../services/profile_service.dart';
+import '../services/request_service.dart';
 import 'routes.dart';
 
 /// Decides where to send the user before any screen opens.
@@ -134,13 +141,26 @@ GoRouter createRouter(AuthController auth) {
                 // One item a buyer is looking at (FR-14).
                 GoRoute(
                   path: 'item/:itemId',
-                  builder: (context, state) => ChangeNotifierProvider(
-                    create: (_) => ItemDetailController(
-                      context.read<BrowseService>(),
-                      context.read<ListingService>(),
-                      itemId: state.pathParameters['itemId'] ?? '',
-                      userId: auth.user?.id ?? '',
-                    ),
+                  builder: (context, state) => MultiProvider(
+                    providers: [
+                      ChangeNotifierProvider(
+                        create: (_) => ItemDetailController(
+                          context.read<BrowseService>(),
+                          context.read<ListingService>(),
+                          itemId: state.pathParameters['itemId'] ?? '',
+                          userId: auth.user?.id ?? '',
+                        ),
+                      ),
+                      // The buyer's own request on this item (FR-15, FR-16).
+                      ChangeNotifierProvider(
+                        create: (_) => BuyerRequestController(
+                          context.read<RequestService>(),
+                          itemId: state.pathParameters['itemId'] ?? '',
+                          buyerId: auth.user?.id ?? '',
+                          buyerName: auth.user?.name ?? '',
+                        ),
+                      ),
+                    ],
                     child: ItemDetailScreen(ownUnitId: state.uri.queryParameters['unit']),
                   ),
                 ),
@@ -154,6 +174,7 @@ GoRouter createRouter(AuthController auth) {
                 create: (_) => MyItemsController(
                   context.read<ListingService>(),
                   context.read<AddressService>(),
+                  context.read<RequestService>(),
                   userId: auth.user?.id ?? '',
                 ),
                 child: MyItemsScreen(initialTab: MyItemsTab.fromParam(state.uri.queryParameters['tab'])),
@@ -170,6 +191,37 @@ GoRouter createRouter(AuthController auth) {
                       userId: auth.user?.id ?? '',
                     ),
                     child: const ManageItemScreen(),
+                  ),
+                  routes: [
+                    // Every request on the item: counter, accept, next in line (FR-16 to FR-19).
+                    GoRoute(
+                      path: 'requests',
+                      builder: (context, state) => ChangeNotifierProvider(
+                        create: (_) => RequestsController(
+                          context.read<RequestService>(),
+                          context.read<DealService>(),
+                          context.read<ListingService>(),
+                          context.read<ProfileService>(),
+                          itemId: state.pathParameters['itemId'] ?? '',
+                          sellerId: auth.user?.id ?? '',
+                          sellerName: auth.user?.name ?? '',
+                          savedSort: auth.user?.savedRequestSort,
+                        ),
+                        child: const RequestsScreen(),
+                      ),
+                    ),
+                  ],
+                ),
+                // After the seller accepts: confirm, pass, or cancel (FR-20, FR-42).
+                GoRoute(
+                  path: 'deal/:dealId',
+                  builder: (context, state) => ChangeNotifierProvider(
+                    create: (_) => OfferAcceptedController(
+                      context.read<DealService>(),
+                      dealId: state.pathParameters['dealId'] ?? '',
+                      userId: auth.user?.id ?? '',
+                    ),
+                    child: const OfferAcceptedScreen(),
                   ),
                 ),
               ],

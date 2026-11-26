@@ -51,12 +51,24 @@ class ManageItemScreen extends StatelessWidget {
           children: [
             _StatusLine(item: item),
             const SizedBox(height: 12),
+            if (!item.isDraft && item.status != ItemStatus.removed) ...[
+              // Requests, counters, accept, and next in line (FR-16 to FR-19).
+              OutlinedButton.icon(
+                onPressed: () => context.push(Routes.itemRequests(item.id)),
+                icon: const Icon(Icons.forum_outlined),
+                label: const Text('See requests'),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (manage.photoRequests.isNotEmpty && manage.canAddPhoto) ...[
               _PhotoRequestsCard(requests: manage.photoRequests, onAdd: () => _addPhotos(context, manage)),
               const SizedBox(height: 16),
             ],
             if (item.isLocked()) ...[
               _InfoCard(text: "This item is sold. Its price and details can't be changed."),
+              const SizedBox(height: 16),
+            ] else if (item.hasPendingDeal) ...[
+              _InfoCard(text: 'You accepted a request. You can change the item again if the deal falls through.'),
               const SizedBox(height: 16),
             ] else if (!item.isEditable) ...[
               _InfoCard(text: "This item isn't listed anymore."),

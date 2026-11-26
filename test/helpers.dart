@@ -1,10 +1,14 @@
 import 'dart:convert';
 
 import 'package:handoff/data/models/address.dart';
+import 'package:handoff/data/models/advance.dart';
 import 'package:handoff/data/models/ai_draft.dart';
+import 'package:handoff/data/models/deal.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/item.dart';
+import 'package:handoff/data/models/offer.dart';
 import 'package:handoff/data/models/photo.dart';
+import 'package:handoff/data/models/request.dart';
 import 'package:handoff/data/models/user.dart';
 
 final DateTime testNow = DateTime.utc(2026, 8, 20, 14);
@@ -119,4 +123,70 @@ Item testItem({
       ..publish(testNow);
   }
   return item;
+}
+
+/// A buyer's request on [testItem] (`i1`, sold by `u1`), from someone moving into Unit 2.
+Request testRequest({
+  String id = 'r1',
+  String buyerId = 'u2',
+  String buyerName = 'Arjun R.',
+  RequestStatus status = RequestStatus.open,
+  RequestType type = RequestType.buy,
+  int amountCents = 4000,
+  String? message,
+  String unitLabel = 'Unit 2',
+  bool sameUnit = true,
+  DateTime? createdAt,
+  int? queuePosition,
+  String? dealId,
+}) {
+  final at = createdAt ?? testNow;
+  return Request(
+    id: id,
+    itemId: 'i1',
+    sellerId: 'u1',
+    buyerId: buyerId,
+    buyerHandoffId: 'h-$buyerId',
+    buyerUnitId: sameUnit ? testUnitId : '${testAddressId}_9',
+    buyerName: buyerName,
+    buyerUnitLabel: unitLabel,
+    buyerMoveDate: DateTime.utc(2026, 9, 1, 16),
+    itemTitle: 'Full-size bed frame',
+    isSameUnit: sameUnit,
+    type: type,
+    offers: [Offer(from: OfferParty.buyer, amountCents: amountCents, message: message, createdAt: at)],
+    createdAt: at,
+    status: status,
+    queuePosition: queuePosition,
+    dealId: dealId,
+  );
+}
+
+/// An accepted deal on `i1` for request `r1`, with a 24-hour window from [testNow].
+Deal testDeal({
+  String id = 'deal1',
+  int advanceCents = 0,
+  DealStatus status = DealStatus.awaitingConfirmation,
+  List<String> queued = const [],
+  DateTime? confirmBy,
+}) {
+  return Deal(
+    id: id,
+    itemId: 'i1',
+    requestId: 'r1',
+    sellerId: 'u1',
+    buyerId: 'u2',
+    sellerHandoffId: 'h1',
+    buyerHandoffId: 'h-u2',
+    isSameUnit: true,
+    agreedPriceCents: 4000,
+    advance: Advance(requestedCents: advanceCents),
+    createdAt: testNow,
+    confirmBy: confirmBy ?? testNow.add(const Duration(hours: 24)),
+    queuedRequestIds: queued,
+    itemTitle: 'Full-size bed frame',
+    sellerName: 'Maya C.',
+    buyerName: 'Arjun R.',
+    status: status,
+  );
 }

@@ -3,6 +3,7 @@
 
 import '../../core/utils/validators.dart';
 import 'browse_sort.dart';
+import 'request_sort.dart';
 
 /// Which push alerts the user wants (FR-4, FR-30). Stored inside the User document.
 class NotificationPreferences {
@@ -87,6 +88,7 @@ class User {
     this.timeZone = '',
     this.notificationPrefs = const NotificationPreferences(),
     this.savedBrowseSort,
+    this.savedRequestSort,
     List<String> deviceTokens = const [],
   }) : deviceTokens = List.of(deviceTokens);
 
@@ -103,6 +105,9 @@ class User {
 
   /// The Browse sort the user asked to remember, or null for the default (FR-17).
   BrowseSort? savedBrowseSort;
+
+  /// The Requests sort the seller asked to remember, or null for the default (FR-17).
+  RequestSort? savedRequestSort;
 
   /// Firebase Cloud Messaging device tokens for push alerts. Unrelated to the advance.
   final List<String> deviceTokens;
@@ -147,6 +152,7 @@ class User {
         'timeZone': timeZone,
         'notificationPrefs': notificationPrefs.toMap(),
         'savedBrowseSort': savedBrowseSort?.toMap(),
+        'savedRequestSort': savedRequestSort?.toMap(),
         'deviceTokens': deviceTokens,
         'createdAt': createdAt,
         'lastActiveAt': lastActiveAt,
@@ -165,6 +171,7 @@ class User {
       timeZone: map['timeZone'] as String? ?? '',
       notificationPrefs: NotificationPreferences.fromMap(map['notificationPrefs'] as Map<String, dynamic>?),
       savedBrowseSort: BrowseSort.fromMap(map['savedBrowseSort']),
+      savedRequestSort: RequestSort.fromMap(map['savedRequestSort']),
       deviceTokens: (map['deviceTokens'] as List?)?.whereType<String>().toList() ?? const [],
       createdAt: createdAt,
       lastActiveAt: map['lastActiveAt'] as DateTime? ?? createdAt,

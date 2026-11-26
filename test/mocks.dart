@@ -2,19 +2,23 @@
 //   dart run build_runner build
 import 'package:handoff/data/repositories/address_repository.dart';
 import 'package:handoff/data/repositories/auth_gateway.dart';
+import 'package:handoff/data/repositories/deal_repository.dart';
 import 'package:handoff/data/repositories/handoff_repository.dart';
 import 'package:handoff/data/repositories/item_repository.dart';
 import 'package:handoff/data/repositories/photo_picker.dart';
 import 'package:handoff/data/repositories/photo_request_repository.dart';
 import 'package:handoff/data/repositories/photo_storage.dart';
 import 'package:handoff/data/repositories/places_gateway.dart';
+import 'package:handoff/data/repositories/request_repository.dart';
 import 'package:handoff/data/repositories/unit_repository.dart';
 import 'package:handoff/services/address_service.dart';
 import 'package:handoff/data/repositories/user_repository.dart';
 import 'package:handoff/services/auth_service.dart';
+import 'package:handoff/services/deal_service.dart';
 import 'package:handoff/services/browse_service.dart';
 import 'package:handoff/services/listing_service.dart';
 import 'package:handoff/services/profile_service.dart';
+import 'package:handoff/services/request_service.dart';
 import 'package:handoff/services/vision_service.dart';
 import 'package:mockito/annotations.dart';
 
@@ -34,6 +38,10 @@ import 'package:mockito/annotations.dart';
   MockSpec<PhotoPicker>(),
   MockSpec<VisionService>(),
   MockSpec<ListingService>(),
+  MockSpec<RequestRepository>(),
+  MockSpec<DealRepository>(),
+  MockSpec<RequestService>(),
+  MockSpec<DealService>(),
   MockSpec<BrowseService>(),
 ])
 export 'mocks.mocks.dart';

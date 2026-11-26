@@ -9,6 +9,7 @@ import 'package:handoff/features/browse/controllers/browse_controller.dart';
 import 'package:handoff/features/browse/controllers/item_detail_controller.dart';
 import 'package:handoff/features/browse/screens/browse_screen.dart';
 import 'package:handoff/features/browse/screens/item_detail_screen.dart';
+import 'package:handoff/features/requests/controllers/buyer_request_controller.dart';
 import 'package:handoff/features/browse/screens/sort_sheet.dart';
 import 'package:handoff/data/models/browse_sort.dart';
 import 'package:mockito/mockito.dart';
@@ -76,6 +77,14 @@ void main() {
                 ),
                 ChangeNotifierProvider(
                   create: (_) => ItemDetailController(browse, MockListingService(), itemId: 'bed', userId: buyerId),
+                ),
+                ChangeNotifierProvider(
+                  create: (_) => BuyerRequestController(
+                    MockRequestService(),
+                    itemId: 'bed',
+                    buyerId: buyerId,
+                    buyerName: 'Arjun R.',
+                  ),
                 ),
               ],
               child: MaterialApp(

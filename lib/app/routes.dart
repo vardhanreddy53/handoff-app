@@ -43,6 +43,12 @@ abstract final class Routes {
   /// The seller's page for one item (FR-11), under the My items tab.
   static String manageItem(String itemId) => '$myItems/item/$itemId';
 
+  /// The seller's Requests page for one item (FR-16 to FR-19).
+  static String itemRequests(String itemId) => '${manageItem(itemId)}/requests';
+
+  /// One deal after the seller accepts: confirm, pass, or cancel (FR-20, FR-42).
+  static String deal(String dealId) => '$myItems/deal/$dealId';
+
   /// My items, opened on Buying or Selling.
   static String myItemsTab({required bool selling}) => '$myItems?tab=${selling ? 'selling' : 'buying'}';
 
