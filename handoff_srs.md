@@ -245,7 +245,7 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-27 | Move-in undo | The system shall let buyers undo a move-in confirmation within 24 hours. | Backlog | US-7 |
 | FR-28 | Closing the handoff | The system shall let the buyer mark the balance paid, recording how they paid (Venmo, Zelle, or cash), and let the seller confirm it. The payment-method buttons only record the method and do not open any app (see FR-29). | MVP | US-7 |
 | FR-29 | Payment shortcuts | The system shall open Venmo or Zelle with the amount filled in. | Backlog | US-7 |
-| FR-30 | Notifications | The system shall send push alerts for every change on a user's handoffs, each with an action, following the user's alert settings. | MVP | US-5, US-6 |
+| FR-30 | Notifications | The system shall send push alerts for every change on a user's handoffs, each with an action, following the user's alert settings. | Backlog | US-5, US-6 |
 | FR-31 | Listing reports | The system shall let users report a listing and hide it until it is reviewed. | MVP | US-4 |
 | FR-32 | User reports | The system shall let users report another user from their profile. | Backlog | US-4 |
 | FR-33 | Reliability record | The system shall show completed handoffs and cancellations on profiles. | Backlog | US-6 |
@@ -253,7 +253,7 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 | FR-35 | Ads | The system shall show banner ads only on Browse and My items. | Backlog | None |
 | FR-36 | In-app chat | The system shall provide a temporary chat for each item and buyer, with contact details hidden until a user taps "Share my number." | MVP | US-8 |
 | FR-37 | Localization | The system shall support languages other than English. | Backlog | None |
-| FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo, a phone number, and whether to turn on push alerts, after a user's first sign-in. | MVP | US-1 |
+| FR-38 | Profile setup | The system shall ask for a display name, and optionally a photo, and a phone number, after a user's first sign-in. | MVP | US-1 |
 | FR-39 | History | The system shall list a user's past handoffs with each item bought, sold, or expired, its amount, its date, and how it ended. | MVP | US-1 |
 | FR-40 | Map view | The system shall show the address on a map with its distance to Northeastern's Boston campus and the number of items in each unit, and open directions. | MVP | US-4 |
 | FR-41 | Search | The system shall let buyers search the items at their address by keyword in the title, category, and description. | MVP | US-4 |
