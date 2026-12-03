@@ -35,7 +35,6 @@ About 70% of Boston leases turn over on **September 1**. Outgoing tenants have d
 | 💵 | **Advance** | Sellers can ask for a small advance to lock in a serious buyer, and buyers can ask to change it. Payments happen outside the app |
 | ✅ | **Move-in check** | On move-in day, check each item against the seller's photos. The balance adjusts automatically for anything missing |
 | 🗂️ | **History** | Look back at past handoffs: every item bought or sold, its amount, and how it ended |
-| 🔔 | **Real-time alerts** | Push notifications for every change, shown in Boston time and your local time |
 | 🌗 | **Accessible by design** | Light and dark themes, WCAG 2.1 AA contrast, screen-reader labels, and plain language |
 
 > Handoff **never processes, holds, or refunds money**. All payments are made directly between students.
