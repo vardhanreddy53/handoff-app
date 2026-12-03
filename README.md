@@ -143,6 +143,10 @@ flutterfire configure --platforms=android,ios
 #    map view shows the building's details without the map. The key needs
 #    Places API (New), Maps SDK for iOS, and Maps SDK for Android enabled)
 flutter run --dart-define=MAPS_API_KEY=<your-google-maps-api-key>
+
+# Or keep your keys in secrets.json (git-ignored; copy secrets.example.json):
+flutter run --dart-define-from-file=secrets.json
+# (in VS Code, Run and Debug -> "Handoff" does the same)
 ```
 
 ### Quality checks

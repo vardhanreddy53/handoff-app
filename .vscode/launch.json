@@ -1,0 +1,21 @@
+{
+  // Run and Debug configurations for VS Code (Dart and Flutter extensions).
+  // "Handoff" reads keys from secrets.json, which is git-ignored:
+  // copy secrets.example.json to secrets.json and fill it in.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Handoff",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file=secrets.json"]
+    },
+    {
+      "name": "Handoff (no keys: sample addresses, no map)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}
