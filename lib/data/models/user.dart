@@ -5,7 +5,10 @@ import '../../core/utils/validators.dart';
 import 'browse_sort.dart';
 import 'request_sort.dart';
 
-/// Which push alerts the user wants (FR-4, FR-30). Stored inside the User document.
+/// Which push alerts the user wants (FR-30). Stored inside the User document.
+///
+/// Push alerts are Backlog, so nothing in the app shows or changes these yet.
+/// They stay in the User document so the choices are ready when alerts are built.
 class NotificationPreferences {
   const NotificationPreferences({
     this.pushEnabled = true,
@@ -121,9 +124,8 @@ class User {
   static bool isNortheasternEmail(String email) => Validators.isNortheasternEmail(email);
 
   /// First sign-in setup (FR-38).
-  void completeProfile(String name, String? photoUrl, String? phone, bool pushEnabled) {
+  void completeProfile(String name, String? photoUrl, String? phone) {
     updateProfile(name, photoUrl, phone);
-    notificationPrefs = notificationPrefs.setPushEnabled(pushEnabled);
     profileComplete = true;
   }
 

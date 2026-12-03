@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/core/errors/app_exception.dart';
-import 'package:handoff/data/models/user.dart';
 import 'package:handoff/features/profile/controllers/profile_controller.dart';
 import 'package:mockito/mockito.dart';
 
@@ -21,14 +20,13 @@ void main() {
       userId: anyNamed('userId'),
       name: anyNamed('name'),
       phone: anyNamed('phone'),
-      pushEnabled: anyNamed('pushEnabled'),
     )).thenAnswer((_) async => testUser());
 
-    final ok = await controller.completeProfile(userId: 'u1', name: 'Arjun R.', phone: '', pushEnabled: true);
+    final ok = await controller.completeProfile(userId: 'u1', name: 'Arjun R.', phone: '');
 
     expect(ok, isTrue);
     expect(controller.busy, isFalse);
-    verify(service.completeProfile(userId: 'u1', name: 'Arjun R.', phone: '', pushEnabled: true));
+    verify(service.completeProfile(userId: 'u1', name: 'Arjun R.', phone: ''));
   });
 
   test('shows the service error and can clear it', () async {
@@ -44,9 +42,10 @@ void main() {
   });
 
   test('unexpected errors become a plain message', () async {
-    when(service.updateAlertSettings(any, any)).thenThrow(StateError('internal'));
+    when(service.updateProfile(userId: anyNamed('userId'), name: anyNamed('name'), phone: anyNamed('phone')))
+        .thenThrow(StateError('internal'));
 
-    final ok = await controller.updateAlertSettings('u1', const NotificationPreferences());
+    final ok = await controller.updateProfile(userId: 'u1', name: 'Arjun');
 
     expect(ok, isFalse);
     expect(controller.error?.message, AppException.generic.message);
