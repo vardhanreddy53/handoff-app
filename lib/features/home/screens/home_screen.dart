@@ -12,6 +12,9 @@ import '../controllers/home_controller.dart';
 
 /// Wireframe 02. Every handoff the user is part of, and buttons to start a new one (FR-3).
 ///
+/// A user has one move-out and one move-in at most: each card can be deleted,
+/// and a start button is off while the user already has a move in that role.
+///
 /// Needs a [HomeController] above it in the tree. Card stats ("2 bought",
 /// "3 unsold") are added once deals and requests exist.
 class HomeScreen extends StatelessWidget {
@@ -83,7 +86,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Semantics(header: true, child: Text('Start a new handoff', style: theme.textTheme.titleLarge)),
             const SizedBox(height: 12),
-            const Row(
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -92,15 +95,17 @@ class HomeScreen extends StatelessWidget {
                     title: "I'm moving out",
                     subtitle: "List what you're leaving",
                     role: HandoffRole.movingOut,
+                    taken: home.activeFor(HandoffRole.movingOut) != null,
                   ),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _StartCard(
                     icon: Icons.move_to_inbox_outlined,
                     title: "I'm moving in",
                     subtitle: 'See items at your address',
                     role: HandoffRole.movingIn,
+                    taken: home.activeFor(HandoffRole.movingIn) != null,
                   ),
                 ),
               ],
@@ -111,7 +116,7 @@ class HomeScreen extends StatelessWidget {
               child: ListTile(
                 leading: Icon(Icons.help_outline, color: theme.colorScheme.onPrimaryContainer),
                 title: Text(
-                  'New here? See how a handoff works in 4 steps.',
+                  'New here? See how a handoff works, step by step.',
                   style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
                 ),
                 trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onPrimaryContainer),
@@ -150,6 +155,7 @@ class _HandoffCard extends StatelessWidget {
     final days = handoff.daysUntilMove(now);
     final place = [handoff.addressLabel, handoff.unitLabel].where((p) => p.isNotEmpty).join(', ');
     final expiringSoon = movingOut && days >= 0 && days <= 3;
+    final deleting = context.watch<HomeController>().deletingId == handoff.id;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -160,26 +166,45 @@ class _HandoffCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '$role, $date',
-                      style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '$role, $date',
+                            style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                          ),
+                        ),
+                        Text(
+                          countdown(days),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    countdown(days),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
+                  if (deleting)
+                    const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Delete this move',
+                      icon: const Icon(Icons.delete_outline),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _confirmDelete(context, place),
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -214,6 +239,30 @@ class _HandoffCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, String place) async {
+    final home = context.read<HomeController>();
+    final messenger = ScaffoldMessenger.of(context);
+    final movingOut = handoff.isMovingOut;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this move?'),
+        content: Text(
+          movingOut
+              ? 'Your unsold items at $place come off Browse. Then you can add a different move-out.'
+              : 'Your open requests for $place are withdrawn. Then you can add a different move-in.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final error = await home.delete(handoff);
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'Move deleted.')));
   }
 }
 
@@ -269,32 +318,52 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
+/// "I'm moving out" or "I'm moving in". Off when [taken]: the user already
+/// has a move in this role, since a person moves out of (or into) one place.
 class _StartCard extends StatelessWidget {
-  const _StartCard({required this.icon, required this.title, required this.subtitle, required this.role});
+  const _StartCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.role,
+    this.taken = false,
+  });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final HandoffRole role;
+  final bool taken;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('${Routes.newHandoff}?role=${role.routeParam}'),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(child: Icon(icon, color: theme.colorScheme.primary)),
-              const SizedBox(height: 12),
-              Text(title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
+    final faded = theme.colorScheme.onSurface.withValues(alpha: 0.5);
+    // One screen-reader item: "I'm moving out, button", dimmed when taken.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: !taken,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: taken ? null : () => context.push('${Routes.newHandoff}?role=${role.routeParam}'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(child: Icon(icon, color: taken ? faded : theme.colorScheme.primary)),
+                  const SizedBox(height: 12),
+                  Text(title, style: theme.textTheme.titleMedium?.copyWith(color: taken ? faded : null)),
+                  const SizedBox(height: 4),
+                  Text(
+                    taken ? 'You already have one. Delete it above to add another.' : subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

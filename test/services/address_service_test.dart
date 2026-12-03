@@ -26,7 +26,7 @@ void main() {
     when(units.getOrCreate(any)).thenAnswer(
       (inv) async => (unit: inv.positionalArguments.first as Unit, created: !unitExists),
     );
-    when(handoffs.findActive(any, any, any)).thenAnswer((_) async => existingHandoff);
+    when(handoffs.findActiveForRole(any, any)).thenAnswer((_) async => existingHandoff);
     when(handoffs.create(any)).thenAnswer((_) async => 'h1');
     when(units.listForAddress(addressId)).thenAnswer(
       (_) async => [
@@ -127,6 +127,75 @@ void main() {
       expect(updated.id, 'h0');
       expect(updated.moveDate, moveOut);
       expect(result.handoff.id, 'h0');
+    });
+
+    group('one move-out and one move-in at a time', () {
+      Handoff current(HandoffRole role, {String street = '75-peterborough-st-02215', String unit = '5'}) => Handoff(
+            id: 'h0',
+            userId: 'u1',
+            addressId: street,
+            unitId: '${street}_$unit',
+            role: role,
+            moveDate: DateTime.utc(2026, 8, 30, 16),
+            createdAt: testNow,
+            addressLabel: '75 Peterborough St',
+            unitLabel: 'Unit $unit',
+          );
+
+      test('refuses a second move-out before joining the new address', () async {
+        stubJoin(existingHandoff: current(HandoffRole.movingOut));
+
+        await expectLater(
+          service.join(
+            userId: 'u1',
+            suggestion: testSuggestion(),
+            rawUnit: '2',
+            role: HandoffRole.movingOut,
+            moveDate: moveOut,
+          ),
+          throwsA(isA<AppException>()
+              .having((e) => e.kind, 'kind', AppErrorKind.validation)
+              .having((e) => e.message, 'message',
+                  "You're already moving out of 75 Peterborough St, Unit 5. Delete that move on Home to add a different one.")),
+        );
+        verify(handoffs.findActiveForRole('u1', HandoffRole.movingOut));
+        verifyNever(addresses.getOrCreate(any));
+        verifyNever(addresses.addMember(any, any));
+        verifyNever(handoffs.create(any));
+      });
+
+      test('refuses a second move-in, even in another unit of the same building', () async {
+        stubJoin(existingHandoff: current(HandoffRole.movingIn, street: addressId, unit: '3'));
+
+        await expectLater(
+          service.join(
+            userId: 'u1',
+            suggestion: testSuggestion(),
+            rawUnit: '2',
+            role: HandoffRole.movingIn,
+            moveDate: moveOut,
+          ),
+          throwsA(isA<AppException>().having((e) => e.message, 'message', startsWith("You're already moving into"))),
+        );
+        verifyNever(handoffs.create(any));
+      });
+
+      test('a move-out does not block a move-in', () async {
+        stubJoin();
+        when(handoffs.findActiveForRole('u1', HandoffRole.movingIn)).thenAnswer((_) async => null);
+
+        final result = await service.join(
+          userId: 'u1',
+          suggestion: testSuggestion(),
+          rawUnit: '2',
+          role: HandoffRole.movingIn,
+          moveDate: moveOut,
+        );
+
+        verify(handoffs.findActiveForRole('u1', HandoffRole.movingIn));
+        expect(result.handoff.role, HandoffRole.movingIn);
+        verify(handoffs.create(any));
+      });
     });
 
     final invalid = <String, ({String unit, HandoffRole role, DateTime date})>{

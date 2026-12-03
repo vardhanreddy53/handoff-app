@@ -50,6 +50,7 @@ import '../services/address_service.dart';
 import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/deal_service.dart';
+import '../services/handoff_service.dart';
 import '../services/history_service.dart';
 import '../services/listing_service.dart';
 import '../services/move_in_service.dart';
@@ -160,7 +161,11 @@ GoRouter createRouter(AuthController auth) {
             GoRoute(
               path: Routes.home,
               builder: (context, _) => ChangeNotifierProvider(
-                create: (_) => HomeController(context.read<AddressService>(), userId: auth.user?.id ?? ''),
+                create: (_) => HomeController(
+                  context.read<AddressService>(),
+                  handoffService: context.read<HandoffService>(),
+                  userId: auth.user?.id ?? '',
+                ),
                 child: const HomeScreen(),
               ),
             ),
