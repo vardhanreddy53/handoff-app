@@ -139,8 +139,14 @@ firebase login
 flutterfire configure --platforms=android,ios
 
 # 3. Run (the Maps key enables address autocomplete and the map;
-#    without it, address search offers a few sample Boston addresses)
+#    without it, address search offers a few sample Boston addresses and the
+#    map view shows the building's details without the map. The key needs
+#    Places API (New), Maps SDK for iOS, and Maps SDK for Android enabled)
 flutter run --dart-define=MAPS_API_KEY=<your-google-maps-api-key>
+
+# Or keep your keys in secrets.json (git-ignored; copy secrets.example.json):
+flutter run --dart-define-from-file=secrets.json
+# (in VS Code, Run and Debug -> "Handoff" does the same)
 ```
 
 ### Quality checks

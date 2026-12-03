@@ -32,6 +32,7 @@ import '../services/browse_service.dart';
 import '../services/chat_service.dart';
 import '../services/history_service.dart';
 import '../services/listing_service.dart';
+import '../services/maps_service.dart';
 import '../services/move_in_service.dart';
 import '../services/payment_service.dart';
 import '../services/profile_service.dart';
@@ -118,6 +119,7 @@ List<SingleChildWidget> buildProviders() {
         payments: context.read<BalancePaymentRepository>(),
       ),
     ),
+    Provider<MapsService>(create: (context) => MapsService(addresses: context.read<AddressRepository>())),
     Provider<ReportService>(create: (context) => ReportService(reports: context.read<ReportRepository>())),
     Provider<ChatService>(
       create: (context) => ChatService(chats: context.read<ChatRepository>(), handoffs: context.read<HandoffRepository>()),

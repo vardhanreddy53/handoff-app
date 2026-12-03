@@ -7,13 +7,17 @@ import '../../../core/widgets/item_photo.dart';
 import '../../../data/models/browse_sort.dart';
 import '../../../data/models/handoff.dart';
 import '../../../data/models/item.dart';
+import '../../../services/maps_service.dart';
 import '../controllers/browse_controller.dart';
+import '../controllers/building_map_controller.dart';
+import 'building_map_view.dart';
 import 'sort_sheet.dart';
 
 /// Wireframe 05. Items from every unit at the address the user is moving into,
-/// with search, unit filters, and sorting (FR-13, FR-17, FR-41).
+/// with search, unit filters, and sorting (FR-13, FR-17, FR-41). The List / Map
+/// switch shows the building on a map instead (FR-40, [BuildingMapView]).
 ///
-/// Needs a [BrowseController] above it. The map view (FR-40) comes in Sprint 4.
+/// Needs a [BrowseController] above it, and a [MapsService] for the map.
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
 
@@ -88,7 +92,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               sliver: SliverList.list(
                 children: [
-                  Semantics(header: true, child: Text('Browse', style: theme.textTheme.headlineMedium)),
+                  // Wraps at large text sizes instead of overflowing (NFR-6).
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      Semantics(header: true, child: Text('Browse', style: theme.textTheme.headlineMedium)),
+                      if (handoff != null) _ListMapSwitch(browse: browse),
+                    ],
+                  ),
                   if (handoff != null) ...[
                     const SizedBox(height: 4),
                     InkWell(
@@ -108,96 +122,139 @@ class _BrowseScreenState extends State<BrowseScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _search,
-                    onChanged: browse.search,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Search beds, desks, lamps',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: browse.keyword.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                _search.clear();
-                                browse.search('');
-                              },
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _UnitChips(browse: browse),
-                  const SizedBox(height: 4),
-                  // Wraps onto two lines at large text sizes instead of overflowing (NFR-6).
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(browse.loading ? '' : '${items.length} ${items.length == 1 ? 'item' : 'items'}',
-                            style: muted),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _openSort(browse),
-                        iconAlignment: IconAlignment.end,
-                        icon: const Icon(Icons.expand_more),
-                        label: Text(browse.sort.label),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
                 ],
               ),
             ),
-            if (browse.error != null)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: _Message(
-                  text: browse.error!.message,
-                  action: TextButton(onPressed: browse.retry, child: const Text('Try again')),
-                ),
-              )
-            else if (browse.loading)
-              const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
-            else if (items.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: _Message(
-                  text: browse.keyword.isNotEmpty || browse.unitId != null
-                      ? 'No items match. Try another word or unit.'
-                      : 'Nothing is listed at this address yet. Check back as people get ready to move out.',
-                ),
-              )
-            else
+            if (browse.showMap && handoff != null)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverLayoutBuilder(
-                  builder: (context, constraints) => SliverGrid.builder(
-                    itemCount: items.length,
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 240,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: BrowseItemCard.heightFor(
-                        width: constraints.crossAxisExtent,
-                        textScaler: MediaQuery.textScalerOf(context),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                sliver: SliverToBoxAdapter(
+                  child: ChangeNotifierProvider(
+                    key: ValueKey(handoff.addressId),
+                    create: (context) =>
+                        BuildingMapController(context.read<MapsService>(), addressId: handoff.addressId),
+                    child: const BuildingMapView(),
+                  ),
+                ),
+              )
+            else ...[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                sliver: SliverList.list(
+                  children: [
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _search,
+                      onChanged: browse.search,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search beds, desks, lamps',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: browse.keyword.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  _search.clear();
+                                  browse.search('');
+                                },
+                              ),
                       ),
                     ),
-                    itemBuilder: (context, i) => BrowseItemCard(
-                      item: items[i],
-                      ownUnit: browse.isOwnUnit(items[i]),
-                      onTap: () => context.push(Routes.browseItem(items[i].id, ownUnitId: browse.handoff?.unitId)),
+                    const SizedBox(height: 12),
+                    _UnitChips(browse: browse),
+                    const SizedBox(height: 4),
+                    // Wraps onto two lines at large text sizes instead of overflowing (NFR-6).
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            browse.loading ? '' : '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                            style: muted,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _openSort(browse),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(Icons.expand_more),
+                          label: Text(browse.sort.label),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                ),
+              ),
+              if (browse.error != null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _Message(
+                    text: browse.error!.message,
+                    action: TextButton(onPressed: browse.retry, child: const Text('Try again')),
+                  ),
+                )
+              else if (browse.loading)
+                const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+              else if (items.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _Message(
+                    text: browse.keyword.isNotEmpty || browse.unitId != null
+                        ? 'No items match. Try another word or unit.'
+                        : 'Nothing is listed at this address yet. Check back as people get ready to move out.',
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  sliver: SliverLayoutBuilder(
+                    builder: (context, constraints) => SliverGrid.builder(
+                      itemCount: items.length,
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 240,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: BrowseItemCard.heightFor(
+                          width: constraints.crossAxisExtent,
+                          textScaler: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                      itemBuilder: (context, i) => BrowseItemCard(
+                        item: items[i],
+                        ownUnit: browse.isOwnUnit(items[i]),
+                        onTap: () => context.push(Routes.browseItem(items[i].id, ownUnitId: browse.handoff?.unitId)),
+                      ),
                     ),
                   ),
                 ),
-              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "List" or "Map" (FR-40).
+class _ListMapSwitch extends StatelessWidget {
+  const _ListMapSwitch({required this.browse});
+
+  final BrowseController browse;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, icon: Icon(Icons.grid_view), label: Text('List')),
+        ButtonSegment(value: true, icon: Icon(Icons.map_outlined), label: Text('Map')),
+      ],
+      selected: {browse.showMap},
+      onSelectionChanged: (selected) => browse.setShowMap(selected.first),
     );
   }
 }

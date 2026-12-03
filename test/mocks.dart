@@ -24,6 +24,7 @@ import 'package:handoff/services/browse_service.dart';
 import 'package:handoff/services/chat_service.dart';
 import 'package:handoff/services/history_service.dart';
 import 'package:handoff/services/listing_service.dart';
+import 'package:handoff/services/maps_service.dart';
 import 'package:handoff/services/move_in_service.dart';
 import 'package:handoff/services/payment_service.dart';
 import 'package:handoff/services/profile_service.dart';
@@ -63,5 +64,6 @@ import 'package:mockito/annotations.dart';
   MockSpec<ChatService>(),
   MockSpec<ReportRepository>(),
   MockSpec<ReportService>(),
+  MockSpec<MapsService>(),
 ])
 export 'mocks.mocks.dart';
