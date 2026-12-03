@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
+import 'package:handoff/core/theme/theme_controller.dart';
 import 'package:handoff/core/utils/time_formatter.dart';
 import 'package:handoff/data/models/handoff.dart';
 import 'package:handoff/data/models/user.dart';
@@ -86,6 +87,7 @@ void main() {
               providers: [
                 ChangeNotifierProvider.value(value: auth),
                 ChangeNotifierProvider(create: (_) => ProfileController(MockProfileService())),
+                ChangeNotifierProvider(create: (_) => ThemeController(load: () async => null, save: (_) async {})),
                 ChangeNotifierProvider(
                   create: (_) => HomeController(addresses, handoffService: MockHandoffService(), userId: 'u1'),
                 ),

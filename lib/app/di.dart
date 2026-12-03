@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../core/theme/theme_controller.dart';
+
 import '../data/repositories/address_repository.dart';
 import '../data/repositories/balance_payment_repository.dart';
 import '../data/repositories/chat_repository.dart';
@@ -146,6 +148,8 @@ List<SingleChildWidget> buildProviders() {
     ),
 
     // App-wide controllers
+    // Light, dark, or the phone's setting, chosen in Profile (NFR-6).
+    ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController()),
     ChangeNotifierProvider<AuthController>(create: (context) => AuthController(context.read<AuthService>())),
     ChangeNotifierProvider<ProfileController>(
       create: (context) => ProfileController(context.read<ProfileService>()),
