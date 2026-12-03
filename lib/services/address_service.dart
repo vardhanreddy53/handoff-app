@@ -59,6 +59,10 @@ class AddressService {
   /// yet, and starts their Handoff (FR-5, FR-6). If they already have an active
   /// Handoff for this unit and role, its move date is updated instead.
   ///
+  /// A person moves out of one place and into one place, so a user has at
+  /// most one active Handoff per role. Adding a different unit in a role they
+  /// already have is refused until they delete that Handoff on Home.
+  ///
   /// [moveDate] is a UTC instant: the exact move-out time for moving out, or
   /// noon Boston time on the move-in day for moving in.
   Future<JoinResult> join({
@@ -84,13 +88,20 @@ class AddressService {
       throw const AppException('Pick a move-in date that is today or later.', kind: AppErrorKind.validation);
     }
 
-    final (address: address, created: addressCreated) =
-        await _addresses.getOrCreate(Address.fromSuggestion(suggestion, now));
+    final newAddress = Address.fromSuggestion(suggestion, now);
+    // Checked before joining, so a refused address isn't joined at all.
+    final current = await _handoffs.findActiveForRole(userId, role);
+    if (current != null && current.unitId != Unit.idFor(newAddress.id, normalizedUnit)) {
+      throw _alreadyHave(current);
+    }
+
+    final (address: address, created: addressCreated) = await _addresses.getOrCreate(newAddress);
     // Join before reading units: security rules only show units to members (NFR-3).
     await _addresses.addMember(address.id, userId);
     final (unit: unit, created: unitCreated) = await _units.getOrCreate(Unit.create(address.id, rawUnit, now));
 
-    var handoff = await _handoffs.findActive(userId, unit.id, role);
+    if (current != null && current.unitId != unit.id) throw _alreadyHave(current);
+    var handoff = current;
     if (handoff != null) {
       handoff.changeMoveDate(moveDate);
       await _handoffs.update(handoff);
@@ -138,6 +149,16 @@ class AddressService {
         return _compareUnits(a.displayLabel, b.displayLabel);
       });
     return summaries;
+  }
+
+  static AppException _alreadyHave(Handoff current) {
+    final place = '${current.addressLabel}, ${current.unitLabel}';
+    return AppException(
+      current.isMovingOut
+          ? "You're already moving out of $place. Delete that move on Home to add a different one."
+          : "You're already moving into $place. Delete that move on Home to add a different one.",
+      kind: AppErrorKind.validation,
+    );
   }
 
   /// The user's active handoffs, soonest move first (FR-3). Home shows these.

@@ -44,10 +44,12 @@ Handoff handoff({
 
 void main() {
   late MockAddressService addresses;
+  late MockHandoffService handoffService;
   late StreamController<List<Handoff>> stream;
 
   setUp(() {
     addresses = MockAddressService();
+    handoffService = MockHandoffService();
     stream = StreamController<List<Handoff>>.broadcast();
     when(addresses.watchHandoffs('u1')).thenAnswer((_) => stream.stream);
   });
@@ -56,7 +58,7 @@ void main() {
 
   group('HomeController', () {
     test('loads, then shows the handoffs as they change', () async {
-      final home = HomeController(addresses, userId: 'u1');
+      final home = HomeController(addresses, handoffService: handoffService, userId: 'u1');
       expect(home.loading, isTrue);
 
       stream.add([handoff(moveDate: now)]);
@@ -71,7 +73,7 @@ void main() {
     });
 
     test('shows a plain error and recovers on retry (NFR-10)', () async {
-      final home = HomeController(addresses, userId: 'u1');
+      final home = HomeController(addresses, handoffService: handoffService, userId: 'u1');
       stream.addError(Exception('offline'));
       await pumpEventQueue();
       expect(home.error?.kind, AppErrorKind.network);
@@ -85,8 +87,30 @@ void main() {
       home.dispose();
     });
 
+    test('knows which roles are taken, so their start buttons are off', () async {
+      final home = HomeController(addresses, handoffService: handoffService, userId: 'u1');
+      stream.add([handoff(id: 'in', moveDate: now)]);
+      await pumpEventQueue();
+
+      expect(home.activeFor(HandoffRole.movingIn)?.id, 'in');
+      expect(home.activeFor(HandoffRole.movingOut), isNull);
+      home.dispose();
+    });
+
+    test('delete passes on the reason it was refused', () async {
+      final home = HomeController(addresses, handoffService: handoffService, userId: 'u1');
+      final move = handoff(moveDate: now);
+      when(handoffService.delete(move, userId: 'u1')).thenThrow(
+        const AppException('You have a deal for this move. Finish or cancel it first.', kind: AppErrorKind.validation),
+      );
+
+      expect(await home.delete(move), 'You have a deal for this move. Finish or cancel it first.');
+      expect(home.deletingId, isNull);
+      home.dispose();
+    });
+
     test('ignores updates after it is disposed', () async {
-      final home = HomeController(addresses, userId: 'u1')..dispose();
+      final home = HomeController(addresses, handoffService: handoffService, userId: 'u1')..dispose();
       stream.add([handoff(moveDate: now)]);
       await pumpEventQueue();
       expect(home.handoffs, isEmpty);
@@ -115,7 +139,7 @@ void main() {
         GoRoute(
           path: '/',
           builder: (_, _) => ChangeNotifierProvider(
-            create: (_) => HomeController(addresses, userId: 'u1'),
+            create: (_) => HomeController(addresses, handoffService: handoffService, userId: 'u1'),
             child: HomeScreen(now: () => now),
           ),
         ),
@@ -201,6 +225,71 @@ void main() {
       expect(find.text('Moves out Aug 31, 6:00 PM Boston'), findsOneWidget);
     });
 
+    testWidgets('a role you already have can\'t be started again', (tester) async {
+      await pump(tester);
+      stream.add([handoff(id: 'out', role: HandoffRole.movingOut, moveDate: TimeFormatter.bostonToUtc(2026, 9, 20, 12))]);
+      await tester.pump();
+
+      expect(find.text('You already have one. Delete it above to add another.'), findsOneWidget);
+      expect(find.text('See items at your address'), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp("^I'm moving out"))),
+        isSemantics(isButton: true, isEnabled: false, hasEnabledState: true),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(RegExp("^I'm moving in"))),
+        isSemantics(isButton: true, isEnabled: true, hasEnabledState: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('Delete asks first, then deletes the move', (tester) async {
+      final move = handoff(id: 'in', moveDate: TimeFormatter.bostonToUtc(2026, 9, 1, 12));
+      when(handoffService.delete(any, userId: anyNamed('userId'))).thenAnswer((_) async {});
+      await tester.pumpWidget(const SizedBox());
+      await pumpWithScaffold(tester, users, auth, addresses, handoffService);
+      stream.add([move]);
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Delete this move'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this move?'), findsOneWidget);
+      expect(find.textContaining('Your open requests for 242 Mission Hill Ave, Unit 2 are withdrawn'), findsOneWidget);
+
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+      verifyNever(handoffService.delete(any, userId: anyNamed('userId')));
+
+      await tester.tap(find.byTooltip('Delete this move'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      verify(handoffService.delete(move, userId: 'u1'));
+      expect(find.text('Move deleted.'), findsOneWidget);
+    });
+
+    testWidgets('a refused delete says why', (tester) async {
+      final move = handoff(id: 'out', role: HandoffRole.movingOut, moveDate: TimeFormatter.bostonToUtc(2026, 9, 20, 12));
+      when(handoffService.delete(any, userId: anyNamed('userId'))).thenThrow(const AppException(
+        'An item from this move is in a deal. Finish or cancel the deal first.',
+        kind: AppErrorKind.validation,
+      ));
+      await pumpWithScaffold(tester, users, auth, addresses, handoffService);
+      stream.add([move]);
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Delete this move'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Your unsold items at 242 Mission Hill Ave, Unit 2 come off Browse'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('An item from this move is in a deal. Finish or cancel the deal first.'), findsOneWidget);
+    });
+
     testWidgets('no expiry warning for moving in, or for a move-out far away', (tester) async {
       await pump(tester);
       stream.add([
@@ -213,4 +302,34 @@ void main() {
       expect(find.text('Tomorrow'), findsOneWidget);
     });
   });
+}
+
+/// Home inside a Scaffold host, so snackbars from the Delete flow have somewhere to show.
+Future<void> pumpWithScaffold(
+  WidgetTester tester,
+  StreamController<User?> users,
+  AuthController auth,
+  MockAddressService addresses,
+  MockHandoffService handoffService,
+) async {
+  users.add(testUser()..timeZone = 'America/New_York');
+  final router = GoRouter(routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, _) => ChangeNotifierProvider(
+        create: (_) => HomeController(addresses, handoffService: handoffService, userId: 'u1'),
+        child: HomeScreen(now: () => now),
+      ),
+    ),
+  ]);
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: auth),
+        Provider<ChatService>.value(value: MockChatService()),
+      ],
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ),
+  );
+  await tester.pump();
 }

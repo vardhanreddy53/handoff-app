@@ -51,7 +51,8 @@ class HelpScreen extends StatelessWidget {
     HelpStep('Add your address', HelpRole.everyone, 'Add your street address, unit, and move date.', [
       'On Home, tap "I\'m moving out" or "I\'m moving in".',
       'Everyone with the same street address sees the same items, whatever their unit.',
-      'Moving out and moving in at the same time? Add both.',
+      'You can have one move-out and one move-in at a time. Moving out and moving in at once? Add both.',
+      'Added the wrong place? Delete that move on Home, then add the right one.',
     ]),
     HelpStep('List your items', HelpRole.movingOut, 'Take photos, check what the app fills in, and set a price.', [
       'In My items, open Selling and tap "Add item". Add up to 5 photos.',

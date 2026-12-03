@@ -86,7 +86,9 @@ void main() {
               providers: [
                 ChangeNotifierProvider.value(value: auth),
                 ChangeNotifierProvider(create: (_) => ProfileController(MockProfileService())),
-                ChangeNotifierProvider(create: (_) => HomeController(addresses, userId: 'u1')),
+                ChangeNotifierProvider(
+                  create: (_) => HomeController(addresses, handoffService: MockHandoffService(), userId: 'u1'),
+                ),
                 Provider<ChatService>.value(value: MockChatService()),
               ],
               child: MaterialApp.router(

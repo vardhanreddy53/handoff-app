@@ -30,6 +30,7 @@ import '../services/auth_service.dart';
 import '../services/deal_service.dart';
 import '../services/browse_service.dart';
 import '../services/chat_service.dart';
+import '../services/handoff_service.dart';
 import '../services/history_service.dart';
 import '../services/listing_service.dart';
 import '../services/maps_service.dart';
@@ -131,6 +132,16 @@ List<SingleChildWidget> buildProviders() {
         handoffs: context.read<HandoffRepository>(),
         storage: context.read<PhotoStorage>(),
         vision: context.read<VisionService>(),
+      ),
+    ),
+    Provider<HandoffService>(
+      create: (context) => HandoffService(
+        handoffs: context.read<HandoffRepository>(),
+        items: context.read<ItemRepository>(),
+        requests: context.read<RequestRepository>(),
+        deals: context.read<DealRepository>(),
+        listings: context.read<ListingService>(),
+        requestService: context.read<RequestService>(),
       ),
     ),
 

@@ -51,6 +51,7 @@ import 'package:handoff/services/auth_service.dart' as _i21;
 import 'package:handoff/services/browse_service.dart' as _i48;
 import 'package:handoff/services/chat_service.dart' as _i51;
 import 'package:handoff/services/deal_service.dart' as _i40;
+import 'package:handoff/services/handoff_service.dart' as _i55;
 import 'package:handoff/services/history_service.dart' as _i46;
 import 'package:handoff/services/listing_service.dart' as _i36;
 import 'package:handoff/services/maps_service.dart' as _i54;
@@ -739,6 +740,16 @@ class MockHandoffRepository extends _i1.Mock implements _i28.HandoffRepository {
     _i8.HandoffRole? role,
   ) => (super.noSuchMethod(
     Invocation.method(#findActive, [userId, unitId, role]),
+    returnValue: _i11.Future<_i8.Handoff?>.value(),
+    returnValueForMissingStub: _i11.Future<_i8.Handoff?>.value(),
+  ) as _i11.Future<_i8.Handoff?>);
+
+  @override
+  _i11.Future<_i8.Handoff?> findActiveForRole(
+    String? userId,
+    _i8.HandoffRole? role,
+  ) => (super.noSuchMethod(
+    Invocation.method(#findActiveForRole, [userId, role]),
     returnValue: _i11.Future<_i8.Handoff?>.value(),
     returnValueForMissingStub: _i11.Future<_i8.Handoff?>.value(),
   ) as _i11.Future<_i8.Handoff?>);
@@ -2669,4 +2680,17 @@ class MockMapsService extends _i1.Mock implements _i54.MapsService {
     returnValue: _i11.Future<void>.value(),
     returnValueForMissingStub: _i11.Future<void>.value(),
   ) as _i11.Future<void>);
+}
+
+/// A class which mocks [HandoffService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockHandoffService extends _i1.Mock implements _i55.HandoffService {
+  @override
+  _i11.Future<void> delete(_i8.Handoff? handoff, {required String? userId}) =>
+      (super.noSuchMethod(
+        Invocation.method(#delete, [handoff], {#userId: userId}),
+        returnValue: _i11.Future<void>.value(),
+        returnValueForMissingStub: _i11.Future<void>.value(),
+      ) as _i11.Future<void>);
 }
