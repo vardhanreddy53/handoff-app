@@ -6,7 +6,7 @@ import '../../../app/routes.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../auth/controllers/auth_controller.dart';
 
-/// Profile tab (FR-4): edit profile, alert settings, History, help, sign out, delete account.
+/// Profile tab (FR-4): edit profile, History, help, sign out, delete account.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -85,11 +85,6 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 16),
             const Divider(),
             _Row(icon: Icons.edit_outlined, label: 'Edit profile', onTap: () => context.push(Routes.editProfile)),
-            _Row(
-              icon: Icons.notifications_outlined,
-              label: 'Alert settings',
-              onTap: () => context.push(Routes.alertSettings),
-            ),
             _Row(icon: Icons.history, label: 'History', onTap: () => context.push(Routes.history)),
             _Row(icon: Icons.help_outline, label: 'How Handoff works', onTap: () => context.push(Routes.help)),
             const Divider(),

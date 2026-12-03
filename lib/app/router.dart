@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../core/widgets/coming_soon_view.dart';
 import '../core/widgets/loading_view.dart';
 import '../data/models/handoff.dart';
 import '../features/address/controllers/address_controller.dart';
@@ -41,7 +40,6 @@ import '../features/requests/controllers/offer_accepted_controller.dart';
 import '../features/requests/controllers/requests_controller.dart';
 import '../features/requests/screens/offer_accepted_screen.dart';
 import '../features/requests/screens/requests_screen.dart';
-import '../features/profile/screens/alert_settings_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/profile/controllers/history_controller.dart';
 import '../features/profile/screens/help_screen.dart';
@@ -338,15 +336,11 @@ GoRouter createRouter(AuthController auth) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: Routes.alerts, builder: (_, _) => const ComingSoonView(title: 'Alerts', showAppBar: false)),
-          ]),
-          StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.profile,
               builder: (_, _) => const ProfileScreen(),
               routes: [
                 GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
-                GoRoute(path: 'alerts', builder: (_, _) => const AlertSettingsScreen()),
                 // Past handoffs with every item bought, sold, or expired (FR-39).
                 GoRoute(
                   path: 'history',
@@ -364,7 +358,8 @@ GoRouter createRouter(AuthController auth) {
   );
 }
 
-/// The bottom tab bar that stays on screen across Home, Browse, My items, Alerts, and Profile.
+/// The bottom tab bar that stays on screen across Home, Browse, My items, and Profile.
+/// (An Alerts tab comes with push alerts, FR-30, which is Backlog.)
 class _TabShell extends StatelessWidget {
   const _TabShell({required this.shell});
 
@@ -384,11 +379,6 @@ class _TabShell extends StatelessWidget {
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
             label: 'My items',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.notifications_outlined),
-            selectedIcon: Icon(Icons.notifications),
-            label: 'Alerts',
           ),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],

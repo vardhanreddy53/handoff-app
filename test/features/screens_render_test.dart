@@ -13,7 +13,6 @@ import 'package:handoff/features/auth/screens/enter_code_screen.dart';
 import 'package:handoff/features/home/controllers/home_controller.dart';
 import 'package:handoff/features/home/screens/home_screen.dart';
 import 'package:handoff/features/profile/controllers/profile_controller.dart';
-import 'package:handoff/features/profile/screens/alert_settings_screen.dart';
 import 'package:handoff/features/profile/screens/edit_profile_screen.dart';
 import 'package:handoff/features/profile/screens/help_screen.dart';
 import 'package:handoff/features/profile/screens/profile_screen.dart';
@@ -31,7 +30,6 @@ void main() {
     'Home': HomeScreen(now: () => TimeFormatter.bostonToUtc(2026, 8, 29, 12)),
     'Profile': const ProfileScreen(),
     'Edit profile': const EditProfileScreen(),
-    'Alert settings': const AlertSettingsScreen(),
     'Help': const HelpScreen(),
     'Complete profile': const CompleteProfileScreen(),
     'Enter code': EnterCodeScreen(now: () => testNow),

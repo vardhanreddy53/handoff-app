@@ -17,22 +17,21 @@ void main() {
     service = ProfileService(users: users);
   });
 
-  test('completeProfile saves name, phone, and push choice', () async {
+  test('completeProfile saves name and phone and marks the profile done', () async {
     when(users.getById('u1')).thenAnswer((_) async => testUser(name: '', profileComplete: false));
 
-    final user = await service.completeProfile(userId: 'u1', name: 'Arjun R.', phone: '6175550142', pushEnabled: false);
+    final user = await service.completeProfile(userId: 'u1', name: 'Arjun R.', phone: '6175550142');
 
     final saved = verify(users.update(captureAny)).captured.single as User;
     expect(saved.name, 'Arjun R.');
     expect(saved.phone, '6175550142');
-    expect(saved.notificationPrefs.pushEnabled, isFalse);
     expect(saved.profileComplete, isTrue);
     expect(user, same(saved));
   });
 
   test('rejects a blank name or bad phone without saving', () async {
     await expectLater(
-      service.completeProfile(userId: 'u1', name: ' ', pushEnabled: true),
+      service.completeProfile(userId: 'u1', name: ' '),
       throwsA(isA<AppException>().having((e) => e.kind, 'kind', AppErrorKind.validation)),
     );
     await expectLater(
@@ -53,16 +52,6 @@ void main() {
     expect(saved.profileComplete, isTrue);
   });
 
-  test('updateAlertSettings saves the new preferences', () async {
-    when(users.getById('u1')).thenAnswer((_) async => testUser());
-    const prefs = NotificationPreferences(messages: false, reminders: false);
-
-    await service.updateAlertSettings('u1', prefs);
-
-    final saved = verify(users.update(captureAny)).captured.single as User;
-    expect(saved.notificationPrefs, prefs);
-  });
-
   test('saveBrowseSort remembers or clears the sort (FR-17)', () async {
     when(users.getById('u1')).thenAnswer((_) async => testUser());
     const newest = BrowseSort(BrowseSortField.dateListed, SortOrder.descending);
@@ -77,7 +66,7 @@ void main() {
   test('throws notFound when the user document is missing', () async {
     when(users.getById('u1')).thenAnswer((_) async => null);
     await expectLater(
-      service.updateAlertSettings('u1', const NotificationPreferences()),
+      service.saveBrowseSort('u1', null),
       throwsA(isA<AppException>().having((e) => e.kind, 'kind', AppErrorKind.notFound)),
     );
   });

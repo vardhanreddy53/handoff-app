@@ -427,13 +427,11 @@ class MockProfileService extends _i1.Mock implements _i22.ProfileService {
     required String? userId,
     required String? name,
     String? phone,
-    required bool? pushEnabled,
   }) => (super.noSuchMethod(
     Invocation.method(#completeProfile, [], {
       #userId: userId,
       #name: name,
       #phone: phone,
-      #pushEnabled: pushEnabled,
     }),
     returnValue: _i11.Future<_i3.User>.value(
       _FakeUser_1(
@@ -442,7 +440,6 @@ class MockProfileService extends _i1.Mock implements _i22.ProfileService {
           #userId: userId,
           #name: name,
           #phone: phone,
-          #pushEnabled: pushEnabled,
         }),
       ),
     ),
@@ -453,7 +450,6 @@ class MockProfileService extends _i1.Mock implements _i22.ProfileService {
           #userId: userId,
           #name: name,
           #phone: phone,
-          #pushEnabled: pushEnabled,
         }),
       ),
     ),
@@ -488,26 +484,6 @@ class MockProfileService extends _i1.Mock implements _i22.ProfileService {
           #name: name,
           #phone: phone,
         }),
-      ),
-    ),
-  ) as _i11.Future<_i3.User>);
-
-  @override
-  _i11.Future<_i3.User> updateAlertSettings(
-    String? userId,
-    _i3.NotificationPreferences? prefs,
-  ) => (super.noSuchMethod(
-    Invocation.method(#updateAlertSettings, [userId, prefs]),
-    returnValue: _i11.Future<_i3.User>.value(
-      _FakeUser_1(
-        this,
-        Invocation.method(#updateAlertSettings, [userId, prefs]),
-      ),
-    ),
-    returnValueForMissingStub: _i11.Future<_i3.User>.value(
-      _FakeUser_1(
-        this,
-        Invocation.method(#updateAlertSettings, [userId, prefs]),
       ),
     ),
   ) as _i11.Future<_i3.User>);

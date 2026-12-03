@@ -15,12 +15,10 @@ abstract final class Routes {
   static const String home = '/home';
   static const String browse = '/browse';
   static const String myItems = '/my-items';
-  static const String alerts = '/alerts';
   static const String profile = '/profile';
 
   // Under Profile
   static const String editProfile = '/profile/edit';
-  static const String alertSettings = '/profile/alerts';
   static const String history = '/profile/history';
 
   /// Starting a handoff. Add `?role=moving-out` or `?role=moving-in` (the address flow).

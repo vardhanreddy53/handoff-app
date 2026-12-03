@@ -19,7 +19,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
-  bool _pushEnabled = true;
 
   @override
   void dispose() {
@@ -36,7 +35,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           userId: user.id,
           name: _name.text,
           phone: _phone.text,
-          pushEnabled: _pushEnabled,
         );
     // On success the router opens Home by itself.
   }
@@ -107,14 +105,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   labelText: 'Phone (optional)',
                   helperText: 'Hidden. Shared only if you choose to in a chat.',
                 ),
-              ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Push alerts'),
-                subtitle: const Text('Requests, offers, and deadlines'),
-                value: _pushEnabled,
-                onChanged: (value) => setState(() => _pushEnabled = value),
               ),
               if (profile.error != null) ...[
                 const SizedBox(height: 8),

@@ -30,13 +30,12 @@ void main() {
       expect(user.deviceTokens, isEmpty);
     });
 
-    test('completeProfile sets name, phone, push alerts, and marks the profile done', () {
+    test('completeProfile sets name and phone and marks the profile done', () {
       final user = testUser(name: '', profileComplete: false);
-      user.completeProfile('  Arjun R. ', null, ' 6175550142 ', false);
+      user.completeProfile('  Arjun R. ', null, ' 6175550142 ');
 
       expect(user.name, 'Arjun R.');
       expect(user.phone, '6175550142');
-      expect(user.notificationPrefs.pushEnabled, isFalse);
       expect(user.profileComplete, isTrue);
     });
 
