@@ -59,6 +59,12 @@ void main() {
     when(photoRequests.findOpenForItem(any, sellerId: anyNamed('sellerId'))).thenAnswer((_) async => []);
   });
 
+  test('prepareDrafting gets the vision model ready in the background', () {
+    when(vision.prepare()).thenAnswer((_) async {});
+    service.prepareDrafting();
+    verify(vision.prepare()).called(1);
+  });
+
   group('createDraft (FR-8, FR-9)', () {
     test('uploads the photos, drafts the listing, and saves a draft item', () async {
       stubUploads();

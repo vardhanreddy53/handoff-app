@@ -39,6 +39,8 @@ class ListingController extends ChangeNotifier {
     this.handoffId,
     this.draftId,
   }) : _activeHandoffId = handoffId {
+    // A new item will need a draft; get the model ready while photos are taken.
+    if (handoffId != null) _service.prepareDrafting();
     _load();
   }
 

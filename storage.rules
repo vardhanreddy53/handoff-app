@@ -30,6 +30,12 @@ service firebase.storage {
       allow delete: if verified() && request.auth.uid == userId;
     }
 
+    // models/{file}: the on-device drafting model (Gemma, FR-9). Any verified
+    // student can download it; it's uploaded from the console, never the app.
+    match /models/{fileName} {
+      allow read: if verified();
+    }
+
     // ---- Sai Vardhan: profile photos ----
   }
 }

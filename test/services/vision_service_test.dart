@@ -1,68 +1,251 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/data/models/ai_draft.dart';
 import 'package:handoff/data/models/item.dart';
+import 'package:handoff/data/repositories/draft_writer.dart';
+import 'package:handoff/data/repositories/item_detector.dart';
 import 'package:handoff/services/vision_service.dart';
 
 import '../helpers.dart';
 
-AiDraft parse(Object? json) => GeminiVisionService.parseDraft(
-      json is String ? json : jsonEncode(json),
-      modelName: 'm',
-      now: testNow,
-    );
+/// Returns one sighting per photo, in order.
+class FakeDetector implements ItemDetector {
+  FakeDetector(this.sightings);
 
-void main() {
-  test('reads title, category, and description with confidences (FR-9)', () {
-    final draft = parse({
-      'recognized': true,
-      'title': 'Window AC unit',
-      'category': 'airConditioner',
-      'description': 'White window unit. Cools a bedroom.',
-      'titleConfidence': 0.95,
-      'categoryConfidence': 0.6,
-      'descriptionConfidence': 1.4,
-    });
+  final List<Sighting> sightings;
+  int calls = 0;
 
-    expect(draft.recognitionFailed, isFalse);
-    expect(draft.field(AiDraft.titleField)!.suggestedValue, 'Window AC unit');
-    expect(draft.field(AiDraft.categoryField)!.suggestedValue, 'airConditioner');
-    expect(draft.field(AiDraft.categoryField)!.isUnsure(), isTrue);
-    expect(draft.field(AiDraft.descriptionField)!.confidence, 1, reason: 'clamped to 0..1');
-    expect(draft.unconfirmedCount(), 3);
-    expect(draft.fields.map((f) => f.name), isNot(contains('price')), reason: 'never a price (FR-10)');
-  });
+  @override
+  Future<Sighting> look(Uint8List jpeg) async => sightings[calls++];
+}
 
-  test('an unknown category becomes Other and is marked unsure', () {
-    final draft = parse({'recognized': true, 'title': 'Lava lamp', 'category': 'lamp', 'titleConfidence': 0.9});
-    final category = draft.field(AiDraft.categoryField)!;
-    expect(category.suggestedValue, ItemCategory.other.name);
-    expect(category.isUnsure(), isTrue);
-    expect(draft.field(AiDraft.descriptionField)!.isUnsure(), isTrue, reason: 'empty description');
-  });
+class FakeWriter implements DraftWriter {
+  FakeWriter({this.ready = true, this.reply = '', this.error, this.hang = false});
 
-  test('a long title is shortened to the limit', () {
-    final draft = parse({'recognized': true, 'title': 'A' * 80, 'category': 'desk'});
-    expect(draft.field(AiDraft.titleField)!.suggestedValue, hasLength(Item.maxTitleLength));
-  });
+  bool ready;
+  String reply;
+  Object? error;
+  bool hang;
+  int prepares = 0;
+  String? lastPrompt;
 
-  for (final entry in {
-    'not recognized': {'recognized': false, 'title': 'Cat'},
-    'no title': {'recognized': true, 'title': '  '},
-    'not JSON': 'Sorry, I cannot help with that.',
-    'a list': [1, 2],
-    'empty': '',
-  }.entries) {
-    test('${entry.key} becomes a failed draft', () {
-      final draft = parse(entry.value);
-      expect(draft.recognitionFailed, isTrue);
-      expect(draft.errorMessage, GeminiVisionService.notRecognizedMessage);
-      expect(draft.fields, isEmpty);
-    });
+  @override
+  String get modelName => 'gemma-test';
+
+  @override
+  Future<bool> isReady() async => ready;
+
+  @override
+  Future<void> prepare() async {
+    prepares++;
+    if (error != null) throw error!;
   }
 
-  test('null text becomes a failed draft', () {
-    expect(GeminiVisionService.parseDraft(null, modelName: 'm', now: testNow).recognitionFailed, isTrue);
+  @override
+  Future<String> write(String prompt, Map<String, Object?> schema) {
+    lastPrompt = prompt;
+    if (hang) return Completer<String>().future;
+    if (error != null) return Future.error(error!);
+    return Future.value(reply);
+  }
+}
+
+Sighting seen(Map<String, double> labels) =>
+    Sighting(objectFound: true, labels: [for (final e in labels.entries) SeenLabel(e.key, e.value)]);
+
+String gemma({bool recognized = true, String title = 'Wooden desk', String category = 'desk', String? description}) =>
+    jsonEncode({
+      'recognized': recognized,
+      'title': title,
+      'category': category,
+      'description': description ?? 'A wooden desk with drawers.',
+    });
+
+final photo = Uint8List.fromList([1, 2, 3]);
+
+OnDeviceVisionService service(FakeDetector detector, FakeWriter writer) =>
+    OnDeviceVisionService(detector: detector, writer: writer, clock: () => testNow);
+
+String value(AiDraft d, String field) => d.field(field)!.suggestedValue;
+double confidence(AiDraft d, String field) => d.field(field)!.confidence;
+
+void main() {
+  group('with Gemma ready', () {
+    test('drafts from ML Kit labels; confidence comes from the labels (FR-9)', () async {
+      final writer = FakeWriter(reply: gemma());
+      final draft = await service(FakeDetector([seen({'Desk': 0.92, 'Wood': 0.8, 'Drawer': 0.6})]), writer)
+          .recognizeItem([photo]);
+
+      expect(draft.recognitionFailed, isFalse);
+      expect(draft.modelName, 'gemma-test');
+      expect(value(draft, AiDraft.titleField), 'Wooden desk');
+      expect(value(draft, AiDraft.categoryField), 'desk');
+      expect(confidence(draft, AiDraft.categoryField), 0.92, reason: 'backed by the Desk label');
+      expect(draft.field(AiDraft.titleField)!.isUnsure(), isFalse);
+      expect(draft.field(AiDraft.descriptionField)!.isUnsure(), isTrue,
+          reason: "Gemma can't see the photo, so the seller checks the description");
+      expect(draft.fields.map((f) => f.name), isNot(contains('price')), reason: 'never a price (FR-10)');
+      expect(writer.lastPrompt, contains('- Desk (0.92)'));
+      expect(writer.lastPrompt, contains('airConditioner'), reason: 'lists every category');
+    });
+
+    test('labels from every photo are merged at their best confidence', () async {
+      final writer = FakeWriter(reply: gemma());
+      await service(
+        FakeDetector([
+          seen({'Desk': 0.7, 'Room': 0.99}),
+          seen({'Desk': 0.9, 'Lamp': 0.55}),
+        ]),
+        writer,
+      ).recognizeItem([photo, photo]);
+
+      expect(writer.lastPrompt, contains('- Desk (0.90)'));
+      expect(writer.lastPrompt, isNot(contains('Desk (0.70)')));
+      expect(writer.lastPrompt, isNot(contains('Room')), reason: 'labels about the room are dropped');
+    });
+
+    test('a category the labels do not back up is marked unsure', () async {
+      final draft = await service(
+        FakeDetector([seen({'Desk': 0.92})]),
+        FakeWriter(reply: gemma(title: 'Side table', category: 'table')),
+      ).recognizeItem([photo]);
+
+      expect(value(draft, AiDraft.categoryField), 'table');
+      expect(draft.field(AiDraft.categoryField)!.isUnsure(), isTrue);
+      expect(draft.field(AiDraft.titleField)!.isUnsure(), isTrue, reason: 'no label in the title');
+    });
+
+    test('an unknown category becomes Other and is unsure', () async {
+      final draft = await service(FakeDetector([seen({'Desk': 0.9})]), FakeWriter(reply: gemma(category: 'lamp')))
+          .recognizeItem([photo]);
+      expect(value(draft, AiDraft.categoryField), ItemCategory.other.name);
+      expect(confidence(draft, AiDraft.categoryField), 0);
+    });
+
+    test('a long title is shortened to the limit', () async {
+      final draft = await service(FakeDetector([seen({'Desk': 0.9})]), FakeWriter(reply: gemma(title: 'A' * 80)))
+          .recognizeItem([photo]);
+      expect(value(draft, AiDraft.titleField), hasLength(Item.maxTitleLength));
+    });
+
+    test('JSON with text or code fences around it is still read', () async {
+      final draft = await service(
+        FakeDetector([seen({'Desk': 0.9})]),
+        FakeWriter(reply: '```json\n${gemma()}\n```'),
+      ).recognizeItem([photo]);
+      expect(value(draft, AiDraft.titleField), 'Wooden desk');
+    });
+
+    test('Gemma saying "not recognized" fails only when ML Kit saw nothing household', () async {
+      final notHousehold = await service(
+        FakeDetector([seen({'Cat': 0.95, 'Whiskers': 0.8})]),
+        FakeWriter(reply: gemma(recognized: false)),
+      ).recognizeItem([photo]);
+      expect(notHousehold.recognitionFailed, isTrue);
+      expect(notHousehold.errorMessage, OnDeviceVisionService.notRecognizedMessage);
+
+      final couch = await service(
+        FakeDetector([seen({'Couch': 0.88})]),
+        FakeWriter(reply: gemma(recognized: false)),
+      ).recognizeItem([photo]);
+      expect(couch.recognitionFailed, isFalse, reason: 'ML Kit clearly saw a couch');
+      expect(value(couch, AiDraft.categoryField), 'sofa');
+    });
+
+    for (final entry in {
+      'not JSON': 'Sorry, I cannot help with that.',
+      'no title': gemma(title: '  '),
+      'a list': '[1, 2]',
+      'empty': '',
+    }.entries) {
+      test('${entry.key} from Gemma falls back to the labels', () async {
+        final draft = await service(FakeDetector([seen({'Couch': 0.88})]), FakeWriter(reply: entry.value))
+            .recognizeItem([photo]);
+        expect(draft.modelName, OnDeviceVisionService.labelsModelName);
+        expect(value(draft, AiDraft.titleField), 'Couch');
+      });
+    }
+
+    test('an error from Gemma falls back to the labels', () async {
+      final draft = await service(FakeDetector([seen({'Couch': 0.88})]), FakeWriter(error: StateError('GPU')))
+          .recognizeItem([photo]);
+      expect(draft.modelName, OnDeviceVisionService.labelsModelName);
+    });
+
+    test('a slow Gemma falls back to the labels (NFR-1)', () async {
+      final draft = await OnDeviceVisionService(
+        detector: FakeDetector([seen({'Couch': 0.88})]),
+        writer: FakeWriter(hang: true),
+        writeTimeout: const Duration(milliseconds: 10),
+        clock: () => testNow,
+      ).recognizeItem([photo]);
+      expect(draft.modelName, OnDeviceVisionService.labelsModelName);
+    });
+  });
+
+  group('before Gemma is downloaded', () {
+    test('drafts a title and category from the labels and starts the download', () async {
+      final writer = FakeWriter(ready: false);
+      final draft = await service(FakeDetector([seen({'Furniture': 0.95, 'Couch': 0.88})]), writer)
+          .recognizeItem([photo]);
+
+      expect(draft.modelName, OnDeviceVisionService.labelsModelName);
+      expect(value(draft, AiDraft.titleField), 'Couch', reason: 'the first label that names a category');
+      expect(value(draft, AiDraft.categoryField), 'sofa');
+      expect(confidence(draft, AiDraft.categoryField), 0.88);
+      expect(value(draft, AiDraft.descriptionField), isEmpty);
+      expect(draft.field(AiDraft.descriptionField)!.isUnsure(), isTrue);
+      expect(writer.lastPrompt, isNull, reason: 'Gemma is not asked');
+      expect(writer.prepares, 1);
+    });
+
+    test('nothing household in the labels is a failed draft', () async {
+      final draft = await service(FakeDetector([seen({'Cat': 0.95})]), FakeWriter(ready: false))
+          .recognizeItem([photo]);
+      expect(draft.recognitionFailed, isTrue);
+    });
+  });
+
+  test('no labels at all is a failed draft, without asking Gemma', () async {
+    final writer = FakeWriter(reply: gemma());
+    final draft = await service(FakeDetector([const Sighting(objectFound: false)]), writer).recognizeItem([photo]);
+    expect(draft.recognitionFailed, isTrue);
+    expect(writer.lastPrompt, isNull);
+  });
+
+  test('prepare never throws', () async {
+    final writer = FakeWriter(error: Exception('offline'));
+    await service(FakeDetector([]), writer).prepare();
+    expect(writer.prepares, 1);
+  });
+
+  group('guessCategory', () {
+    ItemCategory? guess(String label) => OnDeviceVisionService.guessCategory([SeenLabel(label, 0.9)])?.category;
+
+    test('matches whole words only', () {
+      expect(guess('Coffee table'), ItemCategory.table);
+      expect(guess('Tablecloth'), isNull);
+      expect(guess('Bedroom'), isNull);
+      expect(guess('Bed'), ItemCategory.bed);
+      expect(guess('Air conditioner'), ItemCategory.airConditioner);
+      expect(guess('Couch'), ItemCategory.sofa);
+      expect(guess('Bookcase'), ItemCategory.shelving);
+    });
+
+    test('a mattress is a mattress, not a bed', () {
+      expect(guess('Mattress'), ItemCategory.mattress);
+    });
+  });
+
+  test('mergeLabels keeps the best confidence of each label, most likely first', () {
+    final merged = MlKitItemDetector.mergeLabels(const [
+      SeenLabel('Desk', 0.6),
+      SeenLabel('Wood', 0.7),
+      SeenLabel('desk', 0.9),
+    ]);
+    expect(merged.map((l) => (l.text, l.confidence)), [('desk', 0.9), ('Wood', 0.7)]);
   });
 }
