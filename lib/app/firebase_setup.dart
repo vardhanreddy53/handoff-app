@@ -24,8 +24,7 @@ Future<void> initFirebase() async {
 }
 
 /// App Check proves requests come from our real app, so nobody can use the
-/// project's keys to run Gemini or other paid services on our bill. Firebase AI
-/// Logic rejects every request without a valid App Check token.
+/// project's keys to run Cloud Functions or other paid services on our bill.
 ///
 /// Release builds use App Attest (falling back to DeviceCheck) on iOS and Play
 /// Integrity on Android. Debug builds, including the simulator and emulator,

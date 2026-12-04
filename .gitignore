@@ -56,3 +56,6 @@ firestore-tests/node_modules/
 
 # Local keys for `flutter run --dart-define-from-file=secrets.json` (never commit)
 secrets.json
+
+# Private session notes for Claude
+SESSION_CONTEXT.md

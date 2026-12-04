@@ -10,9 +10,11 @@ import '../data/repositories/address_repository.dart';
 import '../data/repositories/balance_payment_repository.dart';
 import '../data/repositories/chat_repository.dart';
 import '../data/repositories/deal_repository.dart';
+import '../data/repositories/draft_writer.dart';
 import '../data/repositories/auth_gateway.dart';
 import '../data/repositories/handoff_repository.dart';
 import '../data/repositories/history_repository.dart';
+import '../data/repositories/item_detector.dart';
 import '../data/repositories/item_repository.dart';
 import '../data/repositories/move_in_check_repository.dart';
 import '../data/repositories/photo_picker.dart';
@@ -72,8 +74,14 @@ List<SingleChildWidget> buildProviders() {
     Provider<PhotoStorage>(create: (_) => FirebasePhotoStorage(FirebaseStorage.instance)),
     Provider<PhotoPicker>(create: (_) => DevicePhotoPicker()),
     Provider<VisionService>(
-      create: (_) => GeminiVisionService(
-        modelName: const String.fromEnvironment('VISION_MODEL', defaultValue: GeminiVisionService.defaultModel),
+      create: (_) => OnDeviceVisionService(
+        detector: MlKitItemDetector(),
+        writer: GemmaDraftWriter(
+          // `--dart-define=GEMMA_MODEL_URL=...` downloads from elsewhere, for testing.
+          modelUrl: () async => const String.fromEnvironment('GEMMA_MODEL_URL').isNotEmpty
+              ? const String.fromEnvironment('GEMMA_MODEL_URL')
+              : FirebaseStorage.instance.ref(GemmaDraftWriter.storagePath).getDownloadURL(),
+        ),
       ),
     ),
 

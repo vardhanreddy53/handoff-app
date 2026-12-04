@@ -1144,6 +1144,13 @@ class MockVisionService extends _i1.Mock implements _i35.VisionService {
   ) as String);
 
   @override
+  _i11.Future<void> prepare() => (super.noSuchMethod(
+    Invocation.method(#prepare, []),
+    returnValue: _i11.Future<void>.value(),
+    returnValueForMissingStub: _i11.Future<void>.value(),
+  ) as _i11.Future<void>);
+
+  @override
   _i11.Future<_i7.AiDraft> recognizeItem(List<_i33.Uint8List>? jpegPhotos) =>
       (super.noSuchMethod(
         Invocation.method(#recognizeItem, [jpegPhotos]),
@@ -1177,6 +1184,12 @@ class MockListingService extends _i1.Mock implements _i36.ListingService {
           ),
         ),
       ) as _i11.Future<_i8.Handoff>);
+
+  @override
+  void prepareDrafting() => super.noSuchMethod(
+    Invocation.method(#prepareDrafting, []),
+    returnValueForMissingStub: null,
+  );
 
   @override
   _i11.Future<_i9.Item> createDraft({

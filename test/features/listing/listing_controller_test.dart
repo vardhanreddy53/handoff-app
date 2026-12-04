@@ -39,6 +39,15 @@ void main() {
     expect(c.canDraft, isFalse);
   });
 
+  test('a new item starts getting the drafting model ready; a saved draft does not', () async {
+    await newListing();
+    verify(service.prepareDrafting()).called(1);
+
+    when(service.getItem('d1', userId: 'u1')).thenAnswer((_) async => testItem());
+    await newListing(handoffId: null, draftId: 'd1');
+    verifyNever(service.prepareDrafting());
+  });
+
   test('picking asks only for the photos still allowed (FR-8)', () async {
     when(picker.pick(any, limit: anyNamed('limit')))
         .thenAnswer((inv) async => List.generate(inv.namedArguments[#limit] as int, (i) => testLocalPhoto('/$i')));

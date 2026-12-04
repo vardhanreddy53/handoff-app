@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import '../core/errors/app_exception.dart';
@@ -54,6 +55,10 @@ class ListingService {
     }
     return handoff;
   }
+
+  /// Starts the one-time download of the on-device drafting model, so it's
+  /// ready by the time the seller has taken photos. Runs in the background.
+  void prepareDrafting() => unawaited(_vision.prepare());
 
   /// Uploads the photos and asks the vision model for a draft at the same
   /// time, then saves the draft item (FR-8, FR-9, NFR-1). If recognition fails,
@@ -253,7 +258,7 @@ class ListingService {
     } catch (_) {
       return AiDraft.failed(
         modelName: _vision.modelName,
-        message: GeminiVisionService.notRecognizedMessage,
+        message: OnDeviceVisionService.notRecognizedMessage,
         createdAt: _now(),
       );
     }

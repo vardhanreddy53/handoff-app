@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Release builds download the on-device drafting model (FR-9). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="handoff"
         android:name="${applicationName}"
