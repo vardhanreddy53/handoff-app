@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/theme/theme_controller.dart';
 import '../features/auth/controllers/auth_controller.dart';
 import 'router.dart';
 
@@ -30,7 +31,7 @@ class _HandoffAppState extends State<HandoffApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: context.watch<ThemeController>().mode,
       routerConfig: _router,
     );
   }
