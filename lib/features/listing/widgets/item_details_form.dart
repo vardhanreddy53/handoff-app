@@ -6,6 +6,7 @@ import '../../../data/models/item.dart';
 
 /// Title, category, condition, description, and price for one item. Used on
 /// Review listing (wireframe 04) and on the seller's item page (FR-9 to FR-11).
+/// Choosing the Other category shows a box for what kind of item it is.
 ///
 /// With [highlightAi], every field the AI filled in is yellow until the seller
 /// taps "Looks right" or edits it, and unsure fields say "Not sure" (FR-9).
@@ -34,6 +35,8 @@ class _ItemDetailsFormState extends State<ItemDetailsForm> {
   late final TextEditingController _title;
   late final TextEditingController _description;
   late final TextEditingController _price;
+  late final TextEditingController _otherCategory;
+  final FocusNode _otherCategoryFocus = FocusNode();
 
   @override
   void initState() {
@@ -42,6 +45,7 @@ class _ItemDetailsFormState extends State<ItemDetailsForm> {
     _title = TextEditingController(text: item.title);
     _description = TextEditingController(text: item.description);
     _price = TextEditingController(text: item.isFree ? '' : MoneyUtils.toInput(item.priceCents));
+    _otherCategory = TextEditingController(text: item.otherCategory);
   }
 
   @override
@@ -49,6 +53,8 @@ class _ItemDetailsFormState extends State<ItemDetailsForm> {
     _title.dispose();
     _description.dispose();
     _price.dispose();
+    _otherCategory.dispose();
+    _otherCategoryFocus.dispose();
     super.dispose();
   }
 
@@ -58,6 +64,18 @@ class _ItemDetailsFormState extends State<ItemDetailsForm> {
     if (!widget.highlightAi || draft == null || draft.recognitionFailed) return null;
     final field = draft.field(name);
     return (field == null || field.confirmed) ? null : field;
+  }
+
+  void _setCategory(ItemCategory category) {
+    if (category == ItemCategory.other) {
+      // Straight to the box, so the seller can say what it is.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _otherCategoryFocus.requestFocus();
+      });
+    } else {
+      _otherCategory.clear();
+    }
+    widget.onChanged((i) => i.setCategory(category));
   }
 
   void _setPrice(String text) {
@@ -89,9 +107,24 @@ class _ItemDetailsFormState extends State<ItemDetailsForm> {
           value: item.category,
           field: _pending(AiDraft.categoryField),
           enabled: enabled,
-          onChanged: (c) => widget.onChanged((i) => i.setCategory(c)),
+          onChanged: _setCategory,
           onConfirm: () => widget.onChanged((i) => i.confirmField(AiDraft.categoryField)),
         ),
+        if (item.category == ItemCategory.other) ...[
+          const SizedBox(height: 12),
+          const _Label(text: 'What kind of item is it?'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _otherCategory,
+            focusNode: _otherCategoryFocus,
+            enabled: enabled,
+            maxLength: Item.maxOtherCategoryLength,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(hintText: 'For example: Bike, Printer, or Rug', counterText: ''),
+            onChanged: (v) => widget.onChanged((i) => i.setOtherCategory(v)),
+          ),
+        ],
         const SizedBox(height: 16),
         _Label(text: 'Condition'),
         const SizedBox(height: 8),
@@ -349,6 +382,8 @@ class _CategoryField extends StatelessWidget {
         _Label(text: 'Category', unsure: field?.isUnsure() ?? false),
         const SizedBox(height: 8),
         Semantics(
+          // Its own node, so screen readers can reach it once the AI highlight is gone.
+          container: true,
           button: true,
           label: 'Category, ${value?.label ?? 'not set'}',
           hint: 'Choose a category',

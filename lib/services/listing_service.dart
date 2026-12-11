@@ -334,6 +334,7 @@ class ListingService {
       PublishBlocker.unconfirmedFields => 'Check each yellow field first.',
       PublishBlocker.noTitle => 'Add a title.',
       PublishBlocker.noCategory => 'Pick a category.',
+      PublishBlocker.noOtherCategory => 'Say what kind of item it is.',
       PublishBlocker.noCondition => 'Pick a condition.',
       PublishBlocker.noPrice => 'Set a price or mark the item free.',
       null => null,
@@ -345,6 +346,10 @@ class ListingService {
     }
     if (item.description.length > Item.maxDescriptionLength) {
       throw const AppException('Keep the description under ${Item.maxDescriptionLength} characters.',
+          kind: AppErrorKind.validation);
+    }
+    if (item.otherCategory.trim().length > Item.maxOtherCategoryLength) {
+      throw const AppException('Keep the kind of item under ${Item.maxOtherCategoryLength} characters.',
           kind: AppErrorKind.validation);
     }
   }

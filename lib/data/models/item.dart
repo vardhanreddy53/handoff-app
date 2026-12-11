@@ -77,7 +77,7 @@ enum ItemCondition {
 }
 
 /// The first thing still missing before an item can be published.
-enum PublishBlocker { noPhotos, unconfirmedFields, noTitle, noCategory, noCondition, noPrice }
+enum PublishBlocker { noPhotos, unconfirmedFields, noTitle, noCategory, noOtherCategory, noCondition, noPrice }
 
 /// One thing a seller is leaving behind, for sale or free (FR-8 to FR-11).
 /// Stored in `items/{id}`.
@@ -85,6 +85,9 @@ enum PublishBlocker { noPhotos, unconfirmedFields, noTitle, noCategory, noCondit
 /// [category], [condition], and [priceCents] stay null on a draft until the
 /// seller sets them; a published item always has all three. [priceCents] is 0
 /// when [isFree]. The vision model never sets a price (FR-10).
+///
+/// When [category] is Other, [otherCategory] says what kind of item it is,
+/// in the seller's words ("Bike", "Printer").
 ///
 /// [unitLabel] is copied from the seller's Handoff so list tiles need no extra reads.
 class Item {
@@ -100,6 +103,7 @@ class Item {
     this.unitLabel = '',
     this.title = '',
     this.category,
+    this.otherCategory = '',
     this.condition,
     this.description = '',
     this.priceCents,
@@ -118,6 +122,7 @@ class Item {
   static const int maxPhotos = AppConstants.maxPhotosPerItem;
   static const int maxTitleLength = 60;
   static const int maxDescriptionLength = 500;
+  static const int maxOtherCategoryLength = 30;
 
   final String id;
   final String sellerId;
@@ -127,6 +132,10 @@ class Item {
   final String unitLabel;
   String title;
   ItemCategory? category;
+
+  /// What kind of item it is, typed by the seller when [category] is Other.
+  /// Empty for every other category.
+  String otherCategory;
   ItemCondition? condition;
   String description;
   int? priceCents;
@@ -157,6 +166,12 @@ class Item {
   /// "Free", "$40", or empty while no price is set.
   String get priceLabel => MoneyUtils.priceLabel(priceCents, isFree: isFree);
 
+  /// "Desk", or what the seller typed for Other ("Bike"). Empty while no category is set.
+  String get categoryLabel {
+    if (category == ItemCategory.other && otherCategory.trim().isNotEmpty) return otherCategory.trim();
+    return category?.label ?? '';
+  }
+
   bool get isDraft => status == ItemStatus.draft;
 
   bool isAvailable() => status == ItemStatus.available;
@@ -182,6 +197,7 @@ class Item {
     if (unconfirmedCount > 0) return PublishBlocker.unconfirmedFields;
     if (title.trim().isEmpty) return PublishBlocker.noTitle;
     if (category == null) return PublishBlocker.noCategory;
+    if (category == ItemCategory.other && otherCategory.trim().isEmpty) return PublishBlocker.noOtherCategory;
     if (condition == null) return PublishBlocker.noCondition;
     if (!isFree && priceCents == null) return PublishBlocker.noPrice;
     return null;
@@ -217,9 +233,16 @@ class Item {
     aiDraft?.field(AiDraft.titleField)?.edit(value);
   }
 
+  /// Choosing any category but Other clears [otherCategory].
   void setCategory(ItemCategory value) {
     category = value;
+    if (value != ItemCategory.other) otherCategory = '';
     aiDraft?.field(AiDraft.categoryField)?.edit(value.name);
+  }
+
+  /// What kind of item it is, for Other. Ignored for any other category.
+  void setOtherCategory(String value) {
+    if (category == ItemCategory.other) otherCategory = value;
   }
 
   void setDescription(String value) {
@@ -321,12 +344,14 @@ class Item {
     updatedAt = now;
   }
 
-  /// Search on Browse: the keyword in the title, the category, or the description (FR-41).
+  /// Search on Browse: the keyword in the title, the category (or what the
+  /// seller typed for Other), or the description (FR-41).
   bool matchesKeyword(String keyword) {
     final k = keyword.trim().toLowerCase();
     if (k.isEmpty) return true;
     return title.toLowerCase().contains(k) ||
         (category?.label.toLowerCase().contains(k) ?? false) ||
+        otherCategory.toLowerCase().contains(k) ||
         description.toLowerCase().contains(k);
   }
 
@@ -341,6 +366,7 @@ class Item {
         'unitLabel': unitLabel,
         'title': title,
         'category': category?.name,
+        'otherCategory': otherCategory,
         'condition': condition?.name,
         'description': description,
         'priceCents': priceCents,
@@ -369,6 +395,7 @@ class Item {
       unitLabel: data['unitLabel'] as String? ?? '',
       title: data['title'] as String? ?? '',
       category: ItemCategory.fromName(data['category'] as String?),
+      otherCategory: data['otherCategory'] as String? ?? '',
       condition: ItemCondition.fromName(data['condition'] as String?),
       description: data['description'] as String? ?? '',
       priceCents: (data['priceCents'] as num?)?.toInt(),

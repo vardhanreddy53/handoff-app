@@ -240,10 +240,13 @@ service cloud.firestore {
         && handoff.unitId == data.unitId;
     }
 
-    // Limits from the Item model: title 60, description 500, price $0 to $10,000, up to 5 photos.
+    // Limits from the Item model: title 60, description 500, the kind of item
+    // for Other 30, price $0 to $10,000, up to 5 photos. Items saved before
+    // otherCategory existed don't have it.
     function validItem(data) {
       return data.title is string && data.title.size() <= 60
         && data.description is string && data.description.size() <= 500
+        && data.get('otherCategory', '') is string && data.get('otherCategory', '').size() <= 30
         && data.isFree is bool
         && (data.priceCents == null
           || (data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 1000000))

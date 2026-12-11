@@ -254,6 +254,14 @@ describe('listing (FR-8 to FR-11)', () => {
     await assertFails(db('seller').doc('items/item').set({ dealId: 'fake', acceptedBuyerId: 'arjun' }, { merge: true }));
   });
 
+  test('an Other item says what it is, in at most 30 characters', async () => {
+    await seedRequests();
+    const seller = db('seller').doc('items/item');
+    await assertSucceeds(seller.set({ category: 'other', otherCategory: 'Bike', updatedAt: new Date() }, { merge: true }));
+    await assertFails(seller.set({ otherCategory: 'x'.repeat(31) }, { merge: true }));
+    await assertFails(seller.set({ otherCategory: 42 }, { merge: true }));
+  });
+
   test('a buyer at the address asks for more photos (FR-12)', async () => {
     await seedRequests();
     await assertSucceeds(db('priya').collection('photoRequests').add({

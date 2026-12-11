@@ -154,7 +154,7 @@ void main() {
 
     tearDown(() => itemStream.close());
 
-    Future<void> pumpDetail(WidgetTester tester, {String? ownUnitId = 'addr_2'}) async {
+    Future<void> pumpDetail(WidgetTester tester, {String? ownUnitId = 'addr_2', Item? item}) async {
       phoneSize(tester);
       await tester.pumpWidget(
         MultiProvider(
@@ -175,7 +175,7 @@ void main() {
           child: MaterialApp(theme: AppTheme.light, home: ItemDetailScreen(ownUnitId: ownUnitId)),
         ),
       );
-      itemStream.add(listed('bed', title: 'Full-size bed frame', priceCents: 4000, description: 'Metal frame.'));
+      itemStream.add(item ?? listed('bed', title: 'Full-size bed frame', priceCents: 4000, description: 'Metal frame.'));
       await tester.pumpAndSettle();
     }
 
@@ -184,6 +184,7 @@ void main() {
 
       expect(find.text('Full-size bed frame'), findsOneWidget);
       expect(find.text(r'$40'), findsOneWidget);
+      expect(find.text('Desk'), findsOneWidget, reason: 'the category');
       expect(find.text('Good condition'), findsOneWidget);
       expect(find.text('In your unit'), findsOneWidget);
       expect(find.text('Maya C.'), findsOneWidget);
@@ -191,6 +192,13 @@ void main() {
       expect(find.text('Moving out Aug 31, 6:00 PM Boston'), findsOneWidget);
       expect(find.text('Message Maya'), findsOneWidget);
       expect(find.text(r'Buy for $40'), findsOneWidget);
+    });
+
+    testWidgets('an Other item shows what the seller typed as its category', (tester) async {
+      await pumpDetail(tester,
+          item: listed('bike', title: 'Road bike', category: ItemCategory.other, otherCategory: 'Bike'));
+      expect(find.text('Bike'), findsOneWidget);
+      expect(find.text('Other'), findsNothing);
     });
 
     testWidgets('other units say carry within the building', (tester) async {
