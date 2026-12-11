@@ -7,7 +7,10 @@
 // advance is sent, or that are sold, are never expired.
 //
 // The same run completes a seller's move-out once its time has passed and
-// every item is finished, so it leaves Home and shows in History (FR-39).
+// every item is finished, so it leaves Home and shows in History (FR-39). It
+// also completes a buyer's move-in that has nothing left to do a day after
+// move-in day, such as one where nothing was bought; one with purchases
+// completes through settleHandoff once every balance is settled.
 
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
@@ -99,6 +102,31 @@ export async function completeFinishedMoveOuts(db: Firestore, now: Timestamp): P
   return completed;
 }
 
+/** Deal states where something is still to happen for the buyer. */
+const OPEN_DEALS = ["awaitingConfirmation", "advancePending", "sold", "checked"];
+
+/** Balance states that are done. */
+const SETTLED_BALANCES = ["confirmed", "nothingToPay"];
+
+/** How long after move-in day (noon Boston) a move-in with nothing left to do is completed. */
+const MOVE_IN_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/** Completes moves-in a day past their date with no open deals and every balance settled. Returns how many. */
+export async function completeFinishedMoveIns(db: Firestore, now: Timestamp): Promise<number> {
+  const moves = await db.collection("handoffs").where("role", "==", "movingIn").where("status", "==", "active").get();
+  let completed = 0;
+  for (const doc of moves.docs) {
+    if ((doc.get("moveDate") as Timestamp).toMillis() + MOVE_IN_GRACE_MS > now.toMillis()) continue;
+    const deals = await db.collection("deals").where("buyerHandoffId", "==", doc.id).get();
+    if (deals.docs.some((d) => OPEN_DEALS.includes(d.get("status")))) continue;
+    const balances = await db.collection("balancePayments").where("buyerHandoffId", "==", doc.id).get();
+    if (!balances.docs.every((b) => SETTLED_BALANCES.includes(b.get("status")))) continue;
+    await doc.ref.update({ status: "completed", closedAt: now });
+    completed++;
+  }
+  return completed;
+}
+
 export const expireListings = onSchedule(
   { schedule: "every 15 minutes", timeZone: "America/New_York", retryCount: 1 },
   async () => {
@@ -106,6 +134,9 @@ export const expireListings = onSchedule(
     const now = Timestamp.now();
     const expired = await expireDueItems(db, now);
     const done = await completeFinishedMoveOuts(db, now);
-    if (expired > 0 || done > 0) logger.info(`Expired ${expired} listings; completed ${done} moves-out.`);
+    const movedIn = await completeFinishedMoveIns(db, now);
+    if (expired > 0 || done > 0 || movedIn > 0) {
+      logger.info(`Expired ${expired} listings; completed ${done} moves-out and ${movedIn} moves-in.`);
+    }
   },
 );

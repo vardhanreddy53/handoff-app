@@ -85,6 +85,21 @@ void main() {
       verify(checks.update(check)).called(1);
     });
 
+    test('a deal cancelled since the check started is dropped, so confirming still works (FR-42)', () async {
+      seedBought();
+      final saved = answered(deskMissing: false);
+      when(checks.getById('h-u2')).thenAnswer((_) async => saved);
+      final [_, desk] = testBoughtDeals();
+      deals.store.put(deal: Deal.fromMap(desk.id, {...desk.toMap(), 'status': DealStatus.cancelled.name}));
+
+      final check = await moveIn.start(buyerId: 'u2', buyerHandoffId: 'h-u2');
+
+      expect(check.dealIds, ['deal1']);
+      expect(check.entryFor('deal1')!.matchesPhotos, isTrue, reason: 'answers for the rest are kept');
+      final payments = await moveIn.confirm(check, buyerId: 'u2', buyerName: 'Arjun R.');
+      expect(payments.single.dealIds, ['deal1']);
+    });
+
     test('a confirmed check is returned as it is', () async {
       final done = answered()..confirm(later);
       when(checks.getById('h-u2')).thenAnswer((_) async => done);

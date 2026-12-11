@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/core/errors/app_exception.dart';
 import 'package:handoff/data/models/ai_draft.dart';
@@ -37,6 +39,26 @@ void main() {
     expect(c.step, ListingStep.photos);
     expect(c.placeLabel, '242 Mission Hill Ave, Unit 2');
     expect(c.canDraft, isFalse);
+  });
+
+  test('shows how far the drafting model download is, and stops listening when closed', () async {
+    final progress = StreamController<int?>.broadcast();
+    when(service.draftingPercent).thenReturn(10);
+    when(service.draftingProgress).thenAnswer((_) => progress.stream);
+    // Not newListing(): this test disposes the controller itself.
+    final c = ListingController(service, picker, userId: 'u1', handoffId: 'h1');
+    await pumpEventQueue();
+    expect(c.modelDownloadPercent, 10);
+
+    progress.add(55);
+    await pumpEventQueue();
+    expect(c.modelDownloadPercent, 55);
+    progress.add(null);
+    await pumpEventQueue();
+    expect(c.modelDownloadPercent, isNull, reason: 'done');
+    expect(progress.hasListener, isTrue);
+    c.dispose();
+    expect(progress.hasListener, isFalse);
   });
 
   test('a new item starts getting the drafting model ready; a saved draft does not', () async {

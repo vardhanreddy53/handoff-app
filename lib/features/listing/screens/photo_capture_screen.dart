@@ -103,6 +103,10 @@ class PhotoCaptureScreen extends StatelessWidget {
                 child: Text(listing.error!.message, style: TextStyle(color: theme.colorScheme.error)),
               ),
             ],
+            if (listing.modelDownloadPercent case final percent?) ...[
+              const SizedBox(height: 20),
+              _ModelDownload(percent: percent),
+            ],
           ],
         ),
       ),
@@ -140,5 +144,36 @@ class PhotoCaptureScreen extends StatelessWidget {
   static Future<void> _add(BuildContext context, ListingController listing) async {
     final source = await choosePhotoSource(context);
     if (source != null) await listing.pickPhotos(source);
+  }
+}
+
+/// The one-time download of the on-device drafting model (FR-9). Drafting
+/// still works meanwhile, with a title and category but no description.
+class _ModelDownload extends StatelessWidget {
+  const _ModelDownload({required this.percent});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      label: 'Getting the item recognizer ready, $percent percent',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Getting the item recognizer ready: $percent%', style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: percent / 100),
+          const SizedBox(height: 6),
+          Text(
+            'This happens once. You can keep going: drafts made before it finishes leave the description to you.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -7,6 +7,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 
 import { alertsFor, completeBuyerHandoffIfSettled, money, onBalanceWritten } from '../lib/movein/settleHandoff.js';
+import { dropCancelledDeal } from '../lib/movein/dropCancelledDeal.js';
 
 // Its own project, so it never clears data the other test file is using.
 const PROJECT = 'demo-handoff-movein';
@@ -93,5 +94,57 @@ describe("completing the buyer's handoff (FR-28, FR-39)", () => {
     await onBalanceWritten(db, 'h-arjun_maya', payment({ status: 'markedPaid' }), after, NOW);
     assert.deepEqual((await alerts()).map((a) => a.type), ['balanceConfirmed']);
     assert.equal((await db.doc('handoffs/h-arjun').get()).data().status, 'completed');
+  });
+});
+
+describe('a deal cancelled after the move-in check (FR-42)', () => {
+  const deal = (id, status, over = {}) => ({ itemId: `item-${id}`, buyerHandoffId: 'h-arjun', sellerId: 'maya', status, ...over });
+  const due = (lines) => payment({
+    lines, dealIds: lines.map((l) => l.dealId), amountCents: lines.reduce((s, l) => s + l.amountCents, 0),
+  });
+
+  async function seed(balance, deals) {
+    await db.doc('balancePayments/h-arjun_maya').set(balance);
+    for (const [id, status] of Object.entries(deals)) {
+      await db.doc(`deals/${id}`).set(deal(id, status));
+      await db.doc(`items/item-${id}`).set({ status, title: id });
+    }
+  }
+  const cancel = (id) => dropCancelledDeal(db, id, deal(id, 'checked'), deal(id, 'cancelled'), NOW);
+  const balance = async () => (await db.doc('balancePayments/h-arjun_maya').get()).data();
+
+  test('comes off the balance, and the rest is still due', async () => {
+    await seed(due([line({ dealId: 'bed', amountCents: 3000 }), line({ dealId: 'desk', amountCents: 2000 })]),
+      { bed: 'cancelled', desk: 'checked' });
+    assert.equal(await cancel('bed'), true);
+    const b = await balance();
+    assert.deepEqual([b.amountCents, b.status, b.dealIds], [2000, 'due', ['desk']]);
+    assert.deepEqual(b.lines.map((l) => l.dealId), ['desk']);
+    assert.equal((await db.doc('deals/desk').get()).data().status, 'checked', 'the rest waits for payment');
+  });
+
+  test('nothing left to pay: settled at once, and what is left completes', async () => {
+    await seed(due([line({ dealId: 'bed', amountCents: 3000 }), line({ dealId: 'desk', amountCents: 0, missing: true })]),
+      { bed: 'cancelled', desk: 'checked' });
+    assert.equal(await cancel('bed'), true);
+    const b = await balance();
+    assert.deepEqual([b.amountCents, b.status, b.dealIds], [0, 'nothingToPay', ['desk']]);
+    const desk = (await db.doc('deals/desk').get()).data();
+    assert.equal(desk.status, 'completed');
+    assert.ok(desk.completedAt.isEqual(NOW));
+    assert.equal((await db.doc('items/item-desk').get()).data().status, 'completed');
+  });
+
+  test('a balance already marked paid is left alone (no refunds)', async () => {
+    await seed({ ...due([line({ dealId: 'bed', amountCents: 3000 })]), status: 'markedPaid' }, { bed: 'cancelled' });
+    assert.equal(await cancel('bed'), false);
+    assert.equal((await balance()).amountCents, 3000);
+  });
+
+  test('only a checked deal being cancelled counts', async () => {
+    await seed(due([line({ dealId: 'bed', amountCents: 3000 })]), { bed: 'sold' });
+    assert.equal(await dropCancelledDeal(db, 'bed', deal('bed', 'sold'), deal('bed', 'cancelled'), NOW), false);
+    assert.equal(await dropCancelledDeal(db, 'bed', deal('bed', 'checked'), deal('bed', 'completed'), NOW), false);
+    assert.equal((await balance()).amountCents, 3000);
   });
 });

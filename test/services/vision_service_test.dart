@@ -31,6 +31,13 @@ class FakeWriter implements DraftWriter {
   bool hang;
   int prepares = 0;
   String? lastPrompt;
+  final progress = StreamController<int?>.broadcast();
+
+  @override
+  int? downloadPercent;
+
+  @override
+  Stream<int?> get downloadProgress => progress.stream;
 
   @override
   String get modelName => 'gemma-test';
@@ -214,6 +221,19 @@ void main() {
     final draft = await service(FakeDetector([const Sighting(objectFound: false)]), writer).recognizeItem([photo]);
     expect(draft.recognitionFailed, isTrue);
     expect(writer.lastPrompt, isNull);
+  });
+
+  test('passes on how far the model download is', () async {
+    final writer = FakeWriter()..downloadPercent = 40;
+    final vision = service(FakeDetector([]), writer);
+    expect(vision.preparePercent, 40);
+    final seen = <int?>[];
+    vision.prepareProgress.listen(seen.add);
+    writer.progress
+      ..add(75)
+      ..add(null);
+    await pumpEventQueue();
+    expect(seen, [75, null]);
   });
 
   test('prepare never throws', () async {

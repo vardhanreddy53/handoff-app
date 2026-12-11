@@ -47,7 +47,7 @@ class MoveInService {
         .where((d) => d.buyerHandoffId == buyerHandoffId && d.status == DealStatus.sold);
     final check = existing ?? MoveInCheck(id: buyerHandoffId, buyerId: buyerId, addressId: handoff.addressId, entries: []);
     check
-      ..addDeals(sold)
+      ..syncDeals(sold)
       ..start(_now());
     if (check.entries.isEmpty) {
       throw const AppException('Nothing to check yet. Items show up here once they are yours.',

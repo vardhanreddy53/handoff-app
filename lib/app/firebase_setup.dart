@@ -1,5 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../firebase_options.dart';
@@ -13,6 +17,11 @@ const String functionsRegion = 'us-central1';
 /// one up and prints it to the device log on first launch. Never commit a token.
 const String _appCheckDebugToken = String.fromEnvironment('APP_CHECK_DEBUG_TOKEN');
 
+/// Development only: `--dart-define=USE_EMULATORS=true` talks to the local
+/// Firebase emulators (`firebase emulators:start`) instead of the real
+/// project, so test accounts and data never touch it. Ignored in release builds.
+const bool useEmulators = bool.fromEnvironment('USE_EMULATORS') && !kReleaseMode;
+
 /// Connects to the Firebase project handoff-cs5520 and turns on App Check.
 /// Called from main() before the app starts.
 ///
@@ -20,7 +29,21 @@ const String _appCheckDebugToken = String.fromEnvironment('APP_CHECK_DEBUG_TOKEN
 /// if you add a platform or change the project.
 Future<void> initFirebase() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (useEmulators) {
+    await _connectToEmulators();
+    return; // The emulators don't check App Check tokens.
+  }
   await _activateAppCheck();
+}
+
+/// Ports from firebase.json. The Android emulator reaches the computer at 10.0.2.2.
+Future<void> _connectToEmulators() async {
+  final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+  await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+  FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+  FirebaseFunctions.instanceFor(region: functionsRegion).useFunctionsEmulator(host, 5001);
+  await FirebaseStorage.instance.useStorageEmulator(host, 9199);
+  debugPrint('Using the Firebase emulators at $host.');
 }
 
 /// App Check proves requests come from our real app, so nobody can use the

@@ -1144,6 +1144,13 @@ class MockVisionService extends _i1.Mock implements _i35.VisionService {
   ) as String);
 
   @override
+  _i11.Stream<int?> get prepareProgress => (super.noSuchMethod(
+    Invocation.getter(#prepareProgress),
+    returnValue: _i11.Stream<int?>.empty(),
+    returnValueForMissingStub: _i11.Stream<int?>.empty(),
+  ) as _i11.Stream<int?>);
+
+  @override
   _i11.Future<void> prepare() => (super.noSuchMethod(
     Invocation.method(#prepare, []),
     returnValue: _i11.Future<void>.value(),
@@ -1167,6 +1174,13 @@ class MockVisionService extends _i1.Mock implements _i35.VisionService {
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockListingService extends _i1.Mock implements _i36.ListingService {
+  @override
+  _i11.Stream<int?> get draftingProgress => (super.noSuchMethod(
+    Invocation.getter(#draftingProgress),
+    returnValue: _i11.Stream<int?>.empty(),
+    returnValueForMissingStub: _i11.Stream<int?>.empty(),
+  ) as _i11.Stream<int?>);
+
   @override
   _i11.Future<_i8.Handoff> sellerHandoff(String? userId, String? handoffId) =>
       (super.noSuchMethod(

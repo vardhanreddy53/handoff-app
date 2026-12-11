@@ -29,6 +29,11 @@ class AuthService {
   /// Boston time and "your time" (NFR-8).
   final Future<String> Function() _localTimeZone;
 
+  /// Setup already running for an account, by uid. Signing in starts it twice
+  /// at once (the sign-in itself and [authChanges]); without sharing, both see
+  /// no User document, both create one, and the second write is refused.
+  final Map<String, Future<User>> _ensuring = {};
+
   String? get currentUserId => _gateway.currentAccount?.uid;
 
   /// Emails a sign-in link and code. Rejects non-Northeastern emails before
@@ -118,8 +123,16 @@ class AuthService {
   Future<void> deleteAccount() => _gateway.deleteAccount();
 
   /// Creates the User document the first time, and keeps its time zone current,
-  /// for example after an incoming student flies to Boston.
-  Future<User> _ensureUser(AuthAccount account) async {
+  /// for example after an incoming student flies to Boston. Calls for the same
+  /// account while one is running share it.
+  Future<User> _ensureUser(AuthAccount account) =>
+      _ensuring[account.uid] ??= _createOrRefreshUser(account).whenComplete(() {
+        // A block, not `=>`: remove() returns this same future, and
+        // whenComplete would wait for it, forever.
+        _ensuring.remove(account.uid);
+      });
+
+  Future<User> _createOrRefreshUser(AuthAccount account) async {
     final zone = await _localTimeZone();
     final existing = await _users.getById(account.uid);
     if (existing != null) {

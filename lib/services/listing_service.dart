@@ -60,6 +60,12 @@ class ListingService {
   /// ready by the time the seller has taken photos. Runs in the background.
   void prepareDrafting() => unawaited(_vision.prepare());
 
+  /// How far that download is, from 0 to 100, or null when nothing is downloading.
+  int? get draftingPercent => _vision.preparePercent;
+
+  /// Each change to [draftingPercent].
+  Stream<int?> get draftingProgress => _vision.prepareProgress;
+
   /// Uploads the photos and asks the vision model for a draft at the same
   /// time, then saves the draft item (FR-8, FR-9, NFR-1). If recognition fails,
   /// the draft is still saved with its photos, marked as failed.

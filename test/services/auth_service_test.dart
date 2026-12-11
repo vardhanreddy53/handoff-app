@@ -140,6 +140,30 @@ void main() {
       await userDoc.close();
     });
 
+    test('signing in with a code creates the user once, though authChanges sees the sign-in too', () async {
+      final signedIn = StreamController<AuthAccount?>();
+      when(gateway.accountChanges()).thenAnswer((_) => signedIn.stream);
+      when(gateway.signInWithCode(email: anyNamed('email'), code: anyNamed('code'))).thenAnswer((_) async {
+        signedIn.add(account); // Firebase reports the sign-in while it completes.
+        return account;
+      });
+      final created = Completer<String>();
+      when(users.getById('u1')).thenAnswer((_) async => null);
+      when(users.create(any)).thenAnswer((_) => created.future);
+      when(users.watchById('u1')).thenAnswer((_) => const Stream.empty());
+
+      final sub = service.authChanges().listen((_) {});
+      final done = service.completeWithCode('arjun.r@northeastern.edu', '482173');
+      await pumpEventQueue();
+      created.complete('u1');
+      await done;
+      await pumpEventQueue();
+
+      verify(users.create(any)).called(1);
+      await sub.cancel();
+      await signedIn.close();
+    });
+
     test('creates the user document for a new account', () async {
       when(gateway.accountChanges()).thenAnswer((_) => Stream.value(account));
       when(users.getById('u1')).thenAnswer((_) async => null);
