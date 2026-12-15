@@ -1,9 +1,25 @@
-# Handoff
+# Handoff: Software Requirements Specification
 
-**Team:** Sai Vardhan Reddy Pathuri, Sai Dheekshit Reddy Antham
-**Course:** Mobile Application Development, Northeastern University
+**Team:** Sai Vardhan Reddy Pathuri, Sai Dheekshit Reddy Antham\
+**Course:** Mobile Application Development, Northeastern University\
+**Version:** 1.0 (final) · **Date:** December 14, 2026
 
-# Software Requirements Specification
+## Contents
+
+1. [Purpose](#1-purpose)
+   - [1.1 Definitions](#11-definitions)
+   - [1.2 Background](#12-background)
+2. [Overall Description](#2-overall-description)
+   - [2.1 User Characteristics](#21-user-characteristics)
+   - [2.2 User Stories](#22-user-stories)
+   - [2.3 Wireframes](#23-wireframes)
+   - [2.4 App Workflow](#24-app-workflow)
+   - [2.5 Class Diagram](#25-class-diagram)
+3. [Requirements](#3-requirements)
+   - [3.1 Functional Requirements](#31-functional-requirements)
+   - [3.2 Non-Functional Requirements](#32-non-functional-requirements)
+4. [Gantt Chart](#4-gantt-chart)
+5. [Project Backlog](#5-project-backlog)
 
 ## 1. Purpose
 
@@ -125,7 +141,35 @@ Each story follows the format "As a [role], I want [action] so that [benefit]," 
 
 ### 2.3 Wireframes
 
-The hi-fi wireframes are kept in a separate document: [handoff_wireframes.pdf](handoff_wireframes.pdf).
+The hi-fi wireframes are kept in a separate document: [handoff_wireframes.pdf](handoff_wireframes.pdf). It has 15 screens in the light theme and dark versions of six of them (D01, D05, D06, D09, D12, D14), which show that both themes use the same layout (NFR-6).
+
+| # | Screen | What it shows | Requirements |
+|---|---|---|---|
+| 01 | Sign in | The Northeastern email field, "Email me a sign-in link" for new and returning users, and "How Handoff works." | FR-1, FR-34 |
+| 02 | Home | Every handoff the user is part of with its counts, the warning that unsold items expire soon, and buttons to start moving out or moving in. | FR-3, FR-25 |
+| 03 | Add address | The street address with autocomplete, the unit as written on the lease ("Saved as Unit 2"), the move date, and the items already at the address. | FR-5, FR-6 |
+| 04 | Review AI draft | The title, category, and description the AI filled in, each confirmed with "Looks right" or marked "Not sure," plus the condition and a price or Free. | FR-9, FR-10 |
+| 05 | Browse | Items from every unit at the address, with search, unit filters, sorting, and a "Your unit" tag. | FR-13, FR-17, FR-41 |
+| 06 | Item detail | Photos, price, condition, unit, and seller, with "Message," "More photos," "Offer a price," "Buy," and the report flag. | FR-12, FR-14, FR-15, FR-31 |
+| 07 | Requests | Every request on an item with the buyer's name and unit, sorted by offer, with Message, Counter, and Accept. | FR-16, FR-17, FR-18 |
+| 08 | Send an advance | The deadline in Boston and local time, the advance and balance, "Ask to change," how the buyer paid, "I've sent," and "Pass on this item." | FR-20, FR-21, FR-22, NFR-8 |
+| 09 | My items | The buyer's items grouped by seller and unit, the total due at move-in, and "Start move-in check." | FR-23, FR-26 |
+| 10 | Enter code | The 6-digit code from the email, to finish signing in on another device. | FR-2 |
+| 11 | Complete profile | The display name, verified email, and optional phone, after the first sign-in. | FR-38 |
+| 12 | Chat | One chat per item and buyer, its deletion date, a note when new photos are added, and "Share my number." | FR-12, FR-36 |
+| 13 | Sort items | The sort field and order, and "Remember my choice." | FR-17 |
+| 14 | Map view | The building on a map, its distance to Northeastern's Boston campus, the items in each unit, and directions. | FR-40 |
+| 15 | History | Past handoffs with each item bought, sold, or expired, its amount, and how it ended. | FR-39 |
+
+**Backlog elements in the wireframes.** Three elements belong to Backlog requirements (Section 5) and are not in the MVP app:
+
+- **Alerts tab:** the wireframes' bottom bar has five tabs, including Alerts. The app has four (Home, Browse, My items, Profile) until notifications are built (FR-30).
+- **Push alerts switch:** on Complete profile (11). It comes with notifications (FR-30).
+- **Add a photo:** on Complete profile (11). It comes with profile photos (FR-43).
+
+A few labels also changed slightly while the app was built. For example, the map shows the distance in miles instead of walking time, and the sort sheet's button says "Apply" instead of "Show 10 items."
+
+**Screens without a wireframe.** These screens follow the same design and the App Workflow (Section 2.4): adding photos, the item not being recognized, the seller's page for an item, buying or offering a price, accepting a request and setting the advance, the buyer's page after acceptance, the seller confirming the advance, the chat list, the move-in check, paying and confirming the balance, Profile, Edit profile, Help, and reporting a listing.
 
 ### 2.4 App Workflow
 
