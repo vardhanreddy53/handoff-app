@@ -10,6 +10,7 @@
   <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage%20%7C%20Functions-FFCA28?logo=firebase&logoColor=black">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android-lightgrey">
   <img alt="Status" src="https://img.shields.io/badge/status-MVP-blue">
+  <a href="https://github.com/CS5520-Online-Fall26/cs5520-online-fall26-finalproject-group-3/actions/workflows/flutter-tests.yml"><img alt="Flutter tests" src="https://github.com/CS5520-Online-Fall26/cs5520-online-fall26-finalproject-group-3/actions/workflows/flutter-tests.yml/badge.svg"></a>
 </p>
 
 ---
@@ -170,6 +171,8 @@ flutter test --coverage            # app tests and line coverage
 (cd functions && npm test)          # Cloud Functions, on the emulator
 ```
 
+GitHub Actions runs `flutter analyze` and `flutter test --coverage` on every pull request and every push to main ([.github/workflows/flutter-tests.yml](.github/workflows/flutter-tests.yml)). The run fails if line coverage drops below 70% (NFR-15), and the coverage report is saved with each run.
+
 ### API documentation
 
 Every public class and member has a `///` doc comment. Generate the HTML reference into `doc/api/` (git-ignored) with:
@@ -198,7 +201,7 @@ Use this instead of `dart doc` for now. The `dart doc` bundled with Dart 3.13.4 
 
 | Document | Description |
 |---|---|
-| [Software Requirements Specification](handoff_srs.md) | User stories, functional and non-functional requirements, wireframes, project timeline |
+| [Software Requirements Specification](handoff_srs.md) | User stories, wireframes, app workflow, class diagram overview, functional and non-functional requirements, project timeline, and the ranked project backlog |
 | [App and Workflow Guide](Handoff_App_and_Workflow_Guide.md) | Screen-by-screen workflow, item and request states, privacy rules, data model |
 | [Class Diagram](class_diagram.md) | Entities, repositories, and services, with fields, methods, and relationships |
 

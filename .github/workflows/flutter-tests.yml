@@ -1,0 +1,83 @@
+# Runs the analyzer and every unit and widget test on each pull request and on
+# each push to main, then checks line coverage against NFR-15 (at least 70%).
+# The tests use Mockito mocks, so no Firebase project, secrets, or devices are needed.
+name: Flutter tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with the version the team builds with (README, Getting started).
+  FLUTTER_VERSION: 3.47.5
+
+jobs:
+  test:
+    name: Analyze and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Restore the Flutter SDK
+        id: flutter-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.tool_cache }}/flutter
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ runner.os }}
+
+      - name: Download Flutter ${{ env.FLUTTER_VERSION }}
+        if: steps.flutter-cache.outputs.cache-hit != 'true'
+        run: git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TOOL_CACHE/flutter"
+
+      - name: Add Flutter to the path
+        run: |
+          echo "$RUNNER_TOOL_CACHE/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Restore Dart packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Show the Flutter version
+        run: flutter --version
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run unit and widget tests with coverage
+        run: flutter test --coverage
+
+      - name: Check line coverage (NFR-15)
+        run: |
+          coverage=$(awk -F: '/^LF:/ {found += $2} /^LH:/ {hit += $2} END {printf "%.1f", 100 * hit / found}' coverage/lcov.info)
+          echo "Line coverage: ${coverage}%"
+          echo "### Line coverage: ${coverage}% (NFR-15 needs 70%)" >> "$GITHUB_STEP_SUMMARY"
+          if awk -v c="$coverage" 'BEGIN {exit !(c < 70)}'; then
+            echo "::error::Line coverage is ${coverage}%, below the 70% that NFR-15 requires."
+            exit 1
+          fi
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: ignore
