@@ -166,6 +166,8 @@ class ItemDetailScreen extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                // What the seller typed for Other ("Bike"), or the category name.
+                if (item.categoryLabel.isNotEmpty) Chip(label: Text(item.categoryLabel)),
                 if (item.condition != null) Chip(label: Text('${item.condition!.label} condition')),
                 Chip(
                   label: Text(ownUnit ? 'In your unit' : '${item.unitLabel}. Carry within the building'),

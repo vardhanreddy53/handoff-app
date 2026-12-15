@@ -230,6 +230,42 @@ void main() {
     expect(c.item!.aiDraft!.field(AiDraft.categoryField)!.confirmed, isTrue);
   });
 
+  testWidgets('Other asks what kind of item it is, and publish waits for it', (tester) async {
+    final c = await listingAt(tester, ListingStep.review);
+    c
+      ..edit((i) => i.aiDraft!.fields.forEach((f) => f.confirm()))
+      ..edit((i) => i.setCondition(ItemCondition.fair))
+      ..edit((i) => i.setFree(true));
+    await pumpWith(tester, c, const ListingFlowScreen());
+    expect(find.text('What kind of item is it?'), findsNothing);
+
+    Future<void> pick(String category) async {
+      await tester.tap(find.bySemanticsLabel(RegExp('^Category, ')));
+      await tester.pumpAndSettle();
+      // The sheet builds rows as they scroll in; Other is the last one.
+      final row = find.widgetWithText(RadioListTile<ItemCategory>, category);
+      await tester.scrollUntilVisible(row, 100,
+          scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)));
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Other');
+    expect(find.text('What kind of item is it?'), findsOneWidget);
+    expect(c.publishLabel, 'Say what kind of item it is to publish');
+    expect(c.canPublish, isFalse);
+
+    await tester.enterText(find.widgetWithText(TextField, 'For example: Bike, Printer, or Rug'), 'Bike');
+    await tester.pump();
+    expect(c.item!.otherCategory, 'Bike');
+    expect(c.canPublish, isTrue);
+
+    await pick('Desk');
+    expect(find.text('What kind of item is it?'), findsNothing);
+    expect(c.item!.otherCategory, isEmpty);
+  });
+
   testWidgets('recognition failed: fill in by hand opens an empty form', (tester) async {
     final c = await listingAt(tester, ListingStep.failed);
     await pumpWith(tester, c, const ListingFlowScreen());

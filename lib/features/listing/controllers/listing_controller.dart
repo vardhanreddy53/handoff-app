@@ -112,6 +112,7 @@ class ListingController extends ChangeNotifier {
         PublishBlocker.noPhotos => 'Add a photo to publish',
         PublishBlocker.noTitle => 'Add a title to publish',
         PublishBlocker.noCategory => 'Pick a category to publish',
+        PublishBlocker.noOtherCategory => 'Say what kind of item it is to publish',
         PublishBlocker.noCondition => 'Pick a condition to publish',
         PublishBlocker.noPrice => 'Set a price to publish',
         null => 'Publish item',

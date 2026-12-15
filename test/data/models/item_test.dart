@@ -90,6 +90,33 @@ void main() {
       expect(item.canPublish(), isTrue);
     });
 
+    test('an Other item says what kind of item it is before publishing', () {
+      final item = testItem(published: true)..setCategory(ItemCategory.other);
+      expect(item.publishBlocker(), PublishBlocker.noOtherCategory);
+      expect(item.categoryLabel, 'Other');
+
+      item.setOtherCategory('  ');
+      expect(item.publishBlocker(), PublishBlocker.noOtherCategory, reason: 'blank does not count');
+
+      item.setOtherCategory('Bike');
+      expect(item.canPublish(), isTrue);
+      expect(item.categoryLabel, 'Bike');
+      expect(item.matchesKeyword('bike'), isTrue, reason: 'Browse search finds it (FR-41)');
+      expect(Item.fromMap(item.id, item.toMap()).otherCategory, 'Bike');
+    });
+
+    test('choosing another category clears what was typed for Other', () {
+      final item = testItem()
+        ..setCategory(ItemCategory.other)
+        ..setOtherCategory('Bike')
+        ..setCategory(ItemCategory.desk);
+      expect(item.otherCategory, isEmpty);
+      expect(item.categoryLabel, 'Desk');
+
+      item.setOtherCategory('Printer');
+      expect(item.otherCategory, isEmpty, reason: 'only Other takes a typed kind');
+    });
+
     test('publish makes it available and records the date listed', () {
       final item = testItem(published: true);
       expect(item.status, ItemStatus.available);
@@ -164,6 +191,7 @@ void main() {
     test('unknown enum names load as null or defaults', () {
       final item = Item.fromMap('x', {'category': 'nope', 'condition': 'nope', 'status': 'nope'});
       expect([item.category, item.condition, item.status], [null, null, ItemStatus.draft]);
+      expect(item.otherCategory, isEmpty, reason: 'items saved before otherCategory existed');
     });
   });
 
