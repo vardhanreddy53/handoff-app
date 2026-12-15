@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 final later = testNow.add(const Duration(days: 12));
 
@@ -150,13 +151,14 @@ void main() {
   group('Move-in check screen (FR-26)', () {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           final c = checking();
           await pump(tester, c, const MoveInCheckScreen(), dark: dark, scale: scale);
           c.setPresent('deal1', true);
           c.setMatches('deal1', false);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -238,9 +240,10 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pump(tester, paying([mayaOwed()]), const PayBalanceScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -284,10 +287,11 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pump(tester, owed(mayaOwed(status: PaymentStatus.markedPaid)), const ConfirmBalanceScreen(),
               dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }

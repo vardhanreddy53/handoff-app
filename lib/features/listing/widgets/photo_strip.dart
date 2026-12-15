@@ -48,9 +48,10 @@ class PhotoStrip extends StatelessWidget {
               children: [
                 ClipRRect(borderRadius: BorderRadius.circular(12), child: photoBuilder(context, i)),
                 if (onRemove != null)
+                  // Inside the photo, so the whole 48 × 48 tap target can be tapped (NFR-6).
                   Positioned(
-                    top: -4,
-                    right: -4,
+                    top: 0,
+                    right: 0,
                     child: IconButton(
                       tooltip: 'Remove photo ${i + 1}',
                       onPressed: () => onRemove!(i),

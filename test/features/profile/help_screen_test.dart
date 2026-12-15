@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:handoff/core/theme/app_theme.dart';
 import 'package:handoff/features/profile/screens/help_screen.dart';
+import '../../accessibility.dart';
 
 /// "How Handoff works" explains each step of a handoff (FR-34).
 void main() {
@@ -110,7 +111,7 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    testWidgets('every card opens without layout errors at 2x text (${dark ? 'dark' : 'light'})', (tester) async {
+    testWidgets('every card opens without layout errors and meets accessibility guidelines at 2x text (${dark ? 'dark' : 'light'})', (tester) async {
       await pumpHelp(tester, textScale: 2, dark: dark);
 
       final titles = [...HelpScreen.steps.map((s) => s.title), ...HelpScreen.topics.map((t) => t.title)];
@@ -119,6 +120,7 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
+      await expectMeetsAccessibilityGuidelines(tester);
     });
   }
 }

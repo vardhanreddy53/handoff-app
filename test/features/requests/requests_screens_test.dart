@@ -25,6 +25,7 @@ import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 /// Shows [screen] with [controller] and a signed-in user, at phone size.
 Future<void> pumpWith<T extends ChangeNotifier>(
@@ -128,14 +129,16 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders requests and a deal (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders requests and a deal, meeting accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pumpWith(tester, seller(), const RequestsScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
           expect(find.text('Requests'), findsOneWidget);
           if (scale == 1) expect(find.text('Your unit'), findsOneWidget, reason: 'Arjun moves into the seller unit');
 
           await pumpWith(tester, withDeal(), const RequestsScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -281,10 +284,11 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pumpWith(tester, buyerDeal(testDeal(advanceCents: 1000)), const OfferAcceptedScreen(),
               dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -444,6 +448,7 @@ void main() {
     testWidgets('a counter can be accepted; withdraw asks first', (tester) async {
       await panel(tester, testRequest(buyerId: 'u1')..counter(3800, 'Lowest I can go', testNow), scale: 2);
       expect(tester.takeException(), isNull);
+      await expectMeetsAccessibilityGuidelines(tester);
       expect(find.text(r'Leo countered with $38'), findsOneWidget);
       expect(find.text('Lowest I can go'), findsOneWidget);
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/time_formatter.dart';
 import '../../../data/models/chat.dart';
 import '../../../data/models/message.dart';
@@ -247,23 +249,36 @@ class _ContactLine extends StatelessWidget {
   final Uri uri;
   final Color color;
 
+  /// One tap target at least 48 tall (NFR-6): tap to call or email, or
+  /// long-press to copy. A screen reader reads it as one link with the number
+  /// or address as its label.
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => launchUrl(uri),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 8),
-            Flexible(
-              child: SelectableText(text, style: TextStyle(color: color)),
+    return MergeSemantics(
+      child: Semantics(
+        link: true,
+        child: InkWell(
+          onTap: () => launchUrl(uri),
+          onLongPress: () => _copy(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppConstants.minTouchTarget),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 8),
+                Flexible(child: Text(text, style: TextStyle(color: color))),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied.')));
   }
 }
 

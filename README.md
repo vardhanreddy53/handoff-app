@@ -173,6 +173,8 @@ flutter test --coverage            # app tests and line coverage
 
 GitHub Actions runs `flutter analyze` and `flutter test --coverage` on every pull request and every push to main ([.github/workflows/flutter-tests.yml](.github/workflows/flutter-tests.yml)). The run fails if line coverage drops below 70% (NFR-15), and the coverage report is saved with each run.
 
+Accessibility (NFR-6) is tested too. The render tests draw each main screen in light and dark themes at normal and 200% text size and check it against Flutter's accessibility guidelines ([test/accessibility.dart](test/accessibility.dart)): tap targets of at least 48 × 48 dp on Android and 44 × 44 pt on iOS, a screen-reader label on everything tappable, and WCAG 2.1 AA text contrast.
+
 ### API documentation
 
 Every public class and member has a `///` doc comment. Generate the HTML reference into `doc/api/` (git-ignored) with:

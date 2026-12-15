@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import '../../helpers.dart';
 import '../../mocks.dart';
 import 'chat_test_data.dart';
+import '../../accessibility.dart';
 
 /// The chat screens, and the item page for a buyer in line, render in light
 /// and dark themes, at normal and 200% text, on a small phone, without layout
@@ -40,7 +41,7 @@ void main() {
   for (final MapEntry(key: name, value: build) in screens.entries) {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('$name renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('$name renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           tester.view.physicalSize = const Size(360 * 3, 690 * 3);
           tester.view.devicePixelRatio = 3;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -118,6 +119,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
