@@ -7,8 +7,10 @@ import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart
 
 /// One thing ML Kit saw in a photo, such as "Couch" at 0.91.
 class SeenLabel {
+  /// Creates a label with its name and how sure ML Kit is.
   const SeenLabel(this.text, this.confidence);
 
+  /// The label's name, such as "Couch".
   final String text;
 
   /// From 0 to 1, as reported by ML Kit.
@@ -20,6 +22,7 @@ class SeenLabel {
 
 /// What ML Kit found in one photo of an item (FR-9).
 class Sighting {
+  /// Creates a result for one photo.
   const Sighting({required this.objectFound, this.labels = const []});
 
   /// Object detection found a main object in the photo.
@@ -32,6 +35,7 @@ class Sighting {
 /// Finds the item in a photo and names it, on the phone. Wrapped so the
 /// vision service can be tested without ML Kit.
 abstract interface class ItemDetector {
+  /// Looks at one JPEG photo and returns what it found.
   Future<Sighting> look(Uint8List jpeg);
 }
 
@@ -39,6 +43,7 @@ abstract interface class ItemDetector {
 /// labeling names it from about 400 everyday labels. Both models ship with the
 /// app, so this works offline and costs nothing per photo.
 class MlKitItemDetector implements ItemDetector {
+  /// Creates the detector. [objects] and [labeler] can be replaced in tests.
   MlKitItemDetector({ObjectDetector? objects, ImageLabeler? labeler})
       : _objects = objects ??
             ObjectDetector(

@@ -6,6 +6,7 @@ import 'app_text_styles.dart';
 
 /// Light and dark themes. The app follows the phone's setting (NFR-6).
 abstract final class AppTheme {
+  /// Colors of the light theme, built from [AppColors].
   static const ColorScheme lightScheme = ColorScheme(
     brightness: Brightness.light,
     primary: AppColors.lightPrimary,
@@ -29,6 +30,7 @@ abstract final class AppTheme {
     outline: AppColors.lightOutline,
   );
 
+  /// Colors of the dark theme, built from [AppColors].
   static const ColorScheme darkScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: AppColors.darkPrimary,
@@ -52,7 +54,9 @@ abstract final class AppTheme {
     outline: AppColors.darkOutline,
   );
 
+  /// The full light theme: [lightScheme] plus button, card, field, and tab bar styles.
   static ThemeData get light => _build(lightScheme);
+  /// The full dark theme: [darkScheme] plus button, card, field, and tab bar styles.
   static ThemeData get dark => _build(darkScheme);
 
   static ThemeData _build(ColorScheme scheme) {

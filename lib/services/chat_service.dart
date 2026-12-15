@@ -20,6 +20,7 @@ import '../data/repositories/handoff_repository.dart';
 ///
 /// Push alerts for new messages come with NotificationService (FR-30, Sprint 4).
 class ChatService {
+  /// Creates the service with its repositories. [clock] sets the current time in tests.
   ChatService({required this._chats, required this._handoffs, DateTime Function()? clock})
       : _now = clock ?? (() => DateTime.now().toUtc());
 
@@ -27,6 +28,7 @@ class ChatService {
   final HandoffRepository _handoffs;
   final DateTime Function() _now;
 
+  /// The current time in UTC, from the service's clock.
   DateTime now() => _now();
 
   /// The buyer taps "Message Maya" on the item page. Returns the chat id,
@@ -108,8 +110,10 @@ class ChatService {
         createdAt: _now(),
       );
 
+  /// Streams one chat as it changes, or null once it is deleted.
   Stream<Chat?> watchChat(String chatId) => _chats.watchById(chatId);
 
+  /// Streams the chat's latest messages, oldest first.
   Stream<List<Message>> watchMessages(String chatId) => _chats.watchMessages(chatId);
 
   /// Every chat the user is in, as buyer or seller, newest message first.
@@ -127,6 +131,10 @@ class ChatService {
       ..sort((a, b) => b.lastMessageAt!.compareTo(a.lastMessageAt!));
   }
 
+  /// Sends [text] from [senderId] in [chat].
+  ///
+  /// Throws [AppException] if the text is empty or too long, the sender isn't
+  /// in the chat, or the chat has ended.
   Future<void> send(Chat chat, {required String senderId, required String text}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) {

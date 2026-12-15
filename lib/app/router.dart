@@ -90,6 +90,9 @@ String? authRedirect({
   }
 }
 
+/// Builds the app's router with every screen and the tab bar.
+///
+/// It runs [authRedirect] again each time the sign-in status in [auth] changes.
 GoRouter createRouter(AuthController auth) {
   return GoRouter(
     initialLocation: Routes.splash,

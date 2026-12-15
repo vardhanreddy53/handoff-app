@@ -11,6 +11,7 @@ abstract interface class MoveInCheckRepository implements Repository<MoveInCheck
 
 /// `moveInChecks/{buyerHandoffId}`.
 class FirestoreMoveInCheckRepository extends FirestoreRepository<MoveInCheck> implements MoveInCheckRepository {
+  /// Creates the repository on [firestore].
   FirestoreMoveInCheckRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.moveInChecks);
 
   @override

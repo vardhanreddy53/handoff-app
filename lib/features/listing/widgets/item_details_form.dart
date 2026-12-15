@@ -14,6 +14,7 @@ import '../../../data/models/item.dart';
 ///
 /// Give it an `ObjectKey(item)` so the fields reset when the item is replaced.
 class ItemDetailsForm extends StatefulWidget {
+  /// Creates the form for [item].
   const ItemDetailsForm({
     super.key,
     required this.item,
@@ -22,9 +23,13 @@ class ItemDetailsForm extends StatefulWidget {
     this.enabled = true,
   });
 
+  /// The item whose fields are shown.
   final Item item;
+  /// Called with each change the seller makes. The caller applies it to the item.
   final void Function(void Function(Item item) change) onChanged;
+  /// Whether to highlight the fields the AI filled in until they are checked.
   final bool highlightAi;
+  /// Whether the seller can edit the fields.
   final bool enabled;
 
   @override

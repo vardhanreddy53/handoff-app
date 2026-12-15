@@ -7,11 +7,13 @@ import '../../../services/maps_service.dart';
 /// The building shown on Browse's map (FR-40): its address and coordinates,
 /// the distance to campus, and opening directions.
 class BuildingMapController extends ChangeNotifier {
+  /// Starts loading the address with [addressId] for the map.
   BuildingMapController(this._maps, {required this.addressId}) {
     _load();
   }
 
   final MapsService _maps;
+  /// The address of the building shown on the map.
   final String addressId;
   bool _disposed = false;
 
@@ -19,8 +21,11 @@ class BuildingMapController extends ChangeNotifier {
   bool _loading = true;
   AppException? _error;
 
+  /// The building's address, or null while loading or if it wasn't found.
   Address? get address => _address;
+  /// True while the address is loading.
   bool get loading => _loading;
+  /// Why the map couldn't load, or null. [retry] tries again.
   AppException? get error => _error;
 
   /// Miles from Northeastern's Boston campus, once the address has loaded.
@@ -48,6 +53,7 @@ class BuildingMapController extends ChangeNotifier {
     _notify();
   }
 
+  /// Clears the error and loads the address again.
   void retry() {
     _loading = true;
     _error = null;

@@ -19,6 +19,8 @@ import '../../../services/request_service.dart';
 /// which moves they can list under. Buying: items bought, grouped by seller
 /// and unit with the advance and the balance due, and requests still in play.
 class MyItemsController extends ChangeNotifier {
+  /// Creates the state for [userId] and watches their items, moves, requests,
+  /// deals, and balances live. [clock] lets tests fix "now".
   MyItemsController(
     this._listings,
     this._addresses,
@@ -36,6 +38,7 @@ class MyItemsController extends ChangeNotifier {
   final RequestService _requests;
   final DealService _deals;
   final PaymentService _payments;
+  /// The signed-in user.
   final String userId;
   final DateTime Function() _now;
 
@@ -56,12 +59,15 @@ class MyItemsController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// True until the items and moves first load, unless an error comes first.
   bool get loading => !(_itemsLoaded && _handoffsLoaded) && _error == null;
+  /// The problem loading the items or moves, or null.
   AppException? get error => _error;
 
   /// Active moves out. New items are listed under one of these.
   List<Handoff> get sellingHandoffs => _handoffs.where((h) => h.isMovingOut).toList();
 
+  /// True when the user has an active move-in.
   bool get isBuying => _handoffs.any((h) => !h.isMovingOut);
 
   /// Which list to show first: Selling for someone who is only moving out.
@@ -70,6 +76,7 @@ class MyItemsController extends ChangeNotifier {
   /// Moves out whose time hasn't passed, so items can still be listed.
   List<Handoff> get listableHandoffs => sellingHandoffs.where((h) => _now().isBefore(h.moveDate)).toList();
 
+  /// Items with photos that are not published yet.
   List<Item> get drafts => _items.where((i) => i.isDraft).toList();
 
   /// Listed and not sold yet, including items waiting on a buyer.
@@ -77,8 +84,10 @@ class MyItemsController extends ChangeNotifier {
       .where((i) => const {ItemStatus.available, ItemStatus.accepted, ItemStatus.advancePending}.contains(i.status))
       .toList();
 
+  /// Sold items, including checked and completed ones.
   List<Item> get sold => _items.where((i) => i.isLocked()).toList();
 
+  /// Items that expired unsold at move-out, or are hidden after a report.
   List<Item> get expired => _items.where((i) => i.status == ItemStatus.expired || i.status == ItemStatus.hidden).toList();
 
   /// Requests still in play on [item]: waiting, in line, or accepted (FR-23).
@@ -139,6 +148,7 @@ class MyItemsController extends ChangeNotifier {
   /// Everything still owed at move-in: each price minus its advance (FR-23).
   int get totalDueCents => bought.fold(0, (sum, d) => sum + d.balanceCents());
 
+  /// How many sellers the user is buying from.
   int get sellerCount => bought.map((d) => d.sellerId).toSet().length;
 
   /// The soonest move-in, when the balance is due.
@@ -160,6 +170,7 @@ class MyItemsController extends ChangeNotifier {
     return null;
   }
 
+  /// Starts listening again after an error.
   void retry() {
     _error = null;
     _itemsLoaded = false;

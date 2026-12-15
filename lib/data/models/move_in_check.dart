@@ -3,11 +3,16 @@
 import 'deal.dart';
 import 'photo.dart';
 
+/// How far the buyer is with the move-in check (FR-26).
 enum MoveInStatus {
+  /// The buyer has not opened the check yet.
   notStarted,
+  /// The buyer has started answering.
   inProgress,
+  /// The buyer confirmed every answer. The balances are set.
   confirmed;
 
+  /// The status stored as [name]. Unknown values read as [notStarted].
   static MoveInStatus fromName(String? name) => values.firstWhere((s) => s.name == name, orElse: () => notStarted);
 }
 
@@ -16,6 +21,7 @@ enum MoveInStatus {
 /// The seller and item details are copied from the Deal so the check needs
 /// no extra reads.
 class MoveInEntry {
+  /// Creates an entry for one bought item.
   MoveInEntry({
     required this.dealId,
     required this.itemId,
@@ -45,16 +51,26 @@ class MoveInEntry {
         originalBalanceCents: deal.balanceCents(),
       );
 
+  /// The most photos the buyer can add to one item.
   static const int maxPhotos = 3;
+  /// The longest mismatch note, in characters.
   static const int maxNoteLength = 300;
 
+  /// The deal this item was bought in.
   final String dealId;
+  /// The id of the bought item.
   final String itemId;
+  /// The seller's user id.
   final String sellerId;
+  /// The seller's name.
   final String sellerName;
+  /// The seller's unit, for example "Unit 1".
   final String sellerUnitLabel;
+  /// The buyer is moving into the seller's own unit.
   final bool isSameUnit;
+  /// The item's title.
   final String itemTitle;
+  /// The seller's listing photo, to compare with. Null when there is none.
   final String? sellerPhotoUrl;
 
   /// "Here" (true) or "Missing" (false).
@@ -72,8 +88,10 @@ class MoveInEntry {
   /// The price minus the advance, before the check.
   final int originalBalanceCents;
 
+  /// The buyer marked the item missing.
   bool isMissing() => present == false;
 
+  /// The item is here but doesn't match the photos.
   bool isMismatch() => present == true && matchesPhotos == false;
 
   /// Answered fully: missing, or here with a match answer and, for a mismatch, a note.
@@ -87,6 +105,7 @@ class MoveInEntry {
   /// keeps it; any price change is agreed outside the app.
   int adjustedBalanceCents() => isMissing() ? 0 : originalBalanceCents;
 
+  /// The Firestore fields for this entry.
   Map<String, dynamic> toMap() => {
         'dealId': dealId,
         'itemId': itemId,
@@ -103,6 +122,7 @@ class MoveInEntry {
         'originalBalanceCents': originalBalanceCents,
       };
 
+  /// Reads an entry stored inside a move-in check.
   factory MoveInEntry.fromMap(Map<String, dynamic> data) => MoveInEntry(
         dealId: data['dealId'] as String? ?? '',
         itemId: data['itemId'] as String? ?? '',
@@ -124,6 +144,7 @@ class MoveInEntry {
 
 /// What the buyer owes one seller after the check (FR-26, FR-28).
 class SellerBalance {
+  /// Creates the balance for one seller.
   const SellerBalance({
     required this.sellerId,
     required this.sellerName,
@@ -134,10 +155,15 @@ class SellerBalance {
     required this.originalCents,
   });
 
+  /// The seller's user id.
   final String sellerId;
+  /// The seller's name.
   final String sellerName;
+  /// The seller's unit, for example "Unit 1".
   final String unitLabel;
+  /// The buyer is moving into this seller's unit. This seller is listed first.
   final bool isSameUnit;
+  /// The deals with this seller.
   final List<String> dealIds;
 
   /// After missing items are taken off.
@@ -146,6 +172,7 @@ class SellerBalance {
   /// Before the check.
   final int originalCents;
 
+  /// The buyer owes this seller nothing: every item was missing or already paid in full.
   bool nothingToPay() => amountCents == 0;
 }
 
@@ -153,6 +180,7 @@ class SellerBalance {
 /// `moveInChecks/{buyerHandoffId}`, so there is only ever one. [dealIds]
 /// lists the entries' deals so security rules can check them.
 class MoveInCheck {
+  /// Creates a move-in check.
   MoveInCheck({
     required this.id,
     required this.buyerId,
@@ -165,19 +193,29 @@ class MoveInCheck {
 
   /// Same as the buyer's moving-in handoff id.
   final String id;
+  /// The buyer's user id.
   final String buyerId;
+  /// The building the buyer is moving into.
   final String addressId;
+  /// One entry per sold deal for this buyer.
   final List<MoveInEntry> entries;
+  /// How far the buyer is with the check.
   MoveInStatus status;
+  /// When the buyer started the check. Null until then.
   DateTime? startedAt;
+  /// When the buyer confirmed the check. Null until then.
   DateTime? confirmedAt;
 
+  /// The buyer's moving-in handoff. Same as [id].
   String get buyerHandoffId => id;
 
+  /// The deals in the check, so security rules can check them.
   List<String> get dealIds => [for (final e in entries) e.dealId];
 
+  /// The buyer has confirmed the check.
   bool get isConfirmed => status == MoveInStatus.confirmed;
 
+  /// The entry for [dealId], or null if it is not in the check.
   MoveInEntry? entryFor(String dealId) {
     for (final e in entries) {
       if (e.dealId == dealId) return e;
@@ -201,10 +239,13 @@ class MoveInCheck {
     addDeals(sold);
   }
 
+  /// How many items the buyer has fully answered.
   int get answeredCount => entries.where((e) => e.isAnswered).length;
 
+  /// Every item is answered and the check is not confirmed yet.
   bool isReadyToConfirm() => !isConfirmed && entries.isNotEmpty && entries.every((e) => e.isAnswered);
 
+  /// Moves a new check to in progress. Does nothing if it already started.
   void start(DateTime now) {
     if (status == MoveInStatus.notStarted) {
       status = MoveInStatus.inProgress;
@@ -212,14 +253,17 @@ class MoveInCheck {
     }
   }
 
+  /// The buyer confirms the check. Every item needs an answer first.
   void confirm(DateTime now) {
     if (!isReadyToConfirm()) throw StateError('Every item needs an answer first');
     status = MoveInStatus.confirmed;
     confirmedAt = now;
   }
 
+  /// The items the buyer marked missing.
   List<MoveInEntry> missingEntries() => entries.where((e) => e.isMissing()).toList();
 
+  /// The items that are here but don't match the photos.
   List<MoveInEntry> mismatchedEntries() => entries.where((e) => e.isMismatch()).toList();
 
   /// The balance owed to each seller after missing items are taken off, the
@@ -245,8 +289,10 @@ class MoveInCheck {
     return list;
   }
 
+  /// Cents the buyer owes all sellers after missing items are taken off.
   int totalDueCents() => entries.fold(0, (sum, e) => sum + e.adjustedBalanceCents());
 
+  /// The Firestore fields for this check.
   Map<String, dynamic> toMap() => {
         'buyerId': buyerId,
         'buyerHandoffId': id,
@@ -258,6 +304,7 @@ class MoveInCheck {
         'confirmedAt': confirmedAt,
       };
 
+  /// Reads a check stored under [id].
   factory MoveInCheck.fromMap(String id, Map<String, dynamic> data) => MoveInCheck(
         id: id,
         buyerId: data['buyerId'] as String? ?? '',

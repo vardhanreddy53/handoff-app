@@ -21,6 +21,7 @@ abstract interface class PhotoStorage {
   /// The file's bytes, for example to run recognition again on saved photos.
   Future<Uint8List> download(String storagePath);
 
+  /// Deletes the file at [storagePath]. A file that is already gone is not an error.
   Future<void> delete(String storagePath);
 }
 
@@ -28,7 +29,10 @@ abstract interface class PhotoStorage {
 /// address read it, and only the seller write to it (NFR-3).
 String listingPhotoFolder(String addressId, String userId) => 'photos/$addressId/$userId';
 
+/// [PhotoStorage] on Firebase Cloud Storage. Uploads and downloads give up
+/// after 60 seconds and throw an [AppException].
 class FirebasePhotoStorage implements PhotoStorage {
+  /// Creates the storage. [clock] sets the photo time in tests.
   FirebasePhotoStorage(this._storage, {DateTime Function()? clock})
       : _now = clock ?? (() => DateTime.now().toUtc());
 

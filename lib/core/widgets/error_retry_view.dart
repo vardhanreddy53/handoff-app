@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 /// Shows what went wrong and a way forward (NFR-10). Pass [onRetry] only when
 /// trying again can help; [secondaryAction] offers another path.
 class ErrorRetryView extends StatelessWidget {
+  /// Creates the view with the [message] to show and optional actions.
   const ErrorRetryView({
     super.key,
     required this.message,
@@ -11,9 +12,13 @@ class ErrorRetryView extends StatelessWidget {
     this.secondaryAction,
   });
 
+  /// The error text shown to the user.
   final String message;
+  /// Called when the user taps the retry button. Null hides the button.
   final VoidCallback? onRetry;
+  /// The text on the retry button.
   final String retryLabel;
+  /// Another action shown under the retry button, for example a link to go back.
   final Widget? secondaryAction;
 
   @override

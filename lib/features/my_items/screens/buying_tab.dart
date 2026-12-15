@@ -14,6 +14,7 @@ import '../controllers/my_items_controller.dart';
 /// grouped by seller and unit with the advance paid and the balance due, and
 /// requests still waiting.
 class BuyingTab extends StatelessWidget {
+  /// Creates the Buying tab.
   const BuyingTab({super.key});
 
   @override

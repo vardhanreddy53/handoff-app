@@ -8,8 +8,10 @@ import '../controllers/chat_list_controller.dart';
 
 /// The chat icon on Home, with how many chats have something unread (FR-36).
 class ChatInboxButton extends StatelessWidget {
+  /// Creates the chat button for [userId].
   const ChatInboxButton({super.key, required this.userId});
 
+  /// The signed-in user, whose unread chats are counted.
   final String userId;
 
   @override

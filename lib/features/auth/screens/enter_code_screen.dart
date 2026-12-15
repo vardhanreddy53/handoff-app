@@ -13,6 +13,7 @@ import '../controllers/auth_controller.dart';
 /// Wireframe 10. Shown after the email is sent. The link in the email signs the
 /// user in by itself; this screen is for typing the 6-digit code instead (FR-2).
 class EnterCodeScreen extends StatefulWidget {
+  /// Creates the code screen. Pass [now] in tests to fix the time.
   const EnterCodeScreen({super.key, this.now = DateTime.now});
 
   /// Injectable clock for tests.

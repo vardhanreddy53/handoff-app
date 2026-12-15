@@ -11,6 +11,9 @@ import '../data/repositories/user_repository.dart';
 /// Email-link sign-in and the 6-digit code (FR-1, FR-2), plus sign-out and
 /// account deletion from Profile (FR-4).
 class AuthService {
+  /// Creates the service with the auth gateway and the user repository.
+  ///
+  /// [clock] and [localTimeZone] can be replaced in tests.
   AuthService({
     required this._gateway,
     required this._users,
@@ -19,6 +22,7 @@ class AuthService {
   })  : _clock = clock ?? DateTime.now,
         _localTimeZone = localTimeZone ?? deviceTimeZone;
 
+  /// How long the sign-in link and code in the email stay valid.
   static const Duration linkLifetime = AppConstants.signInLinkLifetime;
 
   final AuthGateway _gateway;
@@ -34,6 +38,7 @@ class AuthService {
   /// no User document, both create one, and the second write is refused.
   final Map<String, Future<User>> _ensuring = {};
 
+  /// The signed-in user's id, or null when signed out.
   String? get currentUserId => _gateway.currentAccount?.uid;
 
   /// Emails a sign-in link and code. Rejects non-Northeastern emails before
@@ -46,6 +51,7 @@ class AuthService {
     await _gateway.requestSignInEmail(normalized);
   }
 
+  /// True if [link] is a sign-in link from the email (FR-1).
   bool isSignInLink(String link) => _gateway.isSignInLink(link);
 
   /// The email a link was last sent to from this phone, if any.
@@ -116,6 +122,7 @@ class AuthService {
     return controller.stream;
   }
 
+  /// Signs the user out on this phone.
   Future<void> signOut() => _gateway.signOut();
 
   /// Deletes the sign-in account. The `cleanUpDeletedUser` Cloud Function then

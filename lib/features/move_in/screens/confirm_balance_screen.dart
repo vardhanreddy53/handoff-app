@@ -12,6 +12,7 @@ import '../controllers/balance_controller.dart';
 /// FR-28): what was missing or didn't match, and "Yes, I got it" once the
 /// buyer says they paid. Confirming completes those deals.
 class ConfirmBalanceScreen extends StatelessWidget {
+  /// Creates the seller's balance screen.
   const ConfirmBalanceScreen({super.key});
 
   @override

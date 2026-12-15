@@ -16,8 +16,10 @@ abstract interface class ChatRepository implements Repository<Chat> {
   /// Saves [chat] unless one with its id already exists, and returns the stored chat.
   Future<Chat> createIfMissing(Chat chat);
 
+  /// Streams the chats where [buyerId] is the buyer.
   Stream<List<Chat>> watchForBuyer(String buyerId);
 
+  /// Streams the chats where [sellerId] is the seller.
   Stream<List<Chat>> watchForSeller(String sellerId);
 
   /// The seller's chats on one item.
@@ -41,6 +43,7 @@ abstract interface class ChatRepository implements Repository<Chat> {
 /// Updates name single fields (`readAt.{uid}`), so the two phones never
 /// overwrite each other's changes.
 class FirestoreChatRepository extends FirestoreRepository<Chat> implements ChatRepository {
+  /// Creates the repository on [firestore].
   FirestoreChatRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.chats);
 
   /// How many messages a chat loads. Chats are short-lived, so this is plenty.

@@ -8,6 +8,7 @@ import '../data/repositories/history_repository.dart';
 /// expired, its amount, its date, and how it ended. Built from Deals, Items,
 /// and balances; nothing extra is stored.
 class HistoryService {
+  /// Creates the service with the history repository.
   HistoryService({required this._history});
 
   final HistoryRepository _history;

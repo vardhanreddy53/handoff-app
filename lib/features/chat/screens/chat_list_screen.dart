@@ -17,8 +17,10 @@ import '../controllers/chat_list_controller.dart';
 /// otherwise every chat the user is in (from Home). Needs a
 /// [ChatListController] above it.
 class ChatListScreen extends StatelessWidget {
+  /// Creates the chat list. Set [forItem] for the seller's chats on one item.
   const ChatListScreen({super.key, this.forItem = false});
 
+  /// True for the chats on one item, opened from the item's page.
   final bool forItem;
 
   @override

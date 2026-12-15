@@ -20,6 +20,8 @@ import 'vision_service.dart';
 /// and come back, and a failed recognition never loses their photos (NFR-10).
 /// Alerts for photo requests are sent once NotificationService exists (FR-30).
 class ListingService {
+  /// Creates the service with its repositories, photo storage, and the vision
+  /// service. [clock] sets the current time in tests.
   ListingService({
     required this._items,
     required this._photoRequests,
@@ -210,6 +212,9 @@ class ListingService {
     await _deleteQuietly(item.photos);
   }
 
+  /// Reads one of [userId]'s own items for the seller's screens.
+  ///
+  /// Throws [AppException] if the item is gone, removed, or listed by someone else.
   Future<Item> getItem(String itemId, {required String userId}) async {
     final item = await _items.getById(itemId);
     if (item == null || item.status == ItemStatus.removed) {
@@ -219,11 +224,13 @@ class ListingService {
     return item;
   }
 
+  /// Streams one item as it changes, or null once it is deleted.
   Stream<Item?> watchItem(String itemId) => _items.watchById(itemId);
 
   /// The seller's items for My items: drafts, unsold, and sold (FR-23).
   Stream<List<Item>> watchSelling(String userId) => _items.watchForSeller(userId);
 
+  /// Streams the open requests for more photos of [item], oldest first (FR-12).
   Stream<List<PhotoRequest>> watchPhotoRequests(Item item) =>
       _photoRequests.watchOpenForItem(item.id, sellerId: item.sellerId);
 

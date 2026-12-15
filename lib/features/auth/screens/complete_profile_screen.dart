@@ -9,6 +9,7 @@ import '../controllers/auth_controller.dart';
 
 /// Wireframe 11. Shown once, after the first sign-in (FR-38).
 class CompleteProfileScreen extends StatefulWidget {
+  /// Creates the screen for adding a name and phone.
   const CompleteProfileScreen({super.key});
 
   @override

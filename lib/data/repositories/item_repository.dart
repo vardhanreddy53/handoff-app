@@ -23,6 +23,7 @@ abstract interface class ItemRepository implements Repository<Item> {
 
 /// `items/{id}`.
 class FirestoreItemRepository extends FirestoreRepository<Item> implements ItemRepository {
+  /// Creates the repository on [firestore].
   FirestoreItemRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.items);
 
   @override

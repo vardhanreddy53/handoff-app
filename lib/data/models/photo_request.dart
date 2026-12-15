@@ -1,10 +1,15 @@
 // Model: PhotoRequest, PhotoRequestStatus. Buyer asks for more photos (FR-12).
 
+/// Where a photo request stands (FR-12).
 enum PhotoRequestStatus {
+  /// Waiting for the seller to add photos.
   open,
+  /// The seller added photos.
   fulfilled,
+  /// Closed without new photos.
   cancelled;
 
+  /// The status stored as [name]. Unknown values read as [open].
   static PhotoRequestStatus fromName(String? name) =>
       values.firstWhere((s) => s.name == name, orElse: () => PhotoRequestStatus.open);
 }
@@ -13,6 +18,7 @@ enum PhotoRequestStatus {
 /// `photoRequests/{id}`. [sellerId] is copied from the item so security rules
 /// can let the seller read it without loading the item.
 class PhotoRequest {
+  /// Creates a photo request.
   PhotoRequest({
     required this.id,
     required this.itemId,
@@ -24,19 +30,28 @@ class PhotoRequest {
     this.fulfilledAt,
   });
 
+  /// The longest note, in characters.
   static const int maxNoteLength = 200;
 
+  /// The document id in `photoRequests`.
   final String id;
+  /// The item the buyer wants photos of.
   final String itemId;
+  /// The seller's user id, copied from the item.
   final String sellerId;
+  /// The user id of the buyer who asked.
   final String buyerId;
 
   /// What the buyer wants to see, for example "the back of the desk".
   final String? note;
+  /// Where the request stands.
   PhotoRequestStatus status;
+  /// When the buyer asked, in UTC.
   final DateTime createdAt;
+  /// When the seller added photos. Null until then.
   DateTime? fulfilledAt;
 
+  /// Still waiting for the seller.
   bool get isOpen => status == PhotoRequestStatus.open;
 
   /// The seller added photos. The buyer is notified (FR-12).
@@ -45,8 +60,10 @@ class PhotoRequest {
     fulfilledAt = now;
   }
 
+  /// Closes the request without new photos.
   void cancel() => status = PhotoRequestStatus.cancelled;
 
+  /// The Firestore fields for this request.
   Map<String, dynamic> toMap() => {
         'itemId': itemId,
         'sellerId': sellerId,
@@ -57,6 +74,7 @@ class PhotoRequest {
         'fulfilledAt': fulfilledAt,
       };
 
+  /// Reads a photo request stored under [id].
   factory PhotoRequest.fromMap(String id, Map<String, dynamic> data) => PhotoRequest(
         id: id,
         itemId: data['itemId'] as String? ?? '',

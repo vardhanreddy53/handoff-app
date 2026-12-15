@@ -9,6 +9,7 @@ import '../../auth/controllers/auth_controller.dart';
 
 /// Profile tab (FR-4): edit profile, History, help, sign out, delete account.
 class ProfileScreen extends StatelessWidget {
+  /// Creates the Profile tab.
   const ProfileScreen({super.key});
 
   Future<void> _confirmDelete(BuildContext context) async {

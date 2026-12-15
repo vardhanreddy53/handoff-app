@@ -16,6 +16,7 @@ import '../controllers/chat_controller.dart';
 /// hidden until a person taps "Share my number". Times are Boston time, like
 /// the rest of the app. Needs a [ChatController] above it.
 class ChatScreen extends StatefulWidget {
+  /// Creates the chat screen.
   const ChatScreen({super.key});
 
   @override

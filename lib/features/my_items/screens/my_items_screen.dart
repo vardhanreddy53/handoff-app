@@ -5,10 +5,14 @@ import '../controllers/my_items_controller.dart';
 import 'buying_tab.dart';
 import 'selling_tab.dart';
 
+/// The two lists on My items.
 enum MyItemsTab {
+  /// Items the user is buying.
   buying,
+  /// Items the user is selling.
   selling;
 
+  /// The tab named by the "tab" value in a link, or null if it is missing or unknown.
   static MyItemsTab? fromParam(String? value) => switch (value) {
         'buying' => buying,
         'selling' => selling,
@@ -19,8 +23,10 @@ enum MyItemsTab {
 /// Wireframe 09. A toggle between Buying and Selling (FR-23). Opens on
 /// Selling for someone who is only moving out, unless [initialTab] is given.
 class MyItemsScreen extends StatefulWidget {
+  /// Creates My items. [initialTab] picks the tab to open on.
   const MyItemsScreen({super.key, this.initialTab});
 
+  /// The tab to open on. When null, the screen picks one.
   final MyItemsTab? initialTab;
 
   @override

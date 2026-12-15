@@ -12,6 +12,8 @@ import '../../../services/move_in_service.dart';
 /// the buyer goes, so nothing is lost if the app closes or a save fails
 /// (NFR-10). Notes save shortly after the buyer stops typing.
 class MoveInController extends ChangeNotifier {
+  /// Creates the state for the move-in check of [buyerHandoffId] and opens it.
+  /// Opening starts the check, or continues it with any newly sold items.
   MoveInController(
     this._service,
     this._picker, {
@@ -25,9 +27,13 @@ class MoveInController extends ChangeNotifier {
 
   final MoveInService _service;
   final PhotoPicker _picker;
+  /// The buyer's moving-in handoff being checked.
   final String buyerHandoffId;
+  /// The buyer, who is the signed-in user.
   final String buyerId;
+  /// The buyer's name, shown to sellers on their balances.
   final String buyerName;
+  /// How long to wait after the last keystroke before saving a note.
   final Duration noteDelay;
 
   MoveInCheck? _check;
@@ -38,17 +44,26 @@ class MoveInController extends ChangeNotifier {
   Timer? _noteTimer;
   bool _disposed = false;
 
+  /// The check with the buyer's answers, or null while loading or if it failed to open.
   MoveInCheck? get check => _check;
+  /// True until the check first opens.
   bool get loading => _loading;
+  /// True while a photo is being added or the check is being confirmed.
   bool get busy => _busy;
+  /// The last problem to show, or null. If a save fails, the answers stay on
+  /// screen and the next change saves them again.
   AppException? get error => _error;
 
   /// The balances created when the check was confirmed.
   List<BalancePayment> get payments => _payments;
 
+  /// True once the buyer confirmed the check. Answers can't change after that.
   bool get isConfirmed => _check?.isConfirmed ?? false;
+  /// How many items the buyer has fully answered.
   int get answered => _check?.answeredCount ?? 0;
+  /// How many items are in the check.
   int get total => _check?.entries.length ?? 0;
+  /// True when every item is answered and nothing is being saved.
   bool get canConfirm => (_check?.isReadyToConfirm() ?? false) && !_busy;
 
   Future<void> _start() async {

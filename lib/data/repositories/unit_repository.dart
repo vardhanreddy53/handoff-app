@@ -6,7 +6,9 @@ import 'repository.dart';
 
 /// Units inside an address (FR-5, FR-6).
 abstract interface class UnitRepository implements Repository<Unit> {
+  /// Reads the unit [normalizedUnit] at [addressId], or null if no one has added it yet.
   Future<Unit?> find(String addressId, String normalizedUnit);
+  /// Reads every unit at [addressId].
   Future<List<Unit>> listForAddress(String addressId);
 
   /// Returns the existing Unit with this id, or saves [unit] if there is none.
@@ -19,6 +21,7 @@ abstract interface class UnitRepository implements Repository<Unit> {
 
 /// `units/{addressId}_{normalizedUnit}`.
 class FirestoreUnitRepository extends FirestoreRepository<Unit> implements UnitRepository {
+  /// Creates the repository on [firestore].
   FirestoreUnitRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.units);
 
   @override

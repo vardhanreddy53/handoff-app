@@ -6,8 +6,10 @@ import 'item_photo.dart';
 /// One item as a row: cover photo, title, a short status line, and the price.
 /// Used on My items, and can be reused anywhere items are listed.
 class ItemTile extends StatelessWidget {
+  /// Creates a row for [item].
   const ItemTile({super.key, required this.item, this.subtitle, this.tag, this.onTap});
 
+  /// The item to show.
   final Item item;
 
   /// For example "Listed. Expires Aug 31" or "Draft. Finish it to publish."
@@ -15,6 +17,7 @@ class ItemTile extends StatelessWidget {
 
   /// A short label shown under the price, such as "Sold" or "Your unit".
   final String? tag;
+  /// Called when the user taps the row.
   final VoidCallback? onTap;
 
   @override

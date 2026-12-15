@@ -9,6 +9,7 @@ import '../data/repositories/user_repository.dart';
 
 /// What a buyer is looking at on Browse (FR-13, FR-17, FR-41).
 class BrowseQuery {
+  /// Creates a query for one address. By default it shows every unit, with no keyword, in the standard order.
   const BrowseQuery({
     required this.addressId,
     this.unitId,
@@ -16,13 +17,17 @@ class BrowseQuery {
     this.sort = BrowseSort.standard,
   });
 
+  /// The address being browsed.
   final String addressId;
 
   /// Only this unit, or every unit at the address when null.
   final String? unitId;
+  /// Search text matched against the title, category, and description (FR-41). Empty shows everything.
   final String keyword;
+  /// How the items are ordered (FR-17).
   final BrowseSort sort;
 
+  /// A copy with the given values changed. [clearUnit] goes back to every unit.
   BrowseQuery copyWith({String? keyword, BrowseSort? sort, String? unitId, bool clearUnit = false}) => BrowseQuery(
         addressId: addressId,
         unitId: clearUnit ? null : (unitId ?? this.unitId),
@@ -33,10 +38,14 @@ class BrowseQuery {
 
 /// One unit filter chip on Browse: "Unit 2 (yours)", "Unit 1".
 class BrowseUnit {
+  /// Creates a chip for one unit.
   const BrowseUnit({required this.unitId, required this.label, required this.isOwnUnit});
 
+  /// The unit this chip filters on.
   final String unitId;
+  /// The unit's name, such as "Unit 2".
   final String label;
+  /// True for the unit the user is moving into.
   final bool isOwnUnit;
 }
 
@@ -46,6 +55,7 @@ class BrowseUnit {
 /// and keyword, hiding expired items, and sorting happen here, on the phone,
 /// so no composite indexes are needed and changes are instant.
 class BrowseService {
+  /// Creates the service with its repositories. [clock] sets the current time in tests.
   BrowseService({
     required this._items,
     required this._handoffs,
@@ -58,6 +68,7 @@ class BrowseService {
   final UserRepository _users;
   final DateTime Function() _now;
 
+  /// The current time in UTC, from the service's clock.
   DateTime now() => _now();
 
   /// The user's active moving-in handoffs. Each one is an address they can browse.
@@ -68,6 +79,7 @@ class BrowseService {
   /// Every item buyers can see at [addressId], before filtering.
   Stream<List<Item>> watchAvailable(String addressId) => _items.watchAvailable(addressId);
 
+  /// Streams one item as it changes, or null once it is deleted.
   Stream<Item?> watchItem(String itemId) => _items.watchById(itemId);
 
   /// Name and photo of the person selling an item.

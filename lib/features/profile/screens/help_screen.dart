@@ -2,32 +2,45 @@ import 'package:flutter/material.dart';
 
 /// Who does a step of a handoff.
 enum HelpRole {
+  /// A step for every student.
   everyone('Everyone'),
+  /// A step for the student moving out, who sells.
   movingOut('Moving out'),
+  /// A step for the student moving in, who buys.
   movingIn('Moving in');
 
   const HelpRole(this.label);
 
+  /// The words shown on the step, such as "Moving out".
   final String label;
 }
 
 /// One step of a handoff on the help page: who does it, a one-line summary,
 /// and the details shown when the step is opened.
 class HelpStep {
+  /// Creates a step with its [title], [role], [summary], and [details].
   const HelpStep(this.title, this.role, this.summary, this.details);
 
+  /// The name of the step, such as "Sign in".
   final String title;
+  /// Who does this step.
   final HelpRole role;
+  /// One line that says what happens in this step.
   final String summary;
+  /// The sentences shown when the step is opened.
   final List<String> details;
 }
 
 /// A topic that is not a step, such as what happens when a deal falls through.
 class HelpTopic {
+  /// Creates a topic with its [title], [icon], and [details].
   const HelpTopic(this.title, this.icon, this.details);
 
+  /// The name of the topic, such as "Staying safe".
   final String title;
+  /// The icon shown next to the title.
   final IconData icon;
+  /// The sentences shown when the topic is opened.
   final List<String> details;
 }
 
@@ -38,6 +51,7 @@ class HelpTopic {
 ///
 /// Push alerts (FR-30) are Backlog, so nothing here says the app will tell you.
 class HelpScreen extends StatelessWidget {
+  /// Creates the help screen.
   const HelpScreen({super.key});
 
   /// The stages from the guide's "Journey at a glance".
@@ -111,6 +125,7 @@ class HelpScreen extends StatelessWidget {
     ]),
   ];
 
+  /// Other topics, shown after the steps.
   static const List<HelpTopic> topics = [
     HelpTopic('If a deal falls through', Icons.replay, [
       'If the buyer passes or runs out of time, the item is listed again. '

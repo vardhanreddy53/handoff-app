@@ -9,6 +9,7 @@ import 'router.dart';
 
 /// Root widget: themes and the router. Providers are set up in main.dart (see di.dart).
 class HandoffApp extends StatefulWidget {
+  /// Creates the app. It reads the auth and theme controllers from the providers above it.
   const HandoffApp({super.key});
 
   @override

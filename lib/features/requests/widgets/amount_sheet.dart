@@ -5,9 +5,12 @@ import '../../../data/models/request.dart';
 
 /// What the user entered in an [AmountSheet].
 class AmountResult {
+  /// Creates a result with the amount in [cents] and an optional [message].
   const AmountResult(this.cents, this.message);
 
+  /// The amount the user entered, in cents.
   final int cents;
+  /// The message the user wrote, or null if they wrote nothing.
   final String? message;
 }
 
@@ -15,6 +18,7 @@ class AmountResult {
 /// price", "Buy", counters, offering again, and the advance when accepting
 /// (FR-15, FR-16, FR-21). Notes explain what happens next in plain words (NFR-7).
 class AmountSheet extends StatefulWidget {
+  /// Creates the sheet with a [title] and a [confirmLabel] for its button.
   const AmountSheet({
     super.key,
     required this.title,
@@ -30,22 +34,33 @@ class AmountSheet extends StatefulWidget {
     this.messageHint = 'Add a message (optional)',
   });
 
+  /// The heading at the top of the sheet.
   final String title;
+  /// A line under the heading, or null for none.
   final String? subtitle;
 
   /// The button label for the current amount, for example "Offer $35".
   final String Function(int? cents) confirmLabel;
+  /// Short notes under the fields that say what happens next.
   final List<String> notes;
 
   /// Set for "Buy": the amount is the listed price and can't be changed.
   final int? fixedCents;
+  /// The amount filled in when the sheet opens, or null for an empty box.
   final int? initialCents;
+  /// The lowest amount allowed, in cents.
   final int minCents;
+  /// The highest amount allowed, in cents.
   final int maxCents;
+  /// The label of the amount box.
   final String amountLabel;
+  /// Whether to show the optional message box.
   final bool allowMessage;
+  /// The hint shown in the empty message box.
   final String messageHint;
 
+  /// Opens [sheet] as a bottom sheet and returns what the user entered,
+  /// or null if they cancelled.
   static Future<AmountResult?> show(BuildContext context, AmountSheet sheet) {
     return showModalBottomSheet<AmountResult>(
       context: context,

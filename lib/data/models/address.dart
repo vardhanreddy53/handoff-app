@@ -2,8 +2,10 @@
 
 /// One row in the autocomplete list, before the full address is looked up.
 class AddressPrediction {
+  /// Creates one autocomplete row.
   const AddressPrediction({required this.placeId, required this.mainText, this.secondaryText = ''});
 
+  /// The Google Places id, used to look up the full address.
   final String placeId;
 
   /// "242 Mission Hill Ave"
@@ -12,11 +14,13 @@ class AddressPrediction {
   /// "Boston, MA, USA"
   final String secondaryText;
 
+  /// The main and secondary text on one line.
   String get fullText => secondaryText.isEmpty ? mainText : '$mainText, $secondaryText';
 }
 
 /// A full address picked from autocomplete, with its map position (FR-5, FR-40).
 class AddressSuggestion {
+  /// Creates a full address from a Google Places lookup.
   const AddressSuggestion({
     required this.placeId,
     required this.displayAddress,
@@ -28,6 +32,7 @@ class AddressSuggestion {
     required this.longitude,
   });
 
+  /// The Google Places id this address came from.
   final String placeId;
 
   /// "242 Mission Hill Ave, Boston, MA 02120"
@@ -35,16 +40,22 @@ class AddressSuggestion {
 
   /// "242 Mission Hill Ave"
   final String street;
+  /// The city, for example "Boston".
   final String city;
+  /// The state, for example "MA".
   final String state;
+  /// The ZIP code, for example "02120".
   final String zip;
+  /// The building's latitude, for the map.
   final double latitude;
+  /// The building's longitude, for the map.
   final double longitude;
 }
 
 /// An apartment building, saved once in a standard format so everyone at the
 /// same address ends up in the same place (FR-5). Stored in `addresses/{normalizedKey}`.
 class Address {
+  /// Creates a building record.
   Address({
     required this.id,
     required this.normalizedKey,
@@ -59,6 +70,7 @@ class Address {
     this.timeZone = 'America/New_York',
   });
 
+  /// A new building from an autocomplete pick. Its id comes from [normalize].
   factory Address.fromSuggestion(AddressSuggestion suggestion, DateTime now) {
     final key = normalize(suggestion);
     return Address(
@@ -78,15 +90,25 @@ class Address {
   /// The document id. Always equal to [normalizedKey], so two people adding the
   /// same building at once still end up with one Address.
   final String id;
+  /// The canonical key from [normalize], for example `242-mission-hill-ave-02120`.
   final String normalizedKey;
+  /// The full address people see, for example "242 Mission Hill Ave, Boston, MA 02120".
   final String displayAddress;
+  /// The street line, for example "242 Mission Hill Ave".
   final String street;
+  /// The city the building is in.
   final String city;
+  /// The state the building is in.
   final String state;
+  /// The building's ZIP code.
   final String zip;
+  /// The building's latitude, for the map.
   final double latitude;
+  /// The building's longitude, for the map.
   final double longitude;
+  /// The building's time zone name. Boston time (`America/New_York`) by default.
   final String timeZone;
+  /// When the first person added this building, in UTC.
   final DateTime createdAt;
 
   static const Map<String, String> _abbreviations = {
@@ -124,6 +146,7 @@ class Address {
     return [...words, area].join('-');
   }
 
+  /// The Firestore fields for this building.
   Map<String, dynamic> toMap() => {
         'normalizedKey': normalizedKey,
         'displayAddress': displayAddress,
@@ -137,6 +160,7 @@ class Address {
         'createdAt': createdAt,
       };
 
+  /// Reads a building stored under [id].
   factory Address.fromMap(String id, Map<String, dynamic> map) => Address(
         id: id,
         normalizedKey: map['normalizedKey'] as String? ?? id,

@@ -16,6 +16,7 @@ abstract interface class UserRepository implements Repository<User> {
 /// Writes every user to two documents in one batch:
 /// `users/{id}` (private, owner only) and `publicProfiles/{id}` (name and photo).
 class FirestoreUserRepository extends FirestoreRepository<User> implements UserRepository {
+  /// Creates the repository on [firestore].
   FirestoreUserRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.users);
 
   CollectionReference<Map<String, dynamic>> get _publicProfiles =>

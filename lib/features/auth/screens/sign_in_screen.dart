@@ -13,6 +13,7 @@ import '../controllers/auth_controller.dart';
 /// The user types only their username; "@northeastern.edu" is fixed after the
 /// field, so no other email domain can be entered (US-1).
 class SignInScreen extends StatefulWidget {
+  /// Creates the sign-in screen.
   const SignInScreen({super.key});
 
   @override

@@ -18,6 +18,7 @@ import '../widgets/photo_strip.dart';
 /// photos, answer photo requests, or remove it (FR-11, FR-12). Once sold,
 /// the price and details are locked.
 class ManageItemScreen extends StatelessWidget {
+  /// Creates the page. Needs a [ManageItemController] above it.
   const ManageItemScreen({super.key});
 
   @override

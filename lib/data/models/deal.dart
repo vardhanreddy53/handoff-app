@@ -6,17 +6,26 @@ import 'balance_payment.dart';
 import 'cancellation.dart';
 import 'offer.dart';
 
+/// Where a deal is, from acceptance to completion.
 enum DealStatus {
   /// Accepted; the buyer has until [Deal.confirmBy] to confirm or pass (FR-20).
   awaitingConfirmation,
+  /// The buyer says the advance is sent; the seller checks (FR-21).
   advancePending,
+  /// The advance was confirmed, or not needed. The item is the buyer's.
   sold,
+  /// The buyer checked the item on move-in day (FR-26).
   checked,
+  /// The balance is settled (FR-28).
   completed,
+  /// The buyer passed on the item (FR-20).
   passed,
+  /// The window ended without an answer (FR-20).
   timedOut,
+  /// The buyer or the seller cancelled it (FR-42).
   cancelled;
 
+  /// The status stored as [name], or [awaitingConfirmation] if it is missing or unknown.
   static DealStatus fromName(String? name) =>
       values.firstWhere((s) => s.name == name, orElse: () => awaitingConfirmation);
 }
@@ -32,6 +41,7 @@ enum DealStatus {
 /// [sellerUnitLabel] are copied in so the deal screens and My items need no
 /// extra reads.
 class Deal {
+  /// Creates a deal for an accepted request.
   Deal({
     required this.id,
     required this.itemId,
@@ -68,33 +78,55 @@ class Deal {
     return sellerMoveOut.isBefore(full) ? sellerMoveOut : full;
   }
 
+  /// The deal's document id.
   final String id;
+  /// The id of the item being sold.
   final String itemId;
+  /// The id of the accepted request.
   final String requestId;
+  /// The seller's user id.
   final String sellerId;
+  /// The buyer's user id.
   final String buyerId;
+  /// The id of the seller's moving-out handoff.
   final String sellerHandoffId;
+  /// The id of the buyer's moving-in handoff.
   final String buyerHandoffId;
+  /// The buyer is moving into the seller's own unit, so the item stays in place.
   final bool isSameUnit;
+  /// The price both sides agreed on, in cents.
   final int agreedPriceCents;
+  /// The payment the seller asks for up front (FR-21).
   final Advance advance;
+  /// Where the deal is now.
   DealStatus status;
+  /// When the seller accepted the request.
   final DateTime createdAt;
+  /// The end of the confirmation window; see [confirmDeadline] (FR-20).
   final DateTime confirmBy;
 
   /// True when [confirmBy] is the seller's move-out, so the item expires instead of reopening (FR-20).
   final bool windowEndsAtMoveOut;
+  /// The other requests waiting in line (FR-19).
   final List<String> queuedRequestIds;
+  /// The item's title.
   final String itemTitle;
+  /// The item's cover photo, or null if it has none.
   final String? itemPhotoUrl;
+  /// The seller's name, as the buyer sees it.
   final String sellerName;
+  /// The buyer's name, as the seller sees it.
   final String buyerName;
 
   /// The seller's unit, for "From Leo M., Unit 1" on the buyer's list (FR-23).
   final String sellerUnitLabel;
+  /// When the buyer confirmed: sent the advance, or confirmed a $0 one.
   DateTime? confirmedAt;
+  /// When the deal became sold.
   DateTime? soldAt;
+  /// When the buyer checked the item on move-in day.
   DateTime? checkedAt;
+  /// When the balance was settled and the deal completed.
   DateTime? completedAt;
 
   /// When it passed, timed out, or was cancelled.
@@ -107,8 +139,10 @@ class Deal {
   /// Paid at move-in: the agreed price minus the advance.
   int balanceCents() => agreedPriceCents - advance.amountCents();
 
+  /// The buyer hasn't confirmed or passed yet.
   bool get isAwaitingConfirmation => status == DealStatus.awaitingConfirmation;
 
+  /// The buyer can still confirm or pass at [now].
   bool isWindowOpen(DateTime now) => isAwaitingConfirmation && now.isBefore(confirmBy);
 
   /// The window ended without an answer; the deal should time out (FR-20).
@@ -133,6 +167,7 @@ class Deal {
     markSold(now);
   }
 
+  /// The item is now the buyer's (FR-21).
   void markSold(DateTime now) {
     status = DealStatus.sold;
     soldAt = now;
@@ -185,8 +220,10 @@ class Deal {
   /// The seller said it didn't arrive; the buyer should check and send again.
   bool get needsResend => status == DealStatus.advancePending && advance.status == AdvanceStatus.notReceived;
 
+  /// The buyer passed on the item (FR-20).
   void pass(DateTime now) => _end(DealStatus.passed, now);
 
+  /// The window ended without an answer (FR-20).
   void timeOut(DateTime now) => _end(DealStatus.timedOut, now);
 
   /// Ends the deal and returns the record to save (FR-42).
@@ -225,6 +262,7 @@ class Deal {
     endedAt = now;
   }
 
+  /// The Firestore fields for this deal.
   Map<String, dynamic> toMap() => {
         'itemId': itemId,
         'requestId': requestId,
@@ -253,6 +291,7 @@ class Deal {
         'windowWarningSentAt': windowWarningSentAt,
       };
 
+  /// Reads a deal stored under [id].
   factory Deal.fromMap(String id, Map<String, dynamic> data) {
     DateTime? date(String key) => (data[key] as DateTime?)?.toUtc();
     final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);

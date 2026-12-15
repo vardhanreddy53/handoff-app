@@ -11,12 +11,15 @@ import '../../../services/chat_service.dart';
 /// One chat, kept live (FR-36): its messages, sending, "Share my number",
 /// and marking it read while it is open.
 class ChatController extends ChangeNotifier {
+  /// Creates the state for the chat [chatId] and watches it live.
   ChatController(this._chats, {required this.chatId, required this.userId}) {
     _listen();
   }
 
   final ChatService _chats;
+  /// The chat to show.
   final String chatId;
+  /// The signed-in user, either the buyer or the seller in the chat.
   final String userId;
 
   StreamSubscription<Chat?>? _chatSub;
@@ -30,20 +33,28 @@ class ChatController extends ChangeNotifier {
   bool _sharing = false;
   AppException? _error;
 
+  /// The live chat, or null while loading or when it is gone.
   Chat? get chat => _chat;
 
   /// Oldest first.
   List<Message> get messages => _messages;
+  /// True until the chat first loads.
   bool get loading => _loading;
 
   /// The chat was deleted, or this user can't see it.
   bool get gone => _gone;
+  /// True while "Share my number" is being saved.
   bool get sharing => _sharing;
+  /// The last problem with sending or sharing, or null.
   AppException? get error => _error;
 
+  /// True when the signed-in user is the seller in this chat.
   bool get isSeller => _chat?.isSeller(userId) ?? false;
+  /// The other person's full name, or an empty string before the chat loads.
   String get otherName => _chat?.otherName(userId) ?? '';
+  /// The other person's first name, for buttons and dialogs.
   String get otherFirstName => otherName.split(' ').first;
+  /// True once the signed-in user has shared their number in this chat.
   bool get iShared => _chat?.hasShared(userId) ?? false;
 
   /// The other person's phone and email, once they've shared them.
@@ -52,6 +63,7 @@ class ChatController extends ChangeNotifier {
     return chat?.contactOf(chat.otherId(userId));
   }
 
+  /// True once the chat's deletion time has come.
   bool get isExpired => _chat?.isExpired(_chats.now()) ?? false;
 
   void _listen() {
@@ -117,6 +129,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  /// Hides the last error.
   void clearError() {
     if (_error == null) return;
     _error = null;

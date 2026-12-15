@@ -16,9 +16,12 @@ import '../screens/offer_sheet.dart';
 ///
 /// Needs a [BuyerRequestController] above it.
 class MyRequestPanel extends StatelessWidget {
+  /// Creates the panel for [item].
   const MyRequestPanel({super.key, required this.item, required this.sellerFirstName});
 
+  /// The item the buyer is looking at.
   final Item item;
+  /// The seller's first name, or empty to say "The seller".
   final String sellerFirstName;
 
   @override

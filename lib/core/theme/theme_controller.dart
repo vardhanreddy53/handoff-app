@@ -4,12 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Light, dark, or the phone's setting (NFR-6). The choice is kept on this
 /// phone, so it stays after the app restarts. System is the default.
 class ThemeController extends ChangeNotifier {
+  /// Creates the controller and loads the saved choice.
+  ///
+  /// [load] and [save] replace the phone storage in tests.
   ThemeController({Future<String?> Function()? load, Future<void> Function(String value)? save})
       : _load = load ?? (() => SharedPreferencesAsync().getString(storageKey)),
         _save = save ?? ((v) => SharedPreferencesAsync().setString(storageKey, v)) {
     _restore();
   }
 
+  /// The key the choice is saved under on the phone.
   static const String storageKey = 'appearance';
 
   final Future<String?> Function() _load;
@@ -17,6 +21,7 @@ class ThemeController extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.system;
   bool _disposed = false;
 
+  /// The theme the user picked. The app uses it right away.
   ThemeMode get mode => _mode;
 
   /// "System", "Light", or "Dark", as shown in Profile.

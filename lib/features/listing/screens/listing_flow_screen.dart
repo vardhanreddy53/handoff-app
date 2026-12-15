@@ -15,6 +15,7 @@ import 'review_draft_screen.dart';
 /// screen for the current [ListingStep], and asks before leaving so photos and
 /// drafts are never lost by accident (NFR-10).
 class ListingFlowScreen extends StatelessWidget {
+  /// Creates the listing flow. Needs a [ListingController] above it.
   const ListingFlowScreen({super.key});
 
   @override

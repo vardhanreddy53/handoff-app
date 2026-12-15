@@ -16,13 +16,20 @@ import 'repository.dart';
 ///
 /// Read everything first, then write: Firestore requires it.
 abstract interface class DealTransaction {
+  /// Reads the item with [id], or null if it doesn't exist.
   Future<Item?> item(String id);
+  /// Reads the request with [id], or null if it doesn't exist.
   Future<Request?> request(String id);
+  /// Reads the deal with [id], or null if it doesn't exist.
   Future<Deal?> deal(String id);
 
+  /// Writes [item] over its stored copy.
   void saveItem(Item item);
+  /// Writes [request] over its stored copy.
   void saveRequest(Request request);
+  /// Writes [deal], new or changed.
   void saveDeal(Deal deal);
+  /// Saves a record of a cancelled deal with a new id (FR-42).
   void addCancellation(Cancellation cancellation);
 
   /// Puts another buyer's queued request back to open, or closes it, without
@@ -34,8 +41,11 @@ abstract interface class DealTransaction {
 
   /// The move-in check and balances, which change with their deals (FR-26, FR-28).
   Future<MoveInCheck?> moveInCheck(String id);
+  /// Reads the balance with [id], or null if it doesn't exist.
   Future<BalancePayment?> payment(String id);
+  /// Writes [check], new or changed.
   void saveMoveInCheck(MoveInCheck check);
+  /// Writes [payment], new or changed.
   void savePayment(BalancePayment payment);
 }
 
@@ -44,20 +54,27 @@ abstract interface class DealTransaction {
 /// `findConfirmWindowExpired` from the class diagram is used only by the
 /// scheduled timeout function (FR-20), so it lives in `functions/`.
 abstract interface class DealRepository implements Repository<Deal> {
+  /// Returns a new, unused deal id without saving anything.
   String newId();
 
+  /// Streams the deals where [buyerId] is the buyer, newest first.
   Stream<List<Deal>> watchForBuyer(String buyerId);
 
+  /// Streams the deals where [sellerId] is the seller, newest first.
   Stream<List<Deal>> watchForSeller(String sellerId);
 
   /// The buyer's deals, for building the move-in check.
   Future<List<Deal>> findForBuyer(String buyerId);
 
+  /// Runs [action] in one transaction and returns its result.
+  ///
+  /// Throws [AppException] if Firestore refuses the change or can't be reached.
   Future<T> runTransaction<T>(Future<T> Function(DealTransaction tx) action);
 }
 
 /// `deals/{id}`, and `cancellations/{id}` written alongside.
 class FirestoreDealRepository extends FirestoreRepository<Deal> implements DealRepository {
+  /// Creates the repository on [firestore].
   FirestoreDealRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.deals);
 
   @override

@@ -11,6 +11,7 @@ import '../data/repositories/item_detector.dart';
 /// Item recognition for listing drafts (FR-9, NFR-2). Off-the-shelf models,
 /// with no custom training.
 abstract interface class VisionService {
+  /// The name of the model that writes drafts, saved with each draft.
   String get modelName;
 
   /// Gets the drafting model ready ahead of time (a one-time download).
@@ -42,6 +43,9 @@ abstract interface class VisionService {
 /// Gemma never sees the photos, only ML Kit's labels, so it can't know color
 /// or wear. The description is always marked "Not sure" for the seller to check.
 class OnDeviceVisionService implements VisionService {
+  /// Creates the service with ML Kit's detector and the Gemma writer.
+  ///
+  /// [clock] sets the draft time in tests.
   OnDeviceVisionService({
     required this._detector,
     required this._writer,
@@ -56,6 +60,7 @@ class OnDeviceVisionService implements VisionService {
   /// Drafts must appear within 5 seconds (NFR-1). Past this, use the labels
   /// instead. Longer than 5 because the first draft also loads the model.
   final Duration writeTimeout;
+  /// The [writeTimeout] used when none is given.
   static const Duration defaultWriteTimeout = Duration(seconds: 10);
 
   /// Enough for the item and its materials; more mostly adds noise.
@@ -70,6 +75,7 @@ class OnDeviceVisionService implements VisionService {
   /// Recorded on drafts built from ML Kit's labels alone.
   static const String labelsModelName = 'mlkit-image-labeling';
 
+  /// Shown to the seller when the item can't be recognized.
   static const String notRecognizedMessage = "We couldn't tell what this item is.";
 
   @override
@@ -194,6 +200,7 @@ class OnDeviceVisionService implements VisionService {
 
   // ---- Gemma ----
 
+  /// The instructions sent to Gemma, with ML Kit's [labels] listed in them.
   static String prompt(List<SeenLabel> labels) => '''
 You help a university student list a used furniture or household item for the next tenant of their apartment.
 A camera app looked at photos of one item and saw these things, most likely first:
@@ -206,6 +213,7 @@ Return JSON with:
 - description: one short sentence about the item, using only what the list says. Do not guess color, brand, size, or condition.
 Use simple English that non-native speakers understand. Never mention a price.''';
 
+  /// The JSON shape Gemma's reply must follow: recognized, title, category, and description.
   static final Map<String, Object?> schema = {
     'type': 'object',
     'properties': {

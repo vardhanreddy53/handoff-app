@@ -10,11 +10,13 @@ abstract interface class PhotoRequestRepository implements Repository<PhotoReque
   /// [sellerId] too, because security rules only let the seller list them.
   Stream<List<PhotoRequest>> watchOpenForItem(String itemId, {required String sellerId});
 
+  /// Reads the open requests on one of the seller's items once, oldest first.
   Future<List<PhotoRequest>> findOpenForItem(String itemId, {required String sellerId});
 }
 
 /// `photoRequests/{id}`.
 class FirestorePhotoRequestRepository extends FirestoreRepository<PhotoRequest> implements PhotoRequestRepository {
+  /// Creates the repository on [firestore].
   FirestorePhotoRequestRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.photoRequests);
 
   @override

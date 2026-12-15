@@ -22,6 +22,7 @@ import 'requests_screen.dart' show showCancelDealDialog;
 /// penalty. Either side can cancel later (FR-42). Paying a non-zero advance
 /// opens the advance screen (Sprint 4).
 class OfferAcceptedScreen extends StatefulWidget {
+  /// Creates the screen. Needs an [OfferAcceptedController] above it.
   const OfferAcceptedScreen({super.key});
 
   @override

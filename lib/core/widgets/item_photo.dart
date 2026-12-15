@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 /// An item photo from Cloud Storage, cropped to fill its box. Shows a plain
 /// placeholder while loading, if the photo fails, or when there is no photo.
 class ItemPhoto extends StatelessWidget {
+  /// Creates a photo box for [url].
   const ItemPhoto({super.key, required this.url, this.semanticLabel});
 
+  /// The photo's download URL. Null or empty shows the placeholder.
   final String? url;
 
   /// Read by screen readers. Leave null for decorative thumbnails next to a title.

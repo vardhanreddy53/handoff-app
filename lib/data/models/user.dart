@@ -10,6 +10,7 @@ import 'request_sort.dart';
 /// Push alerts are Backlog, so nothing in the app shows or changes these yet.
 /// They stay in the User document so the choices are ready when alerts are built.
 class NotificationPreferences {
+  /// Creates preferences. Everything is on by default.
   const NotificationPreferences({
     this.pushEnabled = true,
     this.requestsAndOffers = true,
@@ -20,13 +21,19 @@ class NotificationPreferences {
 
   /// Master switch. When off, no push alerts are sent, whatever the other settings say.
   final bool pushEnabled;
+  /// Alerts about requests and offers.
   final bool requestsAndOffers;
+  /// Alerts about changes to a deal.
   final bool dealUpdates;
+  /// Alerts about new chat messages.
   final bool messages;
+  /// Reminders, for example before a deadline.
   final bool reminders;
 
+  /// A copy with the master switch turned on or off.
   NotificationPreferences setPushEnabled(bool enabled) => copyWith(pushEnabled: enabled);
 
+  /// A copy with the given settings changed.
   NotificationPreferences copyWith({
     bool? pushEnabled,
     bool? requestsAndOffers,
@@ -43,6 +50,7 @@ class NotificationPreferences {
     );
   }
 
+  /// The map stored for these preferences inside the User document.
   Map<String, dynamic> toMap() => {
         'pushEnabled': pushEnabled,
         'requestsAndOffers': requestsAndOffers,
@@ -51,6 +59,7 @@ class NotificationPreferences {
         'reminders': reminders,
       };
 
+  /// Reads stored preferences. Missing ones default to on.
   factory NotificationPreferences.fromMap(Map<String, dynamic>? map) {
     if (map == null) return const NotificationPreferences();
     return NotificationPreferences(
@@ -78,6 +87,7 @@ class NotificationPreferences {
 /// A signed-in student. Stored in `users/{id}`, which only the owner can read,
 /// because it holds the email and phone (NFR-3). What other students see is [PublicProfile].
 class User {
+  /// Creates a user record.
   User({
     required this.id,
     required this.email,
@@ -95,15 +105,25 @@ class User {
     List<String> deviceTokens = const [],
   }) : deviceTokens = List.of(deviceTokens);
 
+  /// The Firebase Auth user id, also the document id.
   final String id;
+  /// The Northeastern email the user signed in with.
   final String email;
+  /// When the User document was created.
   final DateTime createdAt;
+  /// The full name, shown to other students.
   String name;
+  /// Whether the Northeastern email is verified.
   bool emailVerified;
+  /// True once the first sign-in setup is done (FR-38).
   bool profileComplete;
+  /// The profile photo, or null for none.
   String? photoUrl;
   String? _phone;
+  /// The phone's time zone, for example "America/Chicago". Times are shown
+  /// in this zone next to Boston time. Empty if unknown.
   String timeZone;
+  /// Which push alerts the user wants.
   NotificationPreferences notificationPrefs;
 
   /// The Browse sort the user asked to remember, or null for the default (FR-17).
@@ -114,13 +134,16 @@ class User {
 
   /// Firebase Cloud Messaging device tokens for push alerts. Unrelated to the advance.
   final List<String> deviceTokens;
+  /// When the user was last active.
   DateTime lastActiveAt;
 
   /// Hidden from other users until the owner taps "Share my number" in a chat (FR-36).
   String? get phone => _phone;
 
+  /// The first word of [name].
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 
+  /// True only for a well-formed @northeastern.edu address.
   static bool isNortheasternEmail(String email) => Validators.isNortheasternEmail(email);
 
   /// First sign-in setup (FR-38).
@@ -136,14 +159,18 @@ class User {
     _phone = _blankToNull(phone);
   }
 
+  /// Adds a device for push alerts, if it isn't there yet.
   void addDeviceToken(String token) {
     if (!deviceTokens.contains(token)) deviceTokens.add(token);
   }
 
+  /// Removes a device from push alerts.
   void removeDeviceToken(String token) => deviceTokens.remove(token);
 
+  /// The part other students can see.
   PublicProfile toPublicProfile() => PublicProfile(id: id, name: name, photoUrl: photoUrl, verified: emailVerified);
 
+  /// The Firestore fields for this user.
   Map<String, dynamic> toMap() => {
         'name': name,
         'email': email,
@@ -160,6 +187,7 @@ class User {
         'lastActiveAt': lastActiveAt,
       };
 
+  /// Reads a user stored under [id].
   factory User.fromMap(String id, Map<String, dynamic> map) {
     final createdAt = map['createdAt'] as DateTime? ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     return User(
@@ -189,15 +217,22 @@ class User {
 /// The part of a user other students can see: name, photo, and whether the
 /// Northeastern email is verified. Stored in `publicProfiles/{id}`.
 class PublicProfile {
+  /// Creates a public profile.
   const PublicProfile({required this.id, required this.name, this.photoUrl, this.verified = false});
 
+  /// The id of the user it belongs to.
   final String id;
+  /// The user's full name.
   final String name;
+  /// The profile photo, or null for none.
   final String? photoUrl;
+  /// Whether the Northeastern email is verified.
   final bool verified;
 
+  /// The Firestore fields for this profile.
   Map<String, dynamic> toMap() => {'name': name, 'photoUrl': photoUrl, 'verified': verified};
 
+  /// Reads the profile stored under [id].
   factory PublicProfile.fromMap(String id, Map<String, dynamic> map) => PublicProfile(
         id: id,
         name: map['name'] as String? ?? '',

@@ -18,6 +18,7 @@ abstract interface class BalancePaymentRepository implements Repository<BalanceP
 /// `balancePayments/{buyerHandoffId}_{sellerId}`.
 class FirestoreBalancePaymentRepository extends FirestoreRepository<BalancePayment>
     implements BalancePaymentRepository {
+  /// Creates the repository on [firestore].
   FirestoreBalancePaymentRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.balancePayments);
 
   @override

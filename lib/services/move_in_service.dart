@@ -18,6 +18,8 @@ import '../data/repositories/photo_storage.dart';
 /// Sellers are told about missing and mismatched items by a Cloud Function
 /// (functions/src/movein), since the app can't write alerts.
 class MoveInService {
+  /// Creates the service with its repositories and photo storage. [clock] sets
+  /// the current time in tests.
   MoveInService({
     required this._deals,
     required this._checks,
@@ -32,6 +34,7 @@ class MoveInService {
   final PhotoStorage _storage;
   final DateTime Function() _now;
 
+  /// Streams the move-in check for one moving-in handoff, or null before it starts.
   Stream<MoveInCheck?> watchCheck(String buyerHandoffId) => _checks.watchById(buyerHandoffId);
 
   /// Starts the check, or continues it with any newly sold items added.

@@ -20,6 +20,7 @@ abstract interface class PlacesGateway {
 
 /// Google Places API (New). The key comes from `--dart-define=MAPS_API_KEY=...`.
 class GooglePlacesGateway implements PlacesGateway {
+  /// Creates the gateway with a Maps API key. The HTTP client can be replaced in tests.
   GooglePlacesGateway({required this._apiKey, http.Client? client}) : _client = client ?? http.Client();
 
   final String _apiKey;
@@ -133,8 +134,10 @@ class GooglePlacesGateway implements PlacesGateway {
 /// A few real Boston addresses, used when no Maps API key is set, so the
 /// address flow can be tried in development without one.
 class DemoPlacesGateway implements PlacesGateway {
+  /// Creates the demo gateway. It needs no API key.
   const DemoPlacesGateway();
 
+  /// The addresses search can find, matched by text.
   static const List<AddressSuggestion> addresses = [
     AddressSuggestion(
       placeId: 'demo-242-mission-hill',

@@ -21,6 +21,7 @@ import '../controllers/advance_controller.dart';
 /// buttons only record the method; nothing opens Venmo or Zelle (FR-22).
 /// The buyer can also ask for a different amount, or pass.
 class SendAdvanceScreen extends StatefulWidget {
+  /// Creates the buyer's advance screen.
   const SendAdvanceScreen({super.key});
 
   @override

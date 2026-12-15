@@ -16,6 +16,7 @@ import '../controllers/advance_controller.dart';
 /// it's sent: "Did you get Arjun's advance?" Confirm marks the item sold;
 /// "Not received" asks the buyer to check and send again.
 class ConfirmAdvanceScreen extends StatelessWidget {
+  /// Creates the seller's advance screen.
   const ConfirmAdvanceScreen({super.key});
 
   @override

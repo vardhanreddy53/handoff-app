@@ -20,6 +20,8 @@ import 'request_service.dart';
 ///
 /// The Handoff is closed, not erased, so History keeps it.
 class HandoffService {
+  /// Creates the service with its repositories and the listing and request
+  /// services. [clock] sets the current time in tests.
   HandoffService({
     required this._handoffs,
     required this._items,
@@ -54,6 +56,9 @@ class HandoffService {
     DealStatus.checked,
   };
 
+  /// Deletes [handoff] for its owner [userId], as described above.
+  ///
+  /// Throws [AppException] if [userId] doesn't own it or a deal on it is still going.
   Future<void> delete(Handoff handoff, {required String userId}) async {
     if (handoff.userId != userId) {
       throw const AppException('Only you can delete your move.', kind: AppErrorKind.permission);

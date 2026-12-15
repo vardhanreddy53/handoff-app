@@ -12,6 +12,7 @@ import '../controllers/history_controller.dart';
 /// Wireframe 15 (from Profile). Every past handoff, with what was bought or
 /// sold, the amount, the date, and how it ended (FR-39).
 class HistoryScreen extends StatelessWidget {
+  /// Creates the History screen. Needs a [HistoryController] above it.
   const HistoryScreen({super.key});
 
   @override

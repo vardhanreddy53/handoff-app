@@ -12,6 +12,9 @@ import '../data/repositories/address_repository.dart';
 /// The number of items in each unit comes from Browse's live list
 /// ([BrowseController.unitCounts]), so nothing extra is read.
 class MapsService {
+  /// Creates the service with the address repository.
+  ///
+  /// [launcher] and the platform can be replaced in tests.
   MapsService({
     required this._addresses,
     Future<bool> Function(Uri uri)? launcher,
@@ -24,6 +27,7 @@ class MapsService {
 
   /// Centennial Common, the middle of Northeastern's Boston campus.
   static const double campusLatitude = 42.3398;
+  /// The campus point's longitude. See [campusLatitude].
   static const double campusLongitude = -71.0892;
 
   static const double _earthRadiusMiles = 3958.8;
@@ -65,6 +69,9 @@ class MapsService {
     return Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': destination});
   }
 
+  /// Opens [directionsUri] for [address] in the phone's maps app.
+  ///
+  /// Throws [AppException] if no maps app opens.
   Future<void> openDirections(Address address) async {
     var opened = false;
     try {

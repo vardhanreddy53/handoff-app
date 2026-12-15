@@ -5,6 +5,7 @@ import '../../../data/models/browse_sort.dart';
 
 /// One field in a [SortSheet], with the words for each direction.
 class SortOption<F> {
+  /// Creates a sort option for [field] with the words shown for it.
   const SortOption({
     required this.field,
     required this.label,
@@ -13,6 +14,7 @@ class SortOption<F> {
     this.naturalOrder = SortOrder.ascending,
   });
 
+  /// The field this option sorts by.
   final F field;
 
   /// "Price"
@@ -30,10 +32,14 @@ class SortOption<F> {
 
 /// What the user chose in a [SortSheet].
 class SortSheetResult<F> {
+  /// Creates the result of a [SortSheet].
   const SortSheetResult({required this.field, required this.order, required this.remember});
 
+  /// The field the user picked.
   final F field;
+  /// The direction the user picked.
   final SortOrder order;
+  /// Whether the user wants this sort remembered (FR-17).
   final bool remember;
 }
 
@@ -42,6 +48,7 @@ class SortSheetResult<F> {
 /// Generic so Requests can reuse it with its own fields (amount, newest, unit).
 /// Returns null if the user closes it without applying.
 class SortSheet<F> extends StatefulWidget {
+  /// Creates the sheet with [field], [order], and [remember] picked at the start.
   const SortSheet({
     super.key,
     required this.options,
@@ -51,12 +58,19 @@ class SortSheet<F> extends StatefulWidget {
     this.title = 'Sort by',
   });
 
+  /// The fields the user can sort by.
   final List<SortOption<F>> options;
+  /// The field picked when the sheet opens.
   final F field;
+  /// The direction picked when the sheet opens.
   final SortOrder order;
+  /// Whether "remember" is turned on when the sheet opens.
   final bool remember;
+  /// The heading at the top of the sheet.
   final String title;
 
+  /// Opens the sheet as a bottom sheet and returns what the user applied,
+  /// or null if they closed it.
   static Future<SortSheetResult<F>?> show<F>(
     BuildContext context, {
     required List<SortOption<F>> options,

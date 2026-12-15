@@ -10,12 +10,18 @@ import '../data/repositories/report_repository.dart';
 /// `dismissed` or `actionTaken` lists the item again or removes it (the
 /// `applyReportReview` Cloud Function). Reporting a person is FR-32, Backlog.
 class ReportService {
+  /// Creates the service with the report repository. [clock] sets the current time in tests.
   ReportService({required this._reports, DateTime Function()? clock})
       : _now = clock ?? (() => DateTime.now().toUtc());
 
   final ReportRepository _reports;
   final DateTime Function() _now;
 
+  /// Reports [item] for [reason] and hides it, then returns the saved report.
+  ///
+  /// Throws [AppException] for the user's own listing, a listing that is no
+  /// longer up, a second report, or details that are too long. [details] is
+  /// required when [reason] is Other.
   Future<Report> reportListing(
     Item item, {
     required String reporterId,

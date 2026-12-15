@@ -9,6 +9,8 @@ import '../../../services/payment_service.dart';
 /// The buyer's balances after the move-in check: pick how each was paid and
 /// mark it paid (FR-28). Recorded only; no money moves through the app.
 class BalanceController extends ChangeNotifier {
+  /// Creates the state for the buyer's move-in [buyerHandoffId] and watches
+  /// its balances live.
   BalanceController(this._service, {required this.buyerId, required this.buyerHandoffId}) {
     _sub = _service.watchForBuyerHandoff(buyerId, buyerHandoffId).listen((list) {
       _payments = list;
@@ -18,7 +20,9 @@ class BalanceController extends ChangeNotifier {
   }
 
   final PaymentService _service;
+  /// The buyer, who is the signed-in user.
   final String buyerId;
+  /// The buyer's moving-in handoff the balances belong to.
   final String buyerHandoffId;
 
   late final StreamSubscription<List<BalancePayment>> _sub;
@@ -29,9 +33,13 @@ class BalanceController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// One balance for each seller.
   List<BalancePayment> get payments => _payments;
+  /// True until the balances first load.
   bool get loading => _loading;
+  /// The last problem to show, or null.
   AppException? get error => _error;
+  /// True while [p] is being marked paid.
   bool isBusy(BalancePayment p) => _busyId == p.id;
 
   /// Still to pay: balances not yet marked paid.
@@ -40,8 +48,10 @@ class BalanceController extends ChangeNotifier {
   /// Every seller confirmed, or had nothing to pay: the handoff is done.
   bool get allSettled => _payments.isNotEmpty && _payments.every((p) => p.isSettled);
 
+  /// How the buyer says they paid [p], or null until they pick.
   PaymentMethod? methodFor(BalancePayment p) => _methods[p.id];
 
+  /// Picks how the buyer paid [p]. This only records it; no app opens.
   void chooseMethod(BalancePayment p, PaymentMethod method) {
     _methods[p.id] = method;
     _error = null;
@@ -93,6 +103,7 @@ class BalanceController extends ChangeNotifier {
 /// The seller's side of one balance: confirm the buyer's payment, which
 /// completes those deals (FR-28).
 class ConfirmBalanceController extends ChangeNotifier {
+  /// Creates the state for the balance [paymentId] and watches it live.
   ConfirmBalanceController(this._service, {required this.paymentId, required this.sellerId}) {
     _sub = _service.watchPayment(paymentId).listen((p) {
       _payment = p;
@@ -107,7 +118,9 @@ class ConfirmBalanceController extends ChangeNotifier {
   }
 
   final PaymentService _service;
+  /// The balance the seller is looking at.
   final String paymentId;
+  /// The seller, who is the signed-in user.
   final String sellerId;
 
   late final StreamSubscription<BalancePayment?> _sub;
@@ -117,13 +130,21 @@ class ConfirmBalanceController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// The live balance, or null while loading or if it can't be found.
   BalancePayment? get payment => _payment;
+  /// True until the balance first loads.
   bool get loading => _loading;
+  /// True while the confirmation is being saved.
   bool get busy => _busy;
+  /// The last problem to show, or null.
   AppException? get error => _error;
 
+  /// True when the buyer marked it paid, this user is its seller, and
+  /// nothing is being saved.
   bool get canConfirm => _payment?.status == PaymentStatus.markedPaid && _payment?.sellerId == sellerId && !_busy;
 
+  /// "Yes, I got it": confirms the buyer paid, which completes those deals
+  /// (FR-28). Returns true on success; on failure, [error] is set.
   Future<bool> confirm() async {
     final p = _payment;
     if (p == null || !canConfirm) return false;
