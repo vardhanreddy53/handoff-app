@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/app_exception.dart';
@@ -40,7 +42,14 @@ class ListingController extends ChangeNotifier {
     this.draftId,
   }) : _activeHandoffId = handoffId {
     // A new item will need a draft; get the model ready while photos are taken.
-    if (handoffId != null) _service.prepareDrafting();
+    if (handoffId != null) {
+      _service.prepareDrafting();
+      _modelPercent = _service.draftingPercent;
+      _modelProgress = _service.draftingProgress.listen((percent) {
+        _modelPercent = percent;
+        if (!_disposed) notifyListeners();
+      });
+    }
     _load();
   }
 
@@ -60,6 +69,13 @@ class ListingController extends ChangeNotifier {
   bool _busy = false;
   AppException? _error;
   bool _disposed = false;
+  int? _modelPercent;
+  StreamSubscription<int?>? _modelProgress;
+
+  /// How far the one-time download of the drafting model is, from 0 to 100,
+  /// or null when nothing is downloading. Drafts made before it finishes have
+  /// a title and category but no description.
+  int? get modelDownloadPercent => _modelPercent;
 
   ListingStep get step => _step;
   List<LocalPhoto> get photos => List.unmodifiable(_photos);
@@ -249,6 +265,7 @@ class ListingController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_modelProgress?.cancel());
     super.dispose();
   }
 }

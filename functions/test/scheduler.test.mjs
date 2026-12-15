@@ -8,7 +8,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { initializeApp } from 'firebase-admin/app';
 import { Timestamp, getFirestore } from 'firebase-admin/firestore';
 
-import { completeFinishedMoveOuts, expireDueItems } from '../lib/scheduler/expireListings.js';
+import { completeFinishedMoveIns, completeFinishedMoveOuts, expireDueItems } from '../lib/scheduler/expireListings.js';
 import { sendExpiryReminders } from '../lib/scheduler/remindBeforeExpiry.js';
 import { syncListingsToMoveOut } from '../lib/scheduler/syncMoveOut.js';
 import { runConfirmationJobs } from '../lib/scheduler/timeOutConfirmations.js';
@@ -227,5 +227,38 @@ describe('finished moves-out (FR-39)', () => {
     assert.equal(await completeFinishedMoveOuts(db, NOW), 0);
     assert.equal((await get('handoffs/h-maya')).status, 'active');
     assert.equal((await get('handoffs/h-later')).status, 'active');
+  });
+});
+
+describe('finished moves-in (FR-39)', () => {
+  const move = (over = {}) => ({ userId: 'arjun', role: 'movingIn', status: 'active', moveDate: at(-25), ...over });
+  const deal = (status) => ({ buyerHandoffId: 'h-arjun', sellerId: 'maya', itemId: 'bed', status });
+
+  test('a day after move-in day, a move-in with nothing bought is completed', async () => {
+    await db.doc('handoffs/h-arjun').set(move());
+    await db.doc('deals/passed').set(deal('passed'));
+    await db.doc('deals/cancelled').set(deal('cancelled'));
+
+    assert.equal(await completeFinishedMoveIns(db, NOW), 1);
+    const h = await get('handoffs/h-arjun');
+    assert.equal(h.status, 'completed');
+    assert.ok(h.closedAt.isEqual(NOW));
+  });
+
+  test('waits on move-in day, while a deal is open, or while a balance is unpaid', async () => {
+    await db.doc('handoffs/h-today').set(move({ moveDate: at(-2) }));
+    await db.doc('handoffs/h-arjun').set(move());
+    await db.doc('deals/d1').set(deal('sold'));
+    await db.doc('handoffs/h-owes').set(move());
+    await db.doc('balancePayments/h-owes_maya').set({ buyerHandoffId: 'h-owes', status: 'markedPaid' });
+
+    assert.equal(await completeFinishedMoveIns(db, NOW), 0);
+    for (const id of ['h-today', 'h-arjun', 'h-owes']) assert.equal((await get(`handoffs/${id}`)).status, 'active', id);
+  });
+
+  test('a move-out is never completed this way', async () => {
+    await db.doc('handoffs/h-maya').set(move({ userId: 'maya', role: 'movingOut' }));
+    await db.doc('items/bed').set(item({ status: 'available' }));
+    assert.equal(await completeFinishedMoveIns(db, NOW), 0);
   });
 });

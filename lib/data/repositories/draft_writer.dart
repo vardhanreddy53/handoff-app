@@ -14,6 +14,12 @@ abstract interface class DraftWriter {
   /// a download already running is reused.
   Future<void> prepare();
 
+  /// The download's progress from 0 to 100, or null when nothing is downloading.
+  int? get downloadPercent;
+
+  /// Each change to [downloadPercent].
+  Stream<int?> get downloadProgress;
+
   /// The model's reply to [prompt], as JSON matching [schema] when the engine
   /// can enforce it. Throws if the model isn't ready or fails.
   Future<String> write(String prompt, Map<String, Object?> schema);
@@ -45,6 +51,20 @@ class GemmaDraftWriter implements DraftWriter {
 
   final Future<String> Function() _modelUrl;
   Future<void>? _preparing;
+  final StreamController<int?> _progress = StreamController<int?>.broadcast();
+  int? _percent;
+
+  @override
+  int? get downloadPercent => _percent;
+
+  @override
+  Stream<int?> get downloadProgress => _progress.stream;
+
+  void _report(int? percent) {
+    if (percent == _percent) return;
+    _percent = percent;
+    _progress.add(percent);
+  }
 
   @override
   String get modelName => 'gemma-3-1b-it';
@@ -58,9 +78,15 @@ class GemmaDraftWriter implements DraftWriter {
 
   Future<void> _install() async {
     if (await isReady()) return;
-    await FlutterEdgeAi.installModel(modelType: ModelType.gemmaIt, fileType: ModelFileType.litertlm)
-        .fromNetwork(await _modelUrl(), filename: modelFile, expectedSize: modelBytes)
-        .install();
+    _report(0);
+    try {
+      await FlutterEdgeAi.installModel(modelType: ModelType.gemmaIt, fileType: ModelFileType.litertlm)
+          .fromNetwork(await _modelUrl(), filename: modelFile, expectedSize: modelBytes)
+          .withProgress((percent) => _report(percent.clamp(0, 100)))
+          .install();
+    } finally {
+      _report(null);
+    }
   }
 
   @override

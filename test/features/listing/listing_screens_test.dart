@@ -121,6 +121,27 @@ void main() {
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Next: review item')).onPressed, isNotNull);
   });
 
+  testWidgets('photos: shows the drafting model download until it finishes', (tester) async {
+    final progress = StreamController<int?>.broadcast();
+    addTearDown(progress.close);
+    when(service.draftingPercent).thenReturn(35);
+    when(service.draftingProgress).thenAnswer((_) => progress.stream);
+    await pumpWith(tester, newListing(), const ListingFlowScreen());
+    expect(find.text('Getting the item recognizer ready: 35%', skipOffstage: false), findsOneWidget);
+
+    progress.add(null);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Getting the item recognizer ready', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('photos: the download note fits in dark mode at 2x text', (tester) async {
+    when(service.draftingPercent).thenReturn(35);
+    await pumpWith(tester, newListing(), const ListingFlowScreen(), dark: true, scale: 2);
+    await tester.scrollUntilVisible(find.text('Getting the item recognizer ready: 35%'), 200);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('leaving with unsaved photos asks first', (tester) async {
     final c = newListing();
     await pumpWith(tester, c, const ListingFlowScreen());

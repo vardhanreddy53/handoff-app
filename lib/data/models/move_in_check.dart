@@ -192,6 +192,15 @@ class MoveInCheck {
     }
   }
 
+  /// Matches the check to what the buyer owns now: adds newly sold deals and
+  /// drops ones cancelled since it started (FR-42), so confirming doesn't fail
+  /// on an item that is no longer theirs. Answers for the rest are kept.
+  void syncDeals(Iterable<Deal> sold) {
+    final ids = {for (final d in sold) d.id};
+    entries.removeWhere((e) => !ids.contains(e.dealId));
+    addDeals(sold);
+  }
+
   int get answeredCount => entries.where((e) => e.isAnswered).length;
 
   bool isReadyToConfirm() => !isConfirmed && entries.isNotEmpty && entries.every((e) => e.isAnswered);

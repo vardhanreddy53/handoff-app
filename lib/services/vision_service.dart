@@ -17,6 +17,13 @@ abstract interface class VisionService {
   /// Never throws: drafts still work without it, just with less detail.
   Future<void> prepare();
 
+  /// How far the one-time model download is, from 0 to 100, or null when
+  /// nothing is downloading.
+  int? get preparePercent;
+
+  /// Each change to [preparePercent].
+  Stream<int?> get prepareProgress;
+
   /// Drafts a title, category, and description from photos of one item.
   /// Returns a failed draft if the item isn't recognized.
   Future<AiDraft> recognizeItem(List<Uint8List> jpegPhotos);
@@ -67,6 +74,12 @@ class OnDeviceVisionService implements VisionService {
 
   @override
   String get modelName => _writer.modelName;
+
+  @override
+  int? get preparePercent => _writer.downloadPercent;
+
+  @override
+  Stream<int?> get prepareProgress => _writer.downloadProgress;
 
   @override
   Future<void> prepare() async {
