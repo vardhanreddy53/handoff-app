@@ -60,7 +60,7 @@ Handoff matches people by address and move date instead. Students moving out lis
 
 ### 2.2 User Stories
 
-Each story follows the format "As a [role], I want [action] so that [benefit]," with acceptance criteria listed under it. **MVP** stories are needed for the minimum viable product. **Backlog** stories are saved for a future release.
+Each story follows the format "As a [role], I want [action] so that [benefit]," with acceptance criteria listed under it. All eight stories are **MVP**, needed for the minimum viable product. Parts of them saved for a future release are listed as **Backlog** requirements in Section 3 and ranked in Section 5.
 
 **US-1 (MVP)** As a Northeastern student, I want to sign in with my @northeastern.edu email so that other users know I'm a real student.
 - Only emails ending in @northeastern.edu are accepted, and any other email shows an error right away.
@@ -210,9 +210,48 @@ flowchart TD
     N --> O([Handoff complete, added to History])
 ```
 
+### 2.5 Class Diagram
+
+The full class diagram is kept in a separate document: [class_diagram.md](class_diagram.md). It models the MVP requirements, matches the code in `lib/`, and has nine parts: an overview; accounts, addresses, and handoffs; listings; requests, deals, and advances; move-in check, balance payment, and history; chat; safety; repositories; and services, including the Cloud Functions. Backlog features (Section 5) are left out.
+
+The overview below shows how the main entities connect. Fields, methods, and the rules each class enforces are in the full diagram.
+
+```mermaid
+classDiagram
+    direction LR
+    User "1" --> "0..*" Handoff : starts
+    Address "1" *-- "1..*" Unit : contains
+    Handoff "0..*" --> "1" Unit : moving in or out of
+    User "1" --> "0..*" Item : sells
+    Unit "1" o-- "0..*" Item : holds
+    Item "1" *-- "1..5" Photo : has
+    Item "1" *-- "0..1" AiDraft : drafted by
+    Item "1" --> "0..*" PhotoRequest : receives
+    Item "1" --> "0..*" Request : receives
+    Item "1" --> "0..*" Chat : one per buyer
+    Chat "1" *-- "0..*" Message : contains
+    User "1" --> "0..*" Request : sends
+    Request "1" *-- "1..*" Offer : price history
+    Request "1" --> "0..1" Deal : becomes
+    Deal "1" *-- "1" Advance : has
+    Deal "1" --> "0..1" Cancellation : records
+    MoveInCheck "1" *-- "1..*" MoveInEntry : contains
+    MoveInEntry "0..*" --> "1" Deal : checks
+    BalancePayment "0..*" --> "1..*" Deal : settles
+    User "1" --> "0..*" HistoryEntry : past handoffs
+    User "1" --> "0..*" Report : files
+```
+
+The app is built in layers:
+
+- **Entities**, such as `Item`, `Request`, and `Deal`, hold their own state changes. For example, `Request.accept()` marks a request accepted and links it to its deal.
+- **Services**, such as `ListingService`, `RequestService`, and `DealService`, carry out each step of a handoff by coordinating entities and repositories.
+- **Repositories** are interfaces with Firebase implementations, so screens never talk to Firebase directly and every layer can be unit-tested with Mockito mocks (NFR-15).
+- **Cloud Functions** run the work that must happen on time or that the app isn't allowed to do, such as expiring listings, timing out unconfirmed deals, and deleting old chats.
+
 ## 3. Requirements
 
-Each requirement is marked **MVP** (critical for the minimum viable product) or **Backlog** (saved for a future release). The Story column links each requirement to the user stories in Section 2.2. In-app payments, resolving disputes over money or item condition, delivery or moving services, storage, and exporting unclaimed items to other marketplaces are out of scope.
+Each requirement is marked **MVP** (critical for the minimum viable product) or **Backlog** (saved for a future release). Backlog requirements are ranked and planned in Section 5. The Story column links each requirement to the user stories in Section 2.2. In-app payments, resolving disputes over money or item condition, delivery or moving services, storage, and exporting unclaimed items to other marketplaces are out of scope.
 
 ### 3.1 Functional Requirements
 
@@ -284,6 +323,8 @@ Each requirement is marked **MVP** (critical for the minimum viable product) or 
 
 ## 4. Gantt Chart
 
+Every task through the final pitch on December 11, 2026 is done. The future releases build the Backlog in the order ranked in Section 5: Release 1.1 covers ranks 1 to 4, and Release 1.2 covers ranks 5 to 9. Release 1.3 (ranks 10 to 14) is planned for summer 2027, before the next September 1 turnover, and is left off the chart so the semester's tasks stay readable.
+
 ```mermaid
 gantt
     title Handoff Project Plan
@@ -333,10 +374,35 @@ gantt
     section Testing and pitch
     Unit tests with Mockito and coverage  :done, t0, 2026-12-04, 4d
     Testing and bug fixes                 :done, t1, 2026-12-06, 4d
-    Usability test with a clickable build :t2, 2026-12-07, 3d
-    Pitch deck and demo                   :t3, 2026-12-08, 3d
-    Final pitch                           :milestone, m1, 2026-12-11, 0d
+    Usability test with a clickable build :done, t2, 2026-12-07, 3d
+    Pitch deck and demo                   :done, t3, 2026-12-08, 3d
+    Final pitch                           :done, milestone, m1, 2026-12-11, 0d
+    Final SRS, class diagram, and CI tests :done, t4, 2026-12-12, 3d
 
     section Future release
-    Backlog features                      :f1, 2027-01-11, 21d
+    Release 1.1, Backlog ranks 1 to 4     :f1, 2027-01-11, 21d
+    Release 1.2, Backlog ranks 5 to 9     :f2, after f1, 21d
 ```
+
+## 5. Project Backlog
+
+The Backlog holds the requirements saved for a future release. They were left out of the MVP so the semester could deliver one complete handoff, from listing an item to closing the balance, and none of them blocks that flow today. Each item is ranked by how much it helps students around move-in and move-out, and the ranks set the order of the future releases in Section 4.
+
+| Rank | ID | Item | Priority | Why it matters | Already in place | Release |
+|---|---|---|---|---|---|---|
+| 1 | FR-30 | Notifications | High | Buyers have 24 hours to confirm an accepted request (FR-20). Today they only learn about counters, acceptances, and deadlines by opening the app. | Four Cloud Functions already record alerts for timeouts, expiry, reminders, and closed handoffs, and each user's alert settings are stored. | 1.1 |
+| 2 | FR-29 | Payment shortcuts | High | Opening Venmo or Zelle with the amount filled in makes paying the advance and the balance faster and avoids typos. | The payment buttons already record how the buyer paid (FR-21, FR-28). | 1.1 |
+| 3 | NFR-11 | Offline access | High | The move-in check happens inside the building on move-in day, where the signal can be weak. | None. | 1.1 |
+| 4 | FR-24 | Pickup scheduling | Medium | Items in other units have to be carried over, and a recorded time makes pickups easier to plan. | Buyers and sellers agree on a time in the in-app chat (FR-36). | 1.1 |
+| 5 | FR-37 | Localization | Medium | Many incoming students are non-native English speakers (Section 2.1). | Plain, short labels and messages (NFR-7). | 1.2 |
+| 6 | FR-27 | Move-in undo | Medium | Lets a buyer fix an item they marked by mistake during the move-in check. | None. | 1.2 |
+| 7 | FR-43 | Profile photo | Low | A face helps strangers trust each other. | Users and public profiles already have a photo field. | 1.2 |
+| 8 | FR-33 | Reliability record | Low | Shows sellers and buyers who has completed handoffs before. | History (FR-39) records how each handoff ended. | 1.2 |
+| 9 | FR-32 | User reports | Low | Lets users report a person, not only a listing. | Listing reports (FR-31) and their review process. | 1.2 |
+| 10 | NFR-12 | Reliability | Low | Crash-free sessions matter most during the September 1 rush. | None. Needs crash reporting to measure. | 1.3 |
+| 11 | NFR-13 | Scalability | Low | Supports the busy week before September 1. | Firebase scales on demand. Needs a load test. | 1.3 |
+| 12 | FR-7 | Building aliases | Low | A few buildings have two street numbers, a case raised in the user study. | Users enter the address on their lease. | 1.3 |
+| 13 | NFR-14 | Extensibility | Low | Opens Handoff to students at other universities. | The allowed email domain is set in the app, the sign-in Cloud Function, and the security rules. It would move to configuration. | 1.3 |
+| 14 | FR-35 | Ads | Low | Pays for running the app once it has enough users. | None. | 1.3 |
+
+Release 1.1 is planned for January 2027 and Release 1.2 for February 2027 (Section 4). Release 1.3 is planned for summer 2027, before the next September 1 turnover.

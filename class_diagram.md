@@ -23,7 +23,7 @@ Repositories and gateways are shown as interfaces. Their Firebase, Google, and o
 4. [Requests, deals, and advances](#4-requests-deals-and-advances)
 5. [Move-in check, balance payment, and history](#5-move-in-check-balance-payment-and-history)
 6. [Chat](#6-chat)
-7. [Safety and notifications](#7-safety-and-notifications)
+7. [Safety](#7-safety)
 8. [Repositories](#8-repositories)
 9. [Services](#9-services)
 
