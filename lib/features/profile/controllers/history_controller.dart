@@ -9,11 +9,13 @@ enum HistoryFilter { all, bought, sold }
 
 /// State for History (FR-39): past handoffs, the totals, and the filter.
 class HistoryController extends ChangeNotifier {
+  /// Starts loading the past handoffs of [userId].
   HistoryController(this._service, {required this.userId}) {
     load();
   }
 
   final HistoryService _service;
+  /// The signed-in user whose history is shown.
   final String userId;
 
   List<PastHandoff> _past = const [];
@@ -22,10 +24,15 @@ class HistoryController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// True while the history is loading.
   bool get loading => _loading;
+  /// Why the history couldn't load, or null. [load] tries again.
   AppException? get error => _error;
+  /// Which items are shown: all, bought, or sold.
   HistoryFilter get filter => _filter;
+  /// Totals for every past handoff, ignoring the filter.
   HistorySummary get summary => HistorySummary.of(_past);
+  /// True when the user has no past handoffs.
   bool get isEmpty => _past.isEmpty;
 
   /// Past handoffs with only the items the filter shows. "All" keeps every
@@ -41,11 +48,13 @@ class HistoryController extends ChangeNotifier {
     ];
   }
 
+  /// Shows only the items that match [filter].
   void setFilter(HistoryFilter filter) {
     _filter = filter;
     _notify();
   }
 
+  /// Loads the past handoffs. On failure, [error] says why.
   Future<void> load() async {
     _loading = true;
     _error = null;

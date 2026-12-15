@@ -5,6 +5,7 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 /// Writes a listing draft from a prompt with a language model on the phone
 /// (FR-9). Wrapped so the vision service can be tested without the model.
 abstract interface class DraftWriter {
+  /// The model's name, saved with each draft it writes.
   String get modelName;
 
   /// The model is downloaded and can write right away.
@@ -33,8 +34,10 @@ abstract interface class DraftWriter {
 /// and a token built into the app would be readable by anyone who has it.
 /// Gemma is used under the Gemma Terms of Use: https://ai.google.dev/gemma/terms
 class GemmaDraftWriter implements DraftWriter {
+  /// Creates the writer. `modelUrl` returns the address the model file is downloaded from.
   GemmaDraftWriter({required this._modelUrl});
 
+  /// The model's file name, on the phone and in Firebase Storage.
   static const String modelFile = 'Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm';
 
   /// Where the model file lives in Firebase Storage.

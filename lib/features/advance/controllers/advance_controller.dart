@@ -11,6 +11,8 @@ import '../../../services/deal_service.dart';
 /// for a different amount; the seller changes it, confirms it, or says it
 /// didn't arrive. Handoff only records these steps (FR-22).
 class AdvanceController extends ChangeNotifier {
+  /// Creates the state for the deal [dealId] and watches the deal live.
+  /// [userId] is the signed-in user, the buyer or the seller.
   AdvanceController(this._deals, {required this.dealId, required this.userId}) {
     _subscription = _deals.watchDeal(dealId).listen(_onDeal, onError: (Object e) {
       _loading = false;
@@ -22,7 +24,9 @@ class AdvanceController extends ChangeNotifier {
   }
 
   final DealService _deals;
+  /// The deal this advance belongs to.
   final String dealId;
+  /// The signed-in user, either the buyer or the seller of the deal.
   final String userId;
 
   late final StreamSubscription<Deal?> _subscription;
@@ -33,13 +37,20 @@ class AdvanceController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// The live deal, or null while loading or if it can't be found.
   Deal? get deal => _deal;
+  /// True until the deal loads or fails to load.
   bool get loading => _loading;
+  /// True while an action on the advance is being saved.
   bool get busy => _busy;
+  /// The last problem to show, or null.
   AppException? get error => _error;
+  /// The current time, from the same clock the deal rules use.
   DateTime now() => _deals.now();
 
+  /// True when the signed-in user is the buyer on this deal.
   bool get isBuyer => _deal?.buyerId == userId;
+  /// True when the signed-in user is the seller on this deal.
   bool get isSeller => _deal?.sellerId == userId;
 
   /// How the buyer says they paid. Starts from what they picked last time.
@@ -65,6 +76,7 @@ class AdvanceController extends ChangeNotifier {
     _notify();
   }
 
+  /// Picks how the buyer paid, such as Venmo or Zelle. This only records it.
   void chooseMethod(PaymentMethod method) {
     _method = method;
     _error = null;

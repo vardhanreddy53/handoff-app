@@ -14,6 +14,7 @@ import '../../../services/report_service.dart';
 /// change or a sale shows right away, plus asking for more photos (FR-12) and
 /// reporting the listing (FR-31).
 class ItemDetailController extends ChangeNotifier {
+  /// Starts watching the item with [itemId] for the buyer [userId].
   ItemDetailController(this._browse, this._listing, this._reports, {required this.itemId, required this.userId}) {
     _subscription = _browse.watchItem(itemId).listen(_onItem, onError: _onError);
   }
@@ -21,7 +22,9 @@ class ItemDetailController extends ChangeNotifier {
   final BrowseService _browse;
   final ListingService _listing;
   final ReportService _reports;
+  /// The item being shown.
   final String itemId;
+  /// The signed-in user looking at the item.
   final String userId;
 
   late final StreamSubscription<Item?> _subscription;
@@ -36,8 +39,11 @@ class ItemDetailController extends ChangeNotifier {
   bool _reporting = false;
   AppException? _error;
 
+  /// The latest copy of the item, or null before it loads.
   Item? get item => _item;
+  /// The seller's public profile, or null if it couldn't be loaded.
   PublicProfile? get seller => _seller;
+  /// True until the item first loads.
   bool get loading => _loading;
 
   /// The item was sold, removed, or expired while the buyer was looking, or
@@ -50,14 +56,19 @@ class ItemDetailController extends ChangeNotifier {
     final item = _item;
     return item != null && item.acceptedBuyerId == userId && !item.isAvailable();
   }
+  /// True while the request for more photos is being sent.
   bool get asking => _asking;
+  /// True once the buyer has asked for more photos on this screen.
   bool get askedForPhotos => _askedForPhotos;
+  /// True while the report is being sent.
   bool get reporting => _reporting;
 
   /// A listing can be reported while it is listed, by anyone but its seller (FR-31).
   bool get canReport => !isOwnListing && (_item?.isAvailable() ?? false);
+  /// What went wrong with the last action, or null.
   AppException? get error => _error;
 
+  /// Whether the signed-in user is the seller of this item.
   bool get isOwnListing => _item?.sellerId == userId;
 
   /// Asks the seller for more photos, with an optional note (FR-12).
@@ -106,6 +117,7 @@ class ItemDetailController extends ChangeNotifier {
     }
   }
 
+  /// Clears [error], for example after it has been shown.
   void clearError() {
     if (_error == null) return;
     _error = null;

@@ -25,6 +25,7 @@ import 'offer_sheet.dart';
 /// by amount, newest, or unit (FR-17). Once a request is accepted: the deal,
 /// who is next in line (FR-19), and Cancel deal (FR-42).
 class RequestsScreen extends StatelessWidget {
+  /// Creates the Requests screen. Needs a [RequestsController] above it.
   const RequestsScreen({super.key});
 
   @override

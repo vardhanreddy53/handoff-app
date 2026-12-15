@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 /// Boston time, because that is where the building is, whatever time zone the
 /// user is in when they fill in the form.
 abstract final class TimeFormatter {
+  /// The time zone of the buildings. Move dates and deadlines are shown in it.
   static const String bostonZone = 'America/New_York';
 
   static bool _initialized = false;

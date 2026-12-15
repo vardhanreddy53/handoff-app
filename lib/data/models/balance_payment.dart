@@ -5,14 +5,19 @@ import 'move_in_check.dart';
 /// How a buyer paid. Only recorded: these never open Venmo or Zelle, and
 /// Handoff never holds or moves money (FR-21, FR-22, FR-29).
 enum PaymentMethod {
+  /// Paid with Venmo.
   venmo('Venmo'),
+  /// Paid with Zelle.
   zelle('Zelle'),
+  /// Paid in cash.
   cash('Cash');
 
   const PaymentMethod(this.label);
 
+  /// The name shown in the app, for example "Venmo".
   final String label;
 
+  /// The method stored as [name], or null if there is none.
   static PaymentMethod? fromName(String? name) {
     for (final m in values) {
       if (m.name == name) return m;
@@ -21,6 +26,7 @@ enum PaymentMethod {
   }
 }
 
+/// Where a balance payment stands (FR-28).
 enum PaymentStatus {
   /// Owed, not paid yet.
   due,
@@ -34,12 +40,14 @@ enum PaymentStatus {
   /// Every item from this seller was missing, or already paid in full.
   nothingToPay;
 
+  /// The status stored as [name]. Unknown values read as [due].
   static PaymentStatus fromName(String? name) => values.firstWhere((s) => s.name == name, orElse: () => due);
 }
 
 /// One item on a balance, copied from the move-in check so the seller sees
 /// what was missing or didn't match (FR-26).
 class BalanceLine {
+  /// Creates one line of a balance.
   const BalanceLine({
     required this.dealId,
     required this.itemId,
@@ -51,6 +59,7 @@ class BalanceLine {
     this.note,
   });
 
+  /// The line for one answered move-in entry.
   factory BalanceLine.fromEntry(MoveInEntry e) => BalanceLine(
         dealId: e.dealId,
         itemId: e.itemId,
@@ -62,15 +71,24 @@ class BalanceLine {
         note: e.isMismatch() ? e.note?.trim() : null,
       );
 
+  /// The deal this item was bought in.
   final String dealId;
+  /// The id of the bought item.
   final String itemId;
+  /// The item's title, as the listing showed it.
   final String itemTitle;
+  /// Cents owed for this item before the move-in check.
   final int originalCents;
+  /// Cents owed for this item after the check. Zero when it was missing.
   final int amountCents;
+  /// The buyer marked the item missing.
   final bool missing;
+  /// The item was there but didn't match the photos.
   final bool mismatch;
+  /// What didn't match. Null unless [mismatch] is true.
   final String? note;
 
+  /// The Firestore fields for this line.
   Map<String, dynamic> toMap() => {
         'dealId': dealId,
         'itemId': itemId,
@@ -82,6 +100,7 @@ class BalanceLine {
         'note': note,
       };
 
+  /// Reads a line stored inside a balance payment.
   factory BalanceLine.fromMap(Map<String, dynamic> data) => BalanceLine(
         dealId: data['dealId'] as String? ?? '',
         itemId: data['itemId'] as String? ?? '',
@@ -99,6 +118,8 @@ class BalanceLine {
 /// outside the app and marks it paid; the seller confirms, which completes
 /// the deals.
 class BalancePayment {
+  /// Creates a balance. The status starts as due, or as nothing to pay when
+  /// [amountCents] is zero.
   BalancePayment({
     required this.buyerId,
     required this.sellerId,
@@ -133,25 +154,42 @@ class BalancePayment {
         createdAt: now,
       );
 
+  /// The document id for one buyer's handoff and one seller.
   static String idFor(String buyerHandoffId, String sellerId) => '${buyerHandoffId}_$sellerId';
 
+  /// The buyer's user id.
   final String buyerId;
+  /// The seller's user id.
   final String sellerId;
+  /// The buyer's moving-in handoff that the move-in check belongs to.
   final String buyerHandoffId;
+  /// The buyer's name, shown to the seller.
   final String buyerName;
+  /// The seller's name, shown to the buyer.
   final String sellerName;
+  /// The seller's unit, for example "Unit 1".
   final String sellerUnitLabel;
+  /// The buyer is moving into the seller's own unit.
   final bool isSameUnit;
+  /// One line per item bought from this seller.
   final List<BalanceLine> lines;
+  /// Cents the buyer still owes this seller after the move-in check.
   final int amountCents;
+  /// Where the payment stands.
   PaymentStatus status;
+  /// How the buyer says they paid. Null until they mark it paid.
   PaymentMethod? method;
+  /// When the move-in check created this balance, in UTC.
   final DateTime createdAt;
+  /// When the buyer marked it paid. Null until then.
   DateTime? buyerMarkedPaidAt;
+  /// When the seller confirmed the money arrived. Null until then.
   DateTime? sellerConfirmedAt;
 
+  /// The document id: `{buyerHandoffId}_{sellerId}`.
   String get id => idFor(buyerHandoffId, sellerId);
 
+  /// The deals this balance covers. Security rules check them.
   List<String> get dealIds => [for (final l in lines) l.dealId];
 
   /// Paid and confirmed, or nothing to pay.
@@ -165,12 +203,14 @@ class BalancePayment {
     buyerMarkedPaidAt = now;
   }
 
+  /// The seller says the money arrived. The deals are then complete (FR-28).
   void confirmReceived(DateTime now) {
     if (status != PaymentStatus.markedPaid) throw StateError('The buyer has not marked it paid');
     status = PaymentStatus.confirmed;
     sellerConfirmedAt = now;
   }
 
+  /// The Firestore fields for this balance.
   Map<String, dynamic> toMap() => {
         'buyerId': buyerId,
         'sellerId': sellerId,
@@ -189,6 +229,7 @@ class BalancePayment {
         'sellerConfirmedAt': sellerConfirmedAt,
       };
 
+  /// Reads a stored balance. The id is rebuilt from the buyer handoff and seller.
   factory BalancePayment.fromMap(Map<String, dynamic> data) {
     DateTime? date(String key) => (data[key] as DateTime?)?.toUtc();
     return BalancePayment(

@@ -14,13 +14,16 @@ import '../../../services/listing_service.dart';
 /// Edits go to a copy of the item, so live updates don't overwrite what the
 /// seller is typing, and nothing is saved until "Save changes".
 class ManageItemController extends ChangeNotifier {
+  /// Starts watching the item with [itemId] for the seller [userId].
   ManageItemController(this._service, this._picker, {required this.itemId, required this.userId}) {
     _listen();
   }
 
   final ListingService _service;
   final PhotoPicker _picker;
+  /// The item being managed.
   final String itemId;
+  /// The signed-in seller.
   final String userId;
 
   StreamSubscription<Item?>? _itemSub;
@@ -37,23 +40,32 @@ class ManageItemController extends ChangeNotifier {
 
   /// The item with the seller's unsaved edits.
   Item? get item => _editing;
+  /// True until the item first loads.
   bool get loading => _loading;
+  /// True while a save, photo change, or removal is running.
   bool get busy => _busy;
+  /// True when the seller has edits that are not saved yet.
   bool get dirty => _dirty;
 
   /// True once the item was removed, so the screen can close.
   bool get removed => _removed;
+  /// What went wrong with the last action, or null.
   AppException? get error => _error;
 
   /// Open "more photos" requests from buyers, shown at the top (FR-12).
   List<PhotoRequest> get photoRequests => _photoRequests;
 
+  /// Whether the item can still be changed and nothing is busy. False once
+  /// a buyer is accepted or the item is sold.
   bool get canEdit => (_editing?.isEditable ?? false) && !_busy;
 
+  /// Whether "Save changes" can run: there are edits and the item is ready to publish.
   bool get canSave => canEdit && _dirty && (_editing?.canPublish() ?? false);
 
+  /// Whether the seller can add another photo.
   bool get canAddPhoto => canEdit && (_editing?.photos.length ?? Item.maxPhotos) < Item.maxPhotos;
 
+  /// Whether a photo can be removed. The item must keep at least one.
   bool get canRemovePhoto => canEdit && (_editing?.photos.length ?? 0) > 1;
 
   void _listen() {
@@ -112,6 +124,7 @@ class ManageItemController extends ChangeNotifier {
     _notify();
   }
 
+  /// Saves the edits. Returns false and sets [error] if it couldn't.
   Future<bool> save() async {
     final item = _editing;
     if (item == null || !canSave) return false;
@@ -132,6 +145,7 @@ class ManageItemController extends ChangeNotifier {
     });
   }
 
+  /// Removes the photo with [photoId] from the saved item. On failure, [error] says why.
   Future<void> removePhoto(String photoId) async {
     final saved = _saved;
     if (saved == null || !canRemovePhoto) return;

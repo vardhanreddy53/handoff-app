@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/errors/app_exception.dart';
 import '../models/photo.dart';
 
+/// Where new photos come from: the camera or the phone's photo gallery.
 enum PhotoSource { camera, gallery }
 
 /// Takes or picks photos on the phone (FR-8). Wrapped so screens and
@@ -13,7 +14,10 @@ abstract interface class PhotoPicker {
   Future<List<LocalPhoto>> pick(PhotoSource source, {int limit = 1});
 }
 
+/// [PhotoPicker] on the phone's camera and gallery. Photos are made smaller
+/// before they are returned, so they upload fast.
 class DevicePhotoPicker implements PhotoPicker {
+  /// Creates the picker. [picker] can be replaced in tests.
   DevicePhotoPicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;

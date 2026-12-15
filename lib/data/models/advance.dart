@@ -2,15 +2,21 @@
 
 import 'balance_payment.dart';
 
+/// Where the advance payment stands.
 enum AdvanceStatus {
+  /// The buyer hasn't said they sent it yet.
   notSent,
 
   /// A $0 advance: confirming sells the item at once.
   notNeeded,
+  /// The buyer says it's sent; the seller checks.
   sent,
+  /// The seller got it. The item is sold.
   received,
+  /// The seller didn't find it. The buyer checks and sends again.
   notReceived;
 
+  /// The status stored as [name], or [notSent] if it is missing or unknown.
   static AdvanceStatus fromName(String? name) => values.firstWhere((s) => s.name == name, orElse: () => notSent);
 }
 
@@ -18,6 +24,7 @@ enum AdvanceStatus {
 /// price (FR-21). Paid outside the app; Handoff only records that the buyer
 /// says they sent it, how, and whether the seller got it (FR-22). Part of a Deal.
 class Advance {
+  /// Creates an advance the seller asks for.
   Advance({
     required this.requestedCents,
     this.status = AdvanceStatus.notSent,
@@ -31,19 +38,29 @@ class Advance {
     this.notReceivedAt,
   });
 
+  /// Cents the seller asks for, from 0 to the agreed price.
   int requestedCents;
+  /// Where the payment stands.
   AdvanceStatus status;
 
   /// How the buyer says they paid. Recorded only (FR-21).
   PaymentMethod? method;
+  /// Cents the buyer says they sent. Null until they mark it sent.
   int? sentCents;
+  /// How many times the seller said the payment didn't arrive.
   int attempts;
+  /// Cents the buyer asked for instead. Null when there is no open change request.
   int? changeRequestedCents;
+  /// The buyer's note with the change request, if any.
   String? changeRequestNote;
+  /// When the buyer last said it was sent. Null until then.
   DateTime? sentAt;
+  /// When the seller confirmed it, or when a $0 advance was marked not needed.
   DateTime? confirmedAt;
+  /// When the seller last said it didn't arrive.
   DateTime? notReceivedAt;
 
+  /// Whether the seller asked for no advance ($0).
   bool isZero() => requestedCents == 0;
 
   /// What counts as paid toward the price.
@@ -86,6 +103,7 @@ class Advance {
     changeRequestNote = null;
   }
 
+  /// The seller got the payment.
   void confirmReceived(DateTime now) {
     status = AdvanceStatus.received;
     confirmedAt = now;
@@ -98,6 +116,7 @@ class Advance {
     notReceivedAt = now;
   }
 
+  /// The Firestore fields for this advance, stored inside its deal.
   Map<String, dynamic> toMap() => {
         'requestedCents': requestedCents,
         'status': status.name,
@@ -111,6 +130,7 @@ class Advance {
         'notReceivedAt': notReceivedAt,
       };
 
+  /// Reads an advance stored inside a deal.
   factory Advance.fromMap(Map<String, dynamic> data) {
     DateTime? date(String key) => (data[key] as DateTime?)?.toUtc();
     return Advance(

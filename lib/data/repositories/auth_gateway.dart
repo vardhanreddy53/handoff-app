@@ -6,9 +6,12 @@ import '../../core/errors/app_exception.dart';
 
 /// The signed-in Firebase account: just the id and email. The full profile is a `User`.
 class AuthAccount {
+  /// Creates an account with its Firebase id and email.
   const AuthAccount({required this.uid, required this.email});
 
+  /// The Firebase user id. The User document uses the same id.
   final String uid;
+  /// The Northeastern email the user signed in with.
   final String email;
 }
 
@@ -17,28 +20,39 @@ class AuthAccount {
 ///
 /// Every method throws [AppException] with a plain message on failure.
 abstract interface class AuthGateway {
+  /// Emits the signed-in account each time it changes, or null after sign-out.
   Stream<AuthAccount?> accountChanges();
+  /// The signed-in account right now, or null when signed out.
   AuthAccount? get currentAccount;
 
   /// Asks the `sendSignInEmail` Cloud Function to email a sign-in link and a 6-digit code (FR-1, FR-2).
   Future<void> requestSignInEmail(String email);
 
+  /// True if [link] is a sign-in link from the email (FR-1).
   bool isSignInLink(String link);
+  /// Signs in with the link from the email. [email] must be the address the link was sent to.
   Future<AuthAccount> signInWithLink({required String email, required String link});
 
   /// Checks the code with the `verifySignInCode` Cloud Function, then signs in with the token it returns.
   Future<AuthAccount> signInWithCode({required String email, required String code});
 
+  /// Signs the user out on this phone.
   Future<void> signOut();
+  /// Deletes the signed-in Firebase account. A Cloud Function then removes the user's data.
   Future<void> deleteAccount();
 
   /// The email a link was sent to, remembered on this phone. Firebase needs it to finish a link sign-in.
   Future<void> savePendingEmail(String email);
+  /// Reads the email saved by [savePendingEmail], or null if there is none.
   Future<String?> readPendingEmail();
+  /// Forgets the saved email, for example after sign-in finishes.
   Future<void> clearPendingEmail();
 }
 
+/// [AuthGateway] on Firebase Authentication and Cloud Functions. The pending
+/// email is kept in shared preferences on the phone.
 class FirebaseAuthGateway implements AuthGateway {
+  /// Creates the gateway. [preferences] can be replaced in tests.
   FirebaseAuthGateway({
     required this._auth,
     required this._functions,

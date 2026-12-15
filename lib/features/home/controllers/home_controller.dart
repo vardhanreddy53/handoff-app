@@ -13,12 +13,14 @@ import '../../../services/handoff_service.dart';
 /// A user has one move-out and one move-in at most, so Home turns off the
 /// start button for a role they already have, and lets them delete a move.
 class HomeController extends ChangeNotifier {
+  /// Creates the list for [userId] and watches their handoffs live.
   HomeController(this._addresses, {required this._handoffService, required this.userId}) {
     _listen();
   }
 
   final AddressService _addresses;
   final HandoffService _handoffService;
+  /// The signed-in user.
   final String userId;
 
   StreamSubscription<List<Handoff>>? _subscription;
@@ -27,8 +29,11 @@ class HomeController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// The user's active handoffs, soonest move first.
   List<Handoff> get handoffs => _handoffs;
+  /// True until the handoffs first load.
   bool get loading => _loading;
+  /// The problem loading the handoffs, or null.
   AppException? get error => _error;
 
   String? _deletingId;

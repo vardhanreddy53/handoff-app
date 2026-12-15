@@ -15,6 +15,7 @@ import '../controllers/address_controller.dart';
 ///
 /// Needs an [AddressController] above it in the tree.
 class AddAddressScreen extends StatefulWidget {
+  /// Creates the address form screen.
   const AddAddressScreen({super.key});
 
   @override

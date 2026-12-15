@@ -16,6 +16,8 @@ import '../../../services/request_service.dart';
 /// request with name, unit, and amount; counter and accept; the accepted
 /// deal and who is next in line; and the sort (FR-16 to FR-20, FR-42).
 class RequestsController extends ChangeNotifier {
+  /// Starts watching the item [itemId] and its requests for the seller
+  /// [sellerId]. [savedSort] is the sort saved on the profile, or null.
   RequestsController(
     this._requests,
     this._deals,
@@ -39,8 +41,11 @@ class RequestsController extends ChangeNotifier {
   final DealService _deals;
   final ListingService _listings;
   final ProfileService _profile;
+  /// The item the requests are for.
   final String itemId;
+  /// The signed-in seller.
   final String sellerId;
+  /// The seller's name, saved on the deal when a request is accepted.
   final String sellerName;
 
   late final StreamSubscription<Item?> _itemSub;
@@ -60,15 +65,22 @@ class RequestsController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// The latest copy of the item, or null before it loads.
   Item? get item => _item;
 
   /// The live deal on this item, if a request was accepted.
   Deal? get deal => (_deal?.isLive ?? false) ? _deal : null;
+  /// True until the item and its requests have loaded, unless there is an error.
   bool get loading => !(_itemLoaded && _requestsLoaded) && _error == null;
+  /// True while an action is being sent.
   bool get busy => _busy;
+  /// What went wrong with the last action or with loading, or null.
   AppException? get error => _error;
+  /// The current sort for the requests.
   RequestSort get sort => _sort;
+  /// Whether the current sort is saved on the seller's profile (FR-17).
   bool get remember => _remember;
+  /// The current time, from the deal service.
   DateTime now() => _deals.now();
 
   /// Requests the seller can counter or accept, in the chosen order (FR-16, FR-17).
@@ -87,6 +99,7 @@ class RequestsController extends ChangeNotifier {
   /// The seller can accept only while the item is listed and has no live deal.
   bool get canAccept => (_item?.isAvailable() ?? false) && deal == null && !_busy;
 
+  /// How many requests are still in play: waiting, in line, or in the live deal.
   int get activeCount => _all.where((r) => r.isActive()).length;
 
   void _onItem(Item? item) {
@@ -144,6 +157,7 @@ class RequestsController extends ChangeNotifier {
     return _run(() => _deals.cancel(d, userId: sellerId, reason: reason));
   }
 
+  /// Clears [error], for example after it has been shown.
   void clearError() {
     _error = null;
     _notify();

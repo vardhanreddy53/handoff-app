@@ -26,6 +26,7 @@ abstract interface class HandoffRepository implements Repository<Handoff> {
 
 /// `handoffs/{id}`.
 class FirestoreHandoffRepository extends FirestoreRepository<Handoff> implements HandoffRepository {
+  /// Creates the repository on [firestore].
   FirestoreHandoffRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.handoffs);
 
   @override

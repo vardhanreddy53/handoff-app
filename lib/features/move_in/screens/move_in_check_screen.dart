@@ -17,6 +17,7 @@ import 'confirm_move_in_screen.dart';
 /// the buyer's, "Here" or "Missing", and "Matches photos" or not. Only missing
 /// items change what the buyer owes; a mismatch is reported with a note.
 class MoveInCheckScreen extends StatelessWidget {
+  /// Creates the move-in check screen.
   const MoveInCheckScreen({super.key});
 
   @override

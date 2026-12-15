@@ -13,6 +13,7 @@ import '../data/repositories/deal_repository.dart';
 /// When every seller is settled, a Cloud Function marks the buyer's handoff
 /// complete so it moves to History (functions/src/movein).
 class PaymentService {
+  /// Creates the service with its repositories. [clock] sets the current time in tests.
   PaymentService({required this._deals, required this._payments, DateTime Function()? clock})
       : _now = clock ?? (() => DateTime.now().toUtc());
 
@@ -20,11 +21,14 @@ class PaymentService {
   final BalancePaymentRepository _payments;
   final DateTime Function() _now;
 
+  /// Streams the buyer's balances for one move-in, the seller in their own unit first.
   Stream<List<BalancePayment>> watchForBuyerHandoff(String buyerId, String buyerHandoffId) =>
       _payments.watchForBuyerHandoff(buyerId, buyerHandoffId);
 
+  /// Streams the balances buyers owe [sellerId], newest first.
   Stream<List<BalancePayment>> watchForSeller(String sellerId) => _payments.watchForSeller(sellerId);
 
+  /// Streams one balance as it changes, or null if it doesn't exist.
   Stream<BalancePayment?> watchPayment(String id) => _payments.watchById(id);
 
   /// "I've paid $30" with how the buyer paid (FR-28).

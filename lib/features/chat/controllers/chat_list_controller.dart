@@ -9,11 +9,14 @@ import '../../../services/chat_service.dart';
 /// A list of chats (FR-36): every chat the user is in, or, with [itemId], the
 /// seller's chats on one item. Newest message first.
 class ChatListController extends ChangeNotifier {
+  /// Creates the list for [userId], or only the chats on [itemId], and
+  /// watches it live.
   ChatListController(this._chats, {required this.userId, this.itemId}) {
     _listen();
   }
 
   final ChatService _chats;
+  /// The signed-in user. When empty, the list stays empty.
   final String userId;
 
   /// Only chats about this item, for the seller's item page.
@@ -26,10 +29,14 @@ class ChatListController extends ChangeNotifier {
   bool _loading = true;
   AppException? _error;
 
+  /// The chats, newest message first.
   List<Chat> get chats => _list;
+  /// True until the chats first load.
   bool get loading => _loading;
+  /// The problem loading the chats, or null.
   AppException? get error => _error;
 
+  /// The current time, from the same clock the chat service uses.
   DateTime now() => _chats.now();
 
   /// Chats where the other person wrote since this user last looked.
@@ -60,6 +67,7 @@ class ChatListController extends ChangeNotifier {
     );
   }
 
+  /// Starts listening again after an error.
   void retry() {
     _sub?.cancel();
     _loading = true;

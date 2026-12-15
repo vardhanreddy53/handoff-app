@@ -19,6 +19,7 @@ abstract interface class ReportRepository implements Repository<Report> {
 
 /// `reports/{itemId_reporterId}`.
 class FirestoreReportRepository extends FirestoreRepository<Report> implements ReportRepository {
+  /// Creates the repository on [firestore].
   FirestoreReportRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.reports);
 
   @override

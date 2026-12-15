@@ -13,6 +13,8 @@ import '../../../services/profile_service.dart';
 /// search, unit, and sort choices (FR-13, FR-17, FR-41), and whether the list
 /// or the map is showing (FR-40).
 class BrowseController extends ChangeNotifier {
+  /// Starts loading the addresses [userId] is moving into. [savedSort] is the
+  /// sort saved on the user's profile, or null for the default.
   BrowseController(
     this._browse,
     this._profiles, {
@@ -25,6 +27,7 @@ class BrowseController extends ChangeNotifier {
 
   final BrowseService _browse;
   final ProfileService _profiles;
+  /// The signed-in user who is browsing.
   final String userId;
 
   StreamSubscription<List<Handoff>>? _handoffSub;
@@ -46,16 +49,23 @@ class BrowseController extends ChangeNotifier {
 
   /// Every address the user is moving into. Browse shows one at a time.
   List<Handoff> get handoffs => _handoffs;
+  /// The address being browsed, or null when there is none.
   Handoff? get handoff => _handoff;
+  /// True while the addresses or the items are loading.
   bool get loading => _loadingHandoffs || _loadingItems;
+  /// Why the items couldn't load, or null. [retry] tries again.
   AppException? get error => _error;
 
   /// True when the user isn't moving in anywhere yet, so there's nothing to browse.
   bool get needsAddress => !_loadingHandoffs && _handoffs.isEmpty;
 
+  /// The search text the list is filtered by.
   String get keyword => _keyword;
+  /// The unit the list is narrowed to, or null for every unit.
   String? get unitId => _unitId;
+  /// The current sort field and direction.
   BrowseSort get sort => _sort;
+  /// Whether the current sort is saved on the user's profile (FR-17).
   bool get rememberSort => _rememberSort;
 
   /// The items shown, after filtering and sorting.
@@ -98,6 +108,7 @@ class BrowseController extends ChangeNotifier {
     ];
   }
 
+  /// Shows the map when [showMap] is true, or the list when false (FR-40).
   void setShowMap(bool showMap) {
     if (showMap == _showMap) return;
     _showMap = showMap;
@@ -114,6 +125,7 @@ class BrowseController extends ChangeNotifier {
   /// Whether [item] is in the unit the user is moving into, so it stays in their room.
   bool isOwnUnit(Item item) => item.unitId == _handoff?.unitId;
 
+  /// Filters the list by [keyword].
   void search(String keyword) {
     _keyword = keyword;
     _notify();
@@ -148,6 +160,7 @@ class BrowseController extends ChangeNotifier {
     }
   }
 
+  /// Clears the error and loads the addresses and items again.
   void retry() {
     _error = null;
     _loadingHandoffs = true;

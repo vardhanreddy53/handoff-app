@@ -7,9 +7,9 @@
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
   <img alt="Dart" src="https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white">
-  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20FCM-FFCA28?logo=firebase&logoColor=black">
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage%20%7C%20Functions-FFCA28?logo=firebase&logoColor=black">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android-lightgrey">
-  <img alt="Status" src="https://img.shields.io/badge/status-in%20development-orange">
+  <img alt="Status" src="https://img.shields.io/badge/status-MVP-blue">
 </p>
 
 ---
@@ -26,7 +26,7 @@ About 70% of Boston leases turn over on **September 1**. Outgoing tenants have d
 |---|---|---|
 | 🔐 | **Verified students only** | Passwordless sign-in with a @northeastern.edu email link, or a 6-digit code on another device |
 | 🏢 | **Address and unit matching** | "Apt #2", "Unit 2", "#2", and "2" all resolve to the same unit, so roommates list together |
-| 📸 | **AI-assisted listings** | Snap up to five photos and the app drafts the title, category, and description for the seller to confirm. Sellers always set the price |
+| 📸 | **AI-assisted listings** | Snap up to five photos and the app drafts the title, category, and description on the phone for the seller to confirm. If no category fits, pick "Other" and type what it is. Sellers always set the price |
 | 🛋️ | **Building-wide browsing** | See every item from every unit at your new address. Search, filter by unit, and sort your way |
 | 🗺️ | **Map view** | See your building on a map with its distance to Northeastern's Boston campus and items per unit, and get directions |
 | 💬 | **Private chat** | Message sellers without sharing your phone number. Chats delete themselves after the move |
@@ -35,7 +35,7 @@ About 70% of Boston leases turn over on **September 1**. Outgoing tenants have d
 | 💵 | **Advance** | Sellers can ask for a small advance to lock in a serious buyer, and buyers can ask to change it. Payments happen outside the app |
 | ✅ | **Move-in check** | On move-in day, check each item against the seller's photos. The balance adjusts automatically for anything missing |
 | 🗂️ | **History** | Look back at past handoffs: every item bought or sold, its amount, and how it ended |
-| 🌗 | **Accessible by design** | Light and dark themes, WCAG 2.1 AA contrast, screen-reader labels, and plain language |
+| 🌗 | **Accessible by design** | Light and dark themes that follow the phone or your choice in Profile, WCAG 2.1 AA contrast, screen-reader labels, and plain language |
 
 > Handoff **never processes, holds, or refunds money**. All payments are made directly between students.
 
@@ -66,11 +66,10 @@ flowchart LR
 | Authentication | Firebase Authentication (email-link sign-in, domain-restricted), plus a Cloud Function for the 6-digit code |
 | Database | Cloud Firestore |
 | Media | Cloud Storage |
-| Image recognition | Firebase AI Logic (vision model) |
-| Notifications | Firebase Cloud Messaging |
-| Scheduled jobs | Cloud Functions (expiry, reminders, confirmation windows, chat cleanup) |
+| Image recognition | On the phone: Google ML Kit (object detection and image labeling) names the item, and Gemma 3 1B (LiteRT-LM through `flutter_edge_ai`) writes the draft. The 584 MB model downloads once, from Cloud Storage |
+| Server logic | Cloud Functions: sign-in codes, confirmation windows, expiry, finishing handoffs, balances after a cancel, chat cleanup |
 | Maps and places | Google Maps (`google_maps_flutter`) and Google Places autocomplete |
-| Testing | `flutter_test` and Mockito, with a 70% coverage target on business logic |
+| Testing | `flutter_test` and Mockito (81% line coverage), plus emulator tests for the security rules and Cloud Functions |
 
 ## Architecture
 
@@ -105,8 +104,7 @@ lib/
     ├── my_items/         # Buying and selling lists
     ├── move_in/          # Move-in check and closing the handoff
     ├── chat/
-    ├── alerts/
-    └── profile/          # Profile, alert settings, history, help
+    └── profile/          # Profile, appearance, history, help
 test/                     # Mirrors lib/ (core, data, services, features)
 functions/                # Cloud Functions
 firestore.rules
@@ -122,6 +120,8 @@ The full list is in [requirements.txt](requirements.txt). In short:
 - Flutter 3.47+ (stable) and Dart 3.13+
 - Xcode 16+ with CocoaPods (iOS), Android Studio with SDK 34+ (Android)
 - Node.js 20+, Firebase CLI, and FlutterFire CLI
+- Java 17 for Android builds, and Java 21 for the Firebase emulator tests
+- A phone or emulator with Android 11 or later on a 64-bit ARM chip (needed for item recognition on the phone), or an iPhone
 
 ### Setup
 
@@ -148,25 +148,51 @@ flutter run --dart-define-from-file=secrets.json
 # (in VS Code, Run and Debug -> "Handoff" does the same)
 ```
 
+The first time someone lists an item, the phone downloads the drafting model from Cloud Storage. Put `Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm` from Hugging Face (`litert-community/Gemma3-1B-IT`, after accepting the Gemma license) in the bucket's `models/` folder, then deploy:
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes,storage,functions
+```
+
+To try the app without touching the real project, start the local emulators and run with `USE_EMULATORS` (debug builds only). Sign-in codes appear in the emulator's `mail` collection instead of an inbox:
+
+```bash
+firebase emulators:start --only auth,firestore,functions,storage --project handoff-cs5520
+flutter run --dart-define=USE_EMULATORS=true --dart-define-from-file=secrets.json
+```
+
 ### Quality checks
 
 ```bash
 flutter analyze
-flutter test --coverage
+flutter test --coverage            # app tests and line coverage
+(cd firestore-tests && npm test)    # security rules, on the emulator
+(cd functions && npm test)          # Cloud Functions, on the emulator
 ```
+
+### API documentation
+
+Every public class and member has a `///` doc comment. Generate the HTML reference into `doc/api/` (git-ignored) with:
+
+```bash
+dart pub global activate dartdoc 9.0.11
+dart pub global run dartdoc
+```
+
+Use this instead of `dart doc` for now. The `dart doc` bundled with Dart 3.13.4 runs dartdoc 9.0.6, which crashes on a library comment in one of the app's dependencies (`package:platform`). Newer dartdoc releases fix it.
 
 ## Roadmap
 
 - [x] Requirements, user research, and hi-fi wireframes
 - [x] Project architecture
-- [ ] Sign-in, profile, and address matching
-- [ ] AI-assisted listings
-- [ ] Browsing, chat, and requests
-- [ ] Advance, My items, and move-in check
-- [ ] Map view, history, alerts, reporting, and help
-- [ ] Testing and usability study
+- [x] Sign-in, profile, and address matching
+- [x] AI-assisted listings, with recognition on the phone
+- [x] Browsing, chat, and requests
+- [x] Advance, My items, and move-in check
+- [x] Map view, history, reporting, and help
+- [x] Unit tests and end-to-end testing
 
-**Planned for a future release:** pickup scheduling, Venmo and Zelle shortcuts, move-in undo, offline move-in check, building aliases, user reports, reliability records, localization, and banner ads.
+**Planned for a future release:** alerts and push notifications, profile photos, pickup scheduling, Venmo and Zelle shortcuts, move-in undo, offline move-in check, building aliases, user reports, reliability records, localization, and banner ads.
 
 ## Documentation
 

@@ -9,6 +9,7 @@ import '../../../services/deal_service.dart';
 /// State for the buyer's page after the seller accepts (FR-20): the deadline,
 /// confirming a $0 advance, passing, and cancelling (FR-42).
 class OfferAcceptedController extends ChangeNotifier {
+  /// Starts watching the deal with [dealId] for the user [userId].
   OfferAcceptedController(this._deals, {required this.dealId, required this.userId}) {
     _subscription = _deals.watchDeal(dealId).listen(_onDeal, onError: (Object e) {
       _loading = false;
@@ -20,7 +21,9 @@ class OfferAcceptedController extends ChangeNotifier {
   }
 
   final DealService _deals;
+  /// The deal being shown.
   final String dealId;
+  /// The signed-in user.
   final String userId;
 
   late final StreamSubscription<Deal?> _subscription;
@@ -31,12 +34,18 @@ class OfferAcceptedController extends ChangeNotifier {
   AppException? _error;
   bool _disposed = false;
 
+  /// The latest copy of the deal, or null before it loads.
   Deal? get deal => _deal;
+  /// True until the deal first loads.
   bool get loading => _loading;
+  /// True while an action is being sent.
   bool get busy => _busy;
+  /// What went wrong with the last action or with loading, or null.
   AppException? get error => _error;
+  /// The current time, from the deal service.
   DateTime now() => _deals.now();
 
+  /// Whether the signed-in user is the buyer in this deal.
   bool get isBuyer => _deal?.buyerId == userId;
 
   /// The buyer can still confirm or pass.

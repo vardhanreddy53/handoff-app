@@ -12,10 +12,15 @@ enum ItemStatus {
 
   /// Published, with no accepted request. Everyone at the address sees it.
   available,
+  /// The seller accepted a request. Only that buyer and the seller see it (FR-18).
   accepted,
+  /// The buyer says the advance is sent; the seller checks (FR-21).
   advancePending,
+  /// The advance was confirmed, or not needed. Details are locked (FR-11).
   sold,
+  /// The buyer checked it on move-in day (FR-26).
   checked,
+  /// The handoff for this item is done (FR-28).
   completed,
 
   /// Unsold at the seller's move-out (FR-25).
@@ -27,30 +32,49 @@ enum ItemStatus {
   /// Removed by the seller (FR-11).
   removed;
 
+  /// The status stored as [name], or [draft] if it is missing or unknown.
   static ItemStatus fromName(String? name) => values.firstWhere((s) => s.name == name, orElse: () => draft);
 }
 
+/// What kind of item it is.
 enum ItemCategory {
+  /// Beds, bunk beds, bed frames, and headboards.
   bed('Bed'),
+  /// Mattresses.
   mattress('Mattress'),
+  /// Desks.
   desk('Desk'),
+  /// Chairs, armchairs, and stools.
   chair('Chair'),
+  /// Sofas, couches, futons, and loveseats.
   sofa('Sofa'),
+  /// Tables, coffee tables, and nightstands.
   table('Table'),
+  /// Dressers, cabinets, and wardrobes.
   dresser('Dresser'),
+  /// Shelves and bookcases.
   shelving('Shelving'),
+  /// Lamps and light fixtures.
   lighting('Lighting'),
+  /// Air conditioners.
   airConditioner('Air conditioner'),
+  /// Fans, including ceiling fans.
   fan('Fan'),
+  /// Fridges, microwaves, kettles, TVs, and other appliances.
   appliance('Appliance'),
+  /// Dishes, cups, pans, and cutlery.
   kitchenware('Kitchenware'),
+  /// Mirrors, rugs, curtains, plants, and other decoration.
   decor('Decor'),
+  /// Anything else. The seller types what it is in [Item.otherCategory].
   other('Other');
 
   const ItemCategory(this.label);
 
+  /// The words shown for this category, for example "Air conditioner".
   final String label;
 
+  /// The category stored as [name], or null if there is none.
   static ItemCategory? fromName(String? name) {
     for (final c in values) {
       if (c.name == name) return c;
@@ -59,15 +83,21 @@ enum ItemCategory {
   }
 }
 
+/// How worn an item is, picked by the seller.
 enum ItemCondition {
+  /// Hardly used.
   likeNew('Like new'),
+  /// Some signs of use.
   good('Good'),
+  /// Clearly used, but works.
   fair('Fair');
 
   const ItemCondition(this.label);
 
+  /// The words shown for this condition, for example "Like new".
   final String label;
 
+  /// The condition stored as [name], or null if there is none.
   static ItemCondition? fromName(String? name) {
     for (final c in values) {
       if (c.name == name) return c;
@@ -91,6 +121,7 @@ enum PublishBlocker { noPhotos, unconfirmedFields, noTitle, noCategory, noOtherC
 ///
 /// [unitLabel] is copied from the seller's Handoff so list tiles need no extra reads.
 class Item {
+  /// Creates an item. A new item starts as a draft.
   Item({
     required this.id,
     required this.sellerId,
@@ -120,39 +151,61 @@ class Item {
 
   /// Most photos per item (FR-8).
   static const int maxPhotos = AppConstants.maxPhotosPerItem;
+  /// Most characters in a title.
   static const int maxTitleLength = 60;
+  /// Most characters in a description.
   static const int maxDescriptionLength = 500;
+  /// Most characters in [otherCategory].
   static const int maxOtherCategoryLength = 30;
 
+  /// The item's document id.
   final String id;
+  /// The seller's user id.
   final String sellerId;
+  /// The id of the seller's moving-out handoff.
   final String sellerHandoffId;
+  /// The id of the seller's address. Only users at this address see the item.
   final String addressId;
+  /// The id of the seller's unit.
   final String unitId;
+  /// The seller's unit, for example "Unit 1".
   final String unitLabel;
+  /// The item's name, up to [maxTitleLength] characters.
   String title;
+  /// What kind of item it is. Null on a draft until set.
   ItemCategory? category;
 
   /// What kind of item it is, typed by the seller when [category] is Other.
   /// Empty for every other category.
   String otherCategory;
+  /// How worn it is. Null on a draft until set.
   ItemCondition? condition;
+  /// The seller's description, up to [maxDescriptionLength] characters.
   String description;
+  /// The asking price in cents. 0 when free, null on a draft until set.
   int? priceCents;
+  /// True when the seller gives the item away.
   bool isFree;
+  /// The item's photos, up to [maxPhotos]. Use [sortedPhotos] for strip order.
   final List<Photo> photos;
+  /// What the vision model drafted from the photos. Null until it runs.
   AiDraft? aiDraft;
+  /// Where the item is in its life.
   ItemStatus status;
+  /// The request the seller accepted. Null when none is accepted.
   String? acceptedRequestId;
 
   /// The buyer of the accepted request. Security rules let only this buyer
   /// and the seller see the item while it is accepted or sold (FR-18).
   String? acceptedBuyerId;
+  /// The deal for the accepted request. Null when none is accepted.
   String? dealId;
 
   /// The seller's move-out time. Unsold items expire then (FR-25). Browse sorts by it as the "move-out date".
   DateTime expiresAt;
+  /// When the draft was created.
   final DateTime createdAt;
+  /// When the item last changed.
   DateTime updatedAt;
 
   /// The "date listed" Browse sorts by (FR-17).
@@ -161,6 +214,7 @@ class Item {
   /// Photos in strip order. The first is the cover.
   List<Photo> get sortedPhotos => [...photos]..sort((a, b) => a.order.compareTo(b.order));
 
+  /// The cover photo's URL, or null when there are no photos.
   String? get coverUrl => photos.isEmpty ? null : sortedPhotos.first.url;
 
   /// "Free", "$40", or empty while no price is set.
@@ -172,8 +226,10 @@ class Item {
     return category?.label ?? '';
   }
 
+  /// Not published yet.
   bool get isDraft => status == ItemStatus.draft;
 
+  /// Published, with no accepted request.
   bool isAvailable() => status == ItemStatus.available;
 
   /// Sold and later: price and details can no longer change (FR-11).
@@ -187,11 +243,13 @@ class Item {
   /// A request was accepted and the deal isn't sold yet.
   bool get hasPendingDeal => status == ItemStatus.accepted || status == ItemStatus.advancePending;
 
+  /// Expired, or the seller's move-out time has passed at [now].
   bool isExpired(DateTime now) => status == ItemStatus.expired || !now.isBefore(expiresAt);
 
   /// Fields the seller still has to confirm before publishing (FR-9).
   int get unconfirmedCount => aiDraft?.unconfirmedCount() ?? 0;
 
+  /// The first thing still missing before publishing, or null when the item is ready.
   PublishBlocker? publishBlocker() {
     if (photos.isEmpty) return PublishBlocker.noPhotos;
     if (unconfirmedCount > 0) return PublishBlocker.unconfirmedFields;
@@ -203,6 +261,7 @@ class Item {
     return null;
   }
 
+  /// Whether nothing is missing before publishing.
   bool canPublish() => publishBlocker() == null;
 
   /// Makes the item visible to everyone at the address.
@@ -228,6 +287,7 @@ class Item {
   /// "Looks right" on an AI field.
   void confirmField(String name) => aiDraft?.field(name)?.confirm();
 
+  /// Sets the title. If the AI drafted it, this counts as editing that field.
   void setTitle(String value) {
     title = value;
     aiDraft?.field(AiDraft.titleField)?.edit(value);
@@ -245,11 +305,13 @@ class Item {
     if (category == ItemCategory.other) otherCategory = value;
   }
 
+  /// Sets the description. If the AI drafted it, this counts as editing that field.
   void setDescription(String value) {
     description = value;
     aiDraft?.field(AiDraft.descriptionField)?.edit(value);
   }
 
+  /// Sets how worn the item is.
   void setCondition(ItemCondition value) => condition = value;
 
   /// Sets the price, or clears it when the seller's input isn't a price yet.
@@ -264,6 +326,7 @@ class Item {
     priceCents = free ? 0 : null;
   }
 
+  /// Sets the title, category, condition, and description at once.
   void updateDetails(String title, ItemCategory category, ItemCondition condition, String description) {
     setTitle(title);
     setCategory(category);
@@ -271,12 +334,14 @@ class Item {
     setDescription(description);
   }
 
+  /// Adds a photo at the end of the strip. Throws if the item already has [maxPhotos].
   void addPhoto(Photo photo) {
     if (photos.length >= maxPhotos) throw StateError('An item has at most $maxPhotos photos');
     photo.order = photos.isEmpty ? 0 : sortedPhotos.last.order + 1;
     photos.add(photo);
   }
 
+  /// Removes the photo with [photoId], if there is one.
   void removePhoto(String photoId) => photos.removeWhere((p) => p.id == photoId);
 
   /// Puts the photos in the given order. Ids not on the item are ignored.
@@ -303,6 +368,7 @@ class Item {
     updatedAt = now;
   }
 
+  /// The advance was confirmed, or not needed: the item is the buyer's (FR-21).
   void markSold(DateTime now) {
     status = ItemStatus.sold;
     updatedAt = now;
@@ -358,6 +424,7 @@ class Item {
   /// A separate copy, so an edit screen can change it without touching the original.
   Item copy() => Item.fromMap(id, toMap());
 
+  /// The Firestore fields for this item.
   Map<String, dynamic> toMap() => {
         'sellerId': sellerId,
         'sellerHandoffId': sellerHandoffId,
@@ -383,6 +450,7 @@ class Item {
         'publishedAt': publishedAt,
       };
 
+  /// Reads an item stored under [id].
   factory Item.fromMap(String id, Map<String, dynamic> data) {
     DateTime? date(String key) => (data[key] as DateTime?)?.toUtc();
     final aiDraft = data['aiDraft'];

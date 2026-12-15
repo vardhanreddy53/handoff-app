@@ -17,6 +17,7 @@ import '../controllers/building_map_controller.dart';
 /// Needs a [BrowseController] and a [BuildingMapController] above it. Without
 /// a Maps key ([mapsReady]) everything shows except the map itself.
 class BuildingMapView extends StatelessWidget {
+  /// Creates the map view.
   const BuildingMapView({super.key});
 
   Future<void> _directions(BuildContext context, BuildingMapController map) async {

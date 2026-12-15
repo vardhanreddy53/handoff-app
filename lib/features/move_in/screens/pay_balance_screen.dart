@@ -12,6 +12,7 @@ import '../controllers/balance_controller.dart';
 /// taps "I've paid"; the seller confirms. These buttons only record the
 /// method and open no app (FR-29 is Backlog).
 class PayBalanceScreen extends StatelessWidget {
+  /// Creates the screen for paying the balances.
   const PayBalanceScreen({super.key});
 
   @override

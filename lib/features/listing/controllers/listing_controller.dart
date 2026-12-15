@@ -34,6 +34,8 @@ enum ListingStep {
 ///
 /// Start with [handoffId] for a new item, or [draftId] to finish a saved draft.
 class ListingController extends ChangeNotifier {
+  /// Starts loading the move [handoffId] or the draft [draftId] for the seller [userId].
+  /// For a new item it also starts getting the drafting model ready.
   ListingController(
     this._service,
     this._picker, {
@@ -55,8 +57,11 @@ class ListingController extends ChangeNotifier {
 
   final ListingService _service;
   final PhotoPicker _picker;
+  /// The signed-in seller.
   final String userId;
+  /// The move a new item is listed under, or null when finishing a draft.
   final String? handoffId;
+  /// The saved draft to finish, or null for a new item.
   final String? draftId;
 
   ListingStep _step = ListingStep.loading;
@@ -77,10 +82,15 @@ class ListingController extends ChangeNotifier {
   /// a title and category but no description.
   int? get modelDownloadPercent => _modelPercent;
 
+  /// Which screen of the listing flow is showing.
   ListingStep get step => _step;
+  /// Photos picked for a new item that are not uploaded yet.
   List<LocalPhoto> get photos => List.unmodifiable(_photos);
+  /// The draft item, or null before the draft is made.
   Item? get item => _item;
+  /// True while an action is running, for example uploading or publishing.
   bool get busy => _busy;
+  /// What went wrong with the last action, or null.
   AppException? get error => _error;
 
   /// "242 Mission Hill Ave, Unit 2", for the header.
@@ -93,12 +103,17 @@ class ListingController extends ChangeNotifier {
   /// Photos still allowed on this item.
   int get photosLeft => Item.maxPhotos - (_item?.photos.length ?? _photos.length);
 
+  /// Whether the seller can add another photo now.
   bool get canAddPhoto => photosLeft > 0 && !_busy;
 
+  /// Whether "Next: review item" can run: there are photos, a move to list
+  /// them under, and nothing is busy.
   bool get canDraft => _photos.isNotEmpty && _activeHandoffId != null && !_busy;
 
+  /// How many AI-filled fields the seller still has to confirm (FR-9).
   int get unconfirmedCount => _item?.unconfirmedCount ?? 0;
 
+  /// Whether the draft is ready to publish and nothing is busy.
   bool get canPublish => (_item?.canPublish() ?? false) && !_busy;
 
   /// Whether "Add another item" can start a new item under the same move.
@@ -152,6 +167,7 @@ class ListingController extends ChangeNotifier {
     });
   }
 
+  /// Removes the picked photo at [index] before it is uploaded.
   void removePhoto(int index) {
     if (_busy || index < 0 || index >= _photos.length) return;
     _photos.removeAt(index);
@@ -198,6 +214,7 @@ class ListingController extends ChangeNotifier {
     _notify();
   }
 
+  /// Publishes the draft so buyers can see it. On failure, [error] says why.
   Future<void> publish() async {
     final item = _item;
     if (item == null || !canPublish) return;

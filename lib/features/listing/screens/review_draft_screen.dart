@@ -12,6 +12,7 @@ import '../widgets/photo_strip.dart';
 /// condition, and sets a price or marks the item free (FR-9, FR-10).
 /// Publish stays disabled until everything is checked ("Confirm 2 fields to publish").
 class ReviewDraftScreen extends StatelessWidget {
+  /// Creates the review screen. Needs a [ListingController] above it.
   const ReviewDraftScreen({super.key});
 
   @override

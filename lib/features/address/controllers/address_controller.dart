@@ -11,6 +11,8 @@ import '../../../services/address_service.dart';
 
 /// State for the address form (wireframe 03, US-2). One per visit to the screen.
 class AddressController extends ChangeNotifier {
+  /// Creates the form for one visit, starting with the role the user picked.
+  /// [clock] lets tests fix "now"; [debounce] is the pause in typing before a search.
   AddressController(
     this._service, {
     required this._role,
@@ -20,6 +22,7 @@ class AddressController extends ChangeNotifier {
 
   final AddressService _service;
   final DateTime Function() _now;
+  /// How long to wait after the last keystroke before searching.
   final Duration debounce;
 
   /// Default move-out time, Boston time, until the user picks one.
@@ -39,18 +42,30 @@ class AddressController extends ChangeNotifier {
   Timer? _debounceTimer;
   int _searchId = 0;
 
+  /// Whether the user is moving out or moving in.
   HandoffRole get role => _role;
+  /// The autocomplete rows for what the user typed so far.
   List<AddressPrediction> get predictions => _predictions;
+  /// True while an address search or lookup is running.
   bool get searching => _searching;
+  /// The full address the user picked, or null until they pick one.
+  /// Typing in the street field again clears it.
   AddressSuggestion? get address => _address;
+  /// The unit exactly as the user typed it.
   String get rawUnit => _rawUnit;
 
   /// The chosen move day as a calendar date (no time zone meaning).
   DateTime? get moveDay => _moveDay;
+  /// The picked move-out hour (0 to 23), Boston time. Noon until the user picks one.
   int get moveHour => _moveHour;
+  /// The picked move-out minute, Boston time.
   int get moveMinute => _moveMinute;
+  /// True while the address is being saved.
   bool get busy => _busy;
+  /// The last problem to show on the form, or null.
   AppException? get error => _error;
+  /// What happened when the address was saved, with every unit at the address.
+  /// Null until [submit] works.
   JoinResult? get result => _result;
 
   /// "Saved as Unit 2", or null while the unit is empty or invalid.
@@ -72,8 +87,11 @@ class AddressController extends ChangeNotifier {
     return DateTime(boston.year, boston.month, boston.day);
   }
 
+  /// True when the address, a valid unit, and a move day are set, and the
+  /// address is not being saved or already saved.
   bool get canSubmit => !_busy && _address != null && savedAs != null && _moveDay != null && _result == null;
 
+  /// Switches between moving out and moving in. Does nothing once the address is saved.
   void changeRole() {
     if (_result != null) return;
     _role = _role == HandoffRole.movingOut ? HandoffRole.movingIn : HandoffRole.movingOut;
@@ -125,6 +143,8 @@ class AddressController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Looks up the full address for the row the user tapped and clears the list.
+  /// On failure, [error] is set.
   Future<void> selectPrediction(AddressPrediction prediction) async {
     _debounceTimer?.cancel();
     _searchId++;
@@ -143,16 +163,19 @@ class AddressController extends ChangeNotifier {
     }
   }
 
+  /// Stores the unit as the user types it. [savedAs] shows how it will be saved.
   void setUnit(String rawUnit) {
     _rawUnit = rawUnit;
     notifyListeners();
   }
 
+  /// Sets the move day. Only the date is kept, not the time.
   void setMoveDay(DateTime day) {
     _moveDay = DateTime(day.year, day.month, day.day);
     notifyListeners();
   }
 
+  /// Sets the move-out time, Boston time.
   void setMoveTime(int hour, int minute) {
     _moveHour = hour;
     _moveMinute = minute;

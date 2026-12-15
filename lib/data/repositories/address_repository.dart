@@ -6,6 +6,7 @@ import 'repository.dart';
 
 /// Addresses and who has joined each one (FR-5, NFR-3).
 abstract interface class AddressRepository implements Repository<Address> {
+  /// Reads the Address saved under [normalizedKey], or null if no one has added it yet.
   Future<Address?> findByKey(String normalizedKey);
 
   /// Returns the existing Address with this key, or saves [address] if there is none.
@@ -19,6 +20,7 @@ abstract interface class AddressRepository implements Repository<Address> {
 
 /// `addresses/{normalizedKey}`, with members in `addresses/{id}/members/{userId}`.
 class FirestoreAddressRepository extends FirestoreRepository<Address> implements AddressRepository {
+  /// Creates the repository on [firestore].
   FirestoreAddressRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.addresses);
 
   @override

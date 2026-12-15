@@ -9,10 +9,14 @@ import '../data/repositories/user_repository.dart';
 ///
 /// Not yet here: profile photos (needs PhotoStorage from the listing work).
 class ProfileService {
+  /// Creates the service with the user repository.
   ProfileService({required this._users});
 
   final UserRepository _users;
 
+  /// Saves the name and optional phone after the first sign-in and marks the
+  /// profile complete (FR-38). Returns the updated user. Throws [AppException]
+  /// if either value is not valid.
   Future<User> completeProfile({required String userId, required String name, String? phone}) async {
     _validate(name, phone);
     final user = await _load(userId);
@@ -21,6 +25,8 @@ class ProfileService {
     return user;
   }
 
+  /// Saves a new name and phone from Edit profile (FR-4). Returns the updated
+  /// user. Throws [AppException] if either value is not valid.
   Future<User> updateProfile({required String userId, required String name, String? phone}) async {
     _validate(name, phone);
     final user = await _load(userId);

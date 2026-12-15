@@ -9,6 +9,7 @@ import '../widgets/photo_strip.dart';
 /// Shown when the AI couldn't recognize the item. The photos are already
 /// saved; the seller can try again or fill in every field by hand (US-3, NFR-10).
 class RecognitionFailedScreen extends StatelessWidget {
+  /// Creates the screen. Needs a [ListingController] above it.
   const RecognitionFailedScreen({super.key});
 
   @override

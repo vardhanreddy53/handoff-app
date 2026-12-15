@@ -16,6 +16,7 @@ import '../controllers/my_items_controller.dart';
 /// with an "Add item" button and a warning before unsold items expire (FR-25).
 /// Request counts and next in line are added with requests (Sprint 3).
 class SellingTab extends StatelessWidget {
+  /// Creates the Selling tab.
   const SellingTab({super.key});
 
   @override

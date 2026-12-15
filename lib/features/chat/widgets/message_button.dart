@@ -14,6 +14,7 @@ import '../../../services/chat_service.dart';
 /// [ChatService.startAsSeller]. With [compact], it is an icon button with
 /// [label] as its tooltip.
 class MessageButton extends StatefulWidget {
+  /// Creates a button that opens the chat returned by [start].
   const MessageButton({
     super.key,
     required this.label,
@@ -22,9 +23,13 @@ class MessageButton extends StatefulWidget {
     this.enabled = true,
   });
 
+  /// The button text, such as "Message Maya". Also the tooltip when [compact].
   final String label;
+  /// Starts the chat, or finds it, and returns its id.
   final Future<String> Function(ChatService chats) start;
+  /// Shows a small icon button instead of a full button.
   final bool compact;
+  /// When false, the button is turned off.
   final bool enabled;
 
   @override

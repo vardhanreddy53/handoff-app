@@ -24,17 +24,22 @@ import '../data/repositories/deal_repository.dart';
 /// (functions/src/scheduler). The app also does it when either side opens an
 /// overdue deal, so nobody waits for the next run.
 class DealService {
+  /// Creates the service with the deal repository. [clock] sets the current time in tests.
   DealService({required this._deals, DateTime Function()? clock}) : _now = clock ?? (() => DateTime.now().toUtc());
 
   final DealRepository _deals;
   final DateTime Function() _now;
 
+  /// The current time in UTC, from the service's clock.
   DateTime now() => _now();
 
+  /// Streams one deal as it changes, or null if it doesn't exist.
   Stream<Deal?> watchDeal(String dealId) => _deals.watchById(dealId);
 
+  /// Streams the deals where [buyerId] is the buyer, newest first.
   Stream<List<Deal>> watchBuying(String buyerId) => _deals.watchForBuyer(buyerId);
 
+  /// Streams the deals where [sellerId] is the seller, newest first.
   Stream<List<Deal>> watchSelling(String sellerId) => _deals.watchForSeller(sellerId);
 
   /// The buyer confirms a $0 advance: the item is sold to them at once, and

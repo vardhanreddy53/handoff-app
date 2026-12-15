@@ -3,6 +3,7 @@
 import '../../core/constants/app_constants.dart';
 import 'offer.dart';
 
+/// What kind of request a buyer sends (FR-15).
 enum RequestType {
   /// "Buy for $40": the listed price. "Ask for it" on a free item.
   buy,
@@ -10,6 +11,7 @@ enum RequestType {
   /// "Offer a price": a different amount.
   offer;
 
+  /// The type stored as [name]. Unknown values read as [buy].
   static RequestType fromName(String? name) => name == offer.name ? offer : buy;
 }
 
@@ -29,7 +31,9 @@ enum RequestStatus {
 
   /// Another request was accepted; this one waits in line (FR-18, FR-19).
   queued,
+  /// The buyer passed on the accepted deal (FR-20).
   passed,
+  /// The buyer didn't confirm before the deadline (FR-20).
   timedOut,
 
   /// The buyer or the seller cancelled the deal after acceptance (FR-42).
@@ -41,6 +45,7 @@ enum RequestStatus {
   /// The item was sold to someone else or expired.
   closed;
 
+  /// The status stored as [name]. Unknown values read as [open].
   static RequestStatus fromName(String? name) => values.firstWhere((s) => s.name == name, orElse: () => open);
 }
 
@@ -51,6 +56,7 @@ enum RequestStatus {
 /// [itemTitle] and [itemPhotoUrl] so the buyer's list doesn't either. The
 /// seller never sees the buyer's phone or email.
 class Request {
+  /// Creates a request. [offers] must start with the buyer's first price.
   Request({
     required this.id,
     required this.itemId,
@@ -80,25 +86,38 @@ class Request {
 
   /// The buyer has this long to confirm after acceptance, or until the seller's move-out if sooner (FR-20).
   static const Duration confirmWindow = AppConstants.confirmationWindow;
+  /// The longest message on a request, counter, or cancellation, in characters.
   static const int maxMessageLength = 200;
 
+  /// The document id in `requests`.
   final String id;
+  /// The item the buyer wants.
   final String itemId;
+  /// The seller's user id.
   final String sellerId;
+  /// The buyer's user id.
   final String buyerId;
+  /// The buyer's moving-in handoff this request belongs to.
   final String buyerHandoffId;
+  /// The unit the buyer is moving into.
   final String buyerUnitId;
+  /// The buyer's name, shown to the seller.
   final String buyerName;
+  /// The buyer's unit, for example "Unit 2".
   final String buyerUnitLabel;
 
   /// When the buyer moves in, shown as "Moving into Unit 2, Sep 1".
   final DateTime? buyerMoveDate;
+  /// The item's title, shown in the buyer's list.
   final String itemTitle;
+  /// The item's photo for the buyer's list. Null when there is none.
   final String? itemPhotoUrl;
 
   /// The buyer is moving into the seller's own unit, so the item stays in place.
   final bool isSameUnit;
+  /// Buy at the listed price, or offer a different one.
   final RequestType type;
+  /// Where the request stands.
   RequestStatus status;
 
   /// The full price history, oldest first.
@@ -109,14 +128,21 @@ class Request {
 
   /// The accepted deal this request is part of, or is waiting in line behind.
   String? dealId;
+  /// When the buyer sent the request, in UTC.
   final DateTime createdAt;
+  /// When the request last changed, in UTC.
   DateTime updatedAt;
+  /// When the seller accepted it. Null until then.
   DateTime? acceptedAt;
+  /// The deadline for the buyer to confirm. Null until accepted.
   DateTime? confirmBy;
+  /// When the request ended for good. Null while it is still in play.
   DateTime? closedAt;
 
+  /// The newest price in the history.
   Offer latestOffer() => offers.last;
 
+  /// The price on the table now, in cents.
   int currentAmountCents() => latestOffer().amountCents;
 
   /// The buyer's first message, sent with the request.
@@ -137,6 +163,7 @@ class Request {
   /// The buyer can take it back before it is accepted.
   bool get canWithdraw => isPending || status == RequestStatus.queued;
 
+  /// The request is accepted and the buyer can still confirm at [now].
   bool isConfirmWindowOpen(DateTime now) =>
       status == RequestStatus.accepted && confirmBy != null && now.isBefore(confirmBy!);
 
@@ -185,14 +212,19 @@ class Request {
     _set(RequestStatus.open, now);
   }
 
+  /// The buyer confirmed the deal.
   void confirm(DateTime now) => _set(RequestStatus.confirmed, now);
 
+  /// The buyer passed on the accepted deal (FR-20).
   void pass(DateTime now) => _end(RequestStatus.passed, now);
 
+  /// The buyer didn't confirm in time (FR-20).
   void timeOut(DateTime now) => _end(RequestStatus.timedOut, now);
 
+  /// The buyer or the seller cancelled the deal (FR-42).
   void cancel(DateTime now) => _end(RequestStatus.cancelled, now);
 
+  /// The buyer takes the request back before it is accepted.
   void withdraw(DateTime now) {
     _check(canWithdraw, 'withdraw');
     _end(RequestStatus.withdrawn, now);
@@ -216,6 +248,7 @@ class Request {
     if (!ok) throw StateError('Cannot $action a ${status.name} request');
   }
 
+  /// The Firestore fields for this request.
   Map<String, dynamic> toMap() => {
         'itemId': itemId,
         'sellerId': sellerId,
@@ -240,6 +273,7 @@ class Request {
         'closedAt': closedAt,
       };
 
+  /// Reads a request stored under [id].
   factory Request.fromMap(String id, Map<String, dynamic> data) {
     DateTime? date(String key) => (data[key] as DateTime?)?.toUtc();
     final createdAt = date('createdAt') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);

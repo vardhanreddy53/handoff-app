@@ -18,6 +18,7 @@ import '../controllers/home_controller.dart';
 /// Needs a [HomeController] above it in the tree. Card stats ("2 bought",
 /// "3 unsold") are added once deals and requests exist.
 class HomeScreen extends StatelessWidget {
+  /// Creates the Home screen. Pass [now] in tests to fix the time.
   const HomeScreen({super.key, this.now = DateTime.now});
 
   /// Injectable clock for tests.

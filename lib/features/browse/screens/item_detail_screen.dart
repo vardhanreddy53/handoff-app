@@ -25,6 +25,7 @@ import '../controllers/item_detail_controller.dart';
 /// reports the listing, which hides it until it is reviewed (FR-31). Needs an
 /// [ItemDetailController] and a [BuyerRequestController] above it.
 class ItemDetailScreen extends StatelessWidget {
+  /// Creates the item screen. [ownUnitId] is the unit the buyer is moving into.
   const ItemDetailScreen({super.key, required this.ownUnitId});
 
   /// The unit the buyer is moving into, to tag items that stay in their room.
@@ -261,15 +262,19 @@ class ItemDetailScreen extends StatelessWidget {
 
 /// What the report sheet returns.
 class ReportSheetResult {
+  /// Creates a result with the chosen [reason] and optional [details].
   const ReportSheetResult(this.reason, this.details);
 
+  /// Why the user is reporting the listing.
   final ReportReason reason;
+  /// What the user wrote about the problem, or null if they wrote nothing.
   final String? details;
 }
 
 /// "Report this listing" (FR-31): a reason, optional details (needed for
 /// "Something else"), and what happens next, said plainly before sending.
 class ReportSheet extends StatefulWidget {
+  /// Creates the report sheet.
   const ReportSheet({super.key});
 
   @override

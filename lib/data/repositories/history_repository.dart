@@ -11,6 +11,7 @@ import 'repository.dart';
 /// handoffs, their deals on both sides, the items they listed, and the
 /// balances they owed (to tell which bought items were missing).
 class HistorySource {
+  /// Creates the source from lists already read.
   const HistorySource({
     required this.handoffs,
     required this.boughtDeals,
@@ -19,10 +20,15 @@ class HistorySource {
     required this.payments,
   });
 
+  /// The user's handoffs that are no longer active.
   final List<Handoff> handoffs;
+  /// Deals where the user is the buyer.
   final List<Deal> boughtDeals;
+  /// Deals where the user is the seller.
   final List<Deal> soldDeals;
+  /// Every item the user listed as a seller, drafts included.
   final List<Item> listedItems;
+  /// Balances the user owed as a buyer.
   final List<BalancePayment> payments;
 }
 
@@ -30,10 +36,14 @@ class HistorySource {
 /// `Repository<T>` (class diagram, Section 8). `listPastHandoffs` from the
 /// class diagram is `HistoryService.listPastHandoffs`, built from [load].
 abstract interface class HistoryRepository {
+  /// Reads everything History needs for [userId]. Returns empty lists when the
+  /// user has no past handoffs.
   Future<HistorySource> load(String userId);
 }
 
+/// [HistoryRepository] on Firestore. It reads handoffs, deals, items, and balances.
 class FirestoreHistoryRepository implements HistoryRepository {
+  /// Creates the repository on a Firestore database.
   FirestoreHistoryRepository(this._db);
 
   final FirebaseFirestore _db;

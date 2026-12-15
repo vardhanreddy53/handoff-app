@@ -1,24 +1,36 @@
 /// Route paths. Use these instead of string literals in `context.go()`.
 abstract final class Routes {
+  /// The loading screen shown while the app checks if the user is signed in.
   static const String splash = '/';
 
   // Signed out
+  /// Where the user types their Northeastern email to sign in (FR-1).
   static const String signIn = '/sign-in';
+  /// Where the user types the 6-digit code from the email (FR-2).
   static const String enterCode = '/sign-in/code';
+  /// Opens from the sign-in link in the email and finishes signing in (FR-1).
   static const String finishSignIn = '/sign-in/link';
+  /// The help page. It opens signed in or not.
   static const String help = '/help';
 
   // Signed in, first time
+  /// Shown once after the first sign-in, to add a name and phone (FR-38).
   static const String completeProfile = '/complete-profile';
 
   // Tabs
+  /// The Home tab, with every handoff the user is part of (FR-3).
   static const String home = '/home';
+  /// The Browse tab, where buyers look at items.
   static const String browse = '/browse';
+  /// The My items tab, with the items the user is buying and selling.
   static const String myItems = '/my-items';
+  /// The Profile tab: edit profile, History, help, and sign out (FR-4).
   static const String profile = '/profile';
 
   // Under Profile
+  /// Where the user edits their name and phone (FR-4).
   static const String editProfile = '/profile/edit';
+  /// Past handoffs with every item bought, sold, or expired (FR-39).
   static const String history = '/profile/history';
 
   /// Starting a handoff. Add `?role=moving-out` or `?role=moving-in` (the address flow).

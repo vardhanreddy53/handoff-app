@@ -10,8 +10,10 @@ import '../controllers/auth_controller.dart';
 /// Opens when the user taps the sign-in link in the email (FR-1). Signs them in
 /// and lets the router move on, or explains what to do if the link can't be used.
 class FinishSignInScreen extends StatefulWidget {
+  /// Creates the screen that signs in with [link].
   const FinishSignInScreen({super.key, required this.link});
 
+  /// The sign-in link from the email that opened the app.
   final String link;
 
   @override

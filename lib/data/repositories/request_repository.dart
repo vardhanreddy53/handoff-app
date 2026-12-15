@@ -14,6 +14,7 @@ abstract interface class RequestRepository implements Repository<Request> {
   /// Every request on one of the seller's items, oldest first (FR-16).
   Stream<List<Request>> watchForItem(String itemId, {required String sellerId});
 
+  /// Reads every request on one of the seller's items once, oldest first.
   Future<List<Request>> findForItem(String itemId, {required String sellerId});
 
   /// Every request on any of the seller's items, for counts on My items (FR-23).
@@ -28,6 +29,7 @@ abstract interface class RequestRepository implements Repository<Request> {
 
 /// `requests/{id}`.
 class FirestoreRequestRepository extends FirestoreRepository<Request> implements RequestRepository {
+  /// Creates the repository on [firestore].
   FirestoreRequestRepository(FirebaseFirestore firestore) : super(firestore, FirestorePaths.requests);
 
   @override

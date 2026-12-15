@@ -9,6 +9,7 @@ import '../controllers/profile_controller.dart';
 
 /// Edit name and phone (FR-4). Photos come later, with PhotoStorage.
 class EditProfileScreen extends StatefulWidget {
+  /// Creates the edit profile screen.
   const EditProfileScreen({super.key});
 
   @override

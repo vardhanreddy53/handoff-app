@@ -19,6 +19,7 @@ abstract final class Validators {
     return domain == AppConstants.allowedEmailDomain && _localPart.hasMatch(local);
   }
 
+  /// Checks a full email field. It must be a @northeastern.edu address (US-1).
   static String? northeasternEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return 'Enter your Northeastern email.';
@@ -28,6 +29,7 @@ abstract final class Validators {
     return null;
   }
 
+  /// The fixed end of every email, shown after the username field.
   static const String emailSuffix = '@${AppConstants.allowedEmailDomain}';
   static final RegExp _username = RegExp(r'^[a-z0-9._+-]+$');
 
@@ -40,8 +42,10 @@ abstract final class Validators {
         : trimmed;
   }
 
+  /// The full, normalized Northeastern email for [username].
   static String emailFromUsername(String username) => normalizeEmail('${usernameFromEmail(username)}$emailSuffix');
 
+  /// Checks the username field on sign-in: only the part before [emailSuffix], with no "@".
   static String? northeasternUsername(String? value) {
     final username = normalizeEmail(value ?? '');
     if (username.isEmpty) return 'Enter your Northeastern username.';
@@ -55,6 +59,7 @@ abstract final class Validators {
     return null;
   }
 
+  /// Checks the name other students see. It can't be empty or too long.
   static String? displayName(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Enter the name other students will see.';
@@ -75,6 +80,7 @@ abstract final class Validators {
     return null;
   }
 
+  /// Checks the sign-in code from the email. It must be exactly 6 digits.
   static String? signInCode(String? value) {
     final code = value?.trim() ?? '';
     if (code.length != AppConstants.signInCodeLength || !_digitsOnly.hasMatch(code)) {

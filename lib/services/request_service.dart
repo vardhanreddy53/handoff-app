@@ -16,6 +16,7 @@ import '../data/repositories/request_repository.dart';
 /// Alerts for new requests, counters, and acceptance are sent once
 /// NotificationService exists (FR-30, Sprint 4).
 class RequestService {
+  /// Creates the service with its repositories. [clock] sets the current time in tests.
   RequestService({
     required this._requests,
     required this._deals,
@@ -28,6 +29,7 @@ class RequestService {
   final HandoffRepository _handoffs;
   final DateTime Function() _now;
 
+  /// The current time in UTC, from the service's clock.
   DateTime now() => _now();
 
   /// "Buy for $40" or "Offer a price" (FR-15). The buyer must be moving into

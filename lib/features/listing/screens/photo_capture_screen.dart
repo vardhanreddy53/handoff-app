@@ -10,6 +10,7 @@ import '../widgets/photo_strip.dart';
 /// Step 1 of listing: take or choose up to five photos of one item (FR-8).
 /// "Next: review item" uploads them and drafts the listing (FR-9).
 class PhotoCaptureScreen extends StatelessWidget {
+  /// Creates the photo step. Needs a [ListingController] above it.
   const PhotoCaptureScreen({super.key});
 
   @override

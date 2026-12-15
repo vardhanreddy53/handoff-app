@@ -5,6 +5,7 @@ import '../../../data/repositories/photo_picker.dart';
 /// A row of square photo thumbnails with empty slots, up to [total] (FR-8).
 /// Wraps onto a second line when the screen is narrow or text is large.
 class PhotoStrip extends StatelessWidget {
+  /// Creates a strip of [count] photos, each [size] wide.
   const PhotoStrip({
     super.key,
     required this.count,
@@ -15,7 +16,9 @@ class PhotoStrip extends StatelessWidget {
     this.size = 96,
   });
 
+  /// How many photos to show.
   final int count;
+  /// Builds the photo at each index.
   final Widget Function(BuildContext context, int index) photoBuilder;
 
   /// Total slots, including empty ones. Extra empty slots are drawn only when [onAdd] is set.
@@ -26,6 +29,7 @@ class PhotoStrip extends StatelessWidget {
 
   /// Null hides the remove buttons.
   final void Function(int index)? onRemove;
+  /// The width and height of each square, in logical pixels.
   final double size;
 
   @override

@@ -12,6 +12,9 @@ import '../data/repositories/unit_repository.dart';
 /// Adding an address: autocomplete, finding or creating the Address and Unit,
 /// and starting the user's Handoff (US-2, FR-3, FR-5, FR-6).
 class AddressService {
+  /// Creates the service with the Places gateway and its repositories.
+  ///
+  /// [clock] sets the current time in tests.
   AddressService({
     required this._places,
     required this._addresses,
@@ -32,6 +35,8 @@ class AddressService {
   /// Groups autocomplete calls into one billed session; reset after each pick.
   String _session = const Uuid().v4();
 
+  /// Street addresses matching [query]. Returns an empty list until the query
+  /// has at least [minQueryLength] characters.
   Future<List<AddressPrediction>> autocomplete(String query) async {
     final q = query.trim();
     if (q.length < minQueryLength) return const [];

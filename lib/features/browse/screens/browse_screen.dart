@@ -19,6 +19,7 @@ import 'sort_sheet.dart';
 ///
 /// Needs a [BrowseController] above it, and a [MapsService] for the map.
 class BrowseScreen extends StatefulWidget {
+  /// Creates the Browse screen.
   const BrowseScreen({super.key});
 
   @override
@@ -291,12 +292,15 @@ class _UnitChips extends StatelessWidget {
 
 /// One item on the Browse grid: photo, title, price, and which unit it's in.
 class BrowseItemCard extends StatelessWidget {
+  /// Creates a card for [item]. [ownUnit] tags it as in the buyer's unit.
   const BrowseItemCard({super.key, required this.item, required this.ownUnit, required this.onTap});
 
+  /// The item shown on the card.
   final Item item;
 
   /// In the unit the buyer is moving into, so it stays in their room.
   final bool ownUnit;
+  /// Called when the card is tapped, to open the item.
   final VoidCallback onTap;
 
   static const double _maxWidth = 240;
