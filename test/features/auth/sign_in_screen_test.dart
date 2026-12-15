@@ -12,6 +12,7 @@ import 'package:mockito/mockito.dart';
 import 'package:provider/provider.dart';
 
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 void main() {
   late MockAuthService service;
@@ -91,7 +92,7 @@ void main() {
     expect(find.text('code screen'), findsOneWidget);
   });
 
-  testWidgets('works at 200% text size without overflow (NFR-6)', (tester) async {
+  testWidgets('works at 200% text size without overflow and meets accessibility guidelines (NFR-6)', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -102,5 +103,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    await expectMeetsAccessibilityGuidelines(tester);
   });
 }

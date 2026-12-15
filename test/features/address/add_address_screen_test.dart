@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../helpers.dart';
 import '../../mocks.dart';
 import 'address_controller_test.dart' show joinResult, prediction;
+import '../../accessibility.dart';
 
 /// Builds the address screen with a signed-in user and the given controller.
 Future<void> pumpScreen(WidgetTester tester, AddressController form, {bool dark = false, double scale = 1}) async {
@@ -66,11 +67,12 @@ void main() {
   for (final role in HandoffRole.values) {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders ${role.name} (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders ${role.name} and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           final form = newForm(role);
           addTearDown(form.dispose);
           await pumpScreen(tester, form, dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
           expect(find.text(role == HandoffRole.movingOut ? "I'm moving out" : "I'm moving in"), findsOneWidget);
           expect(find.text('Move-out time (Boston)'), role == HandoffRole.movingOut ? findsOneWidget : findsNothing);
         });

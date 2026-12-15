@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 /// Shows [screen] with [controller] at a phone size, in the given theme and text scale.
 Future<void> pumpWith<T extends ChangeNotifier>(
@@ -94,11 +95,12 @@ void main() {
   for (final step in [ListingStep.photos, ListingStep.failed, ListingStep.review, ListingStep.published]) {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('${step.name} renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('${step.name} renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           final c = await listingAt(tester, step);
           expect(c.step, step);
           await pumpWith(tester, c, const ListingFlowScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -140,6 +142,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Getting the item recognizer ready: 35%'), 200);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await expectMeetsAccessibilityGuidelines(tester);
   });
 
   testWidgets('leaving with unsaved photos asks first', (tester) async {
@@ -319,13 +322,14 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await manage(tester, testItem(published: true), dark: dark, scale: scale);
           requestStream.add([
             PhotoRequest(id: 'r1', itemId: 'i1', sellerId: 'u1', buyerId: 'u2', note: 'The back', createdAt: testNow),
           ]);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
           expect(find.text('A buyer asked for more photos'), findsOneWidget);
           expect(find.text('"The back"'), findsOneWidget);
         });

@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 
 import '../helpers.dart';
 import '../mocks.dart';
+import '../accessibility.dart';
 
 /// Every Sprint 1 screen renders in light and dark themes, at normal and 200%
 /// text size, on a small phone, without layout errors (NFR-6).
@@ -39,7 +40,7 @@ void main() {
   for (final MapEntry(key: name, value: screen) in screens.entries) {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('$name renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('$name renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           tester.view.physicalSize = const Size(360 * 3, 690 * 3);
           tester.view.devicePixelRatio = 3;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -105,6 +106,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
 
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
           expect(find.byWidget(screen), findsOneWidget);
 
           // Stop timers (the code screen ticks every second).

@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 void main() {
   late MockListingService listings;
@@ -136,7 +137,7 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('Selling renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('Selling renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           final c = newController(now: DateTime.utc(2026, 8, 30, 14));
           await pump(tester, c, dark: dark, scale: scale);
           itemStream.add(mixedItems());
@@ -144,6 +145,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
           expect(find.text('1 unsold item expires tomorrow.'), findsOneWidget);
           expect(find.text('DRAFTS (1)'), findsOneWidget);
         });

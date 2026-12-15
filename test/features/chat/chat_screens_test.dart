@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:handoff/core/theme/app_theme.dart';
@@ -152,6 +153,33 @@ void main() {
       expect(find.text('maya@northeastern.edu'), findsOneWidget);
       expect(find.text('You shared your contact details.'), findsOneWidget);
       expect(find.text('Share my number'), findsNothing);
+    });
+
+    testWidgets('each contact line is one link a screen reader can read, and long-press copies it (NFR-6)',
+        (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      final semantics = tester.ensureSemantics();
+      await pumpChat(
+        tester,
+        chat: testChat(shared: {
+          chatSellerId: SharedContact(phone: '617-555-0101', email: 'maya@northeastern.edu', sharedAt: testNow),
+        }),
+      );
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('617-555-0101')),
+        isSemantics(label: '617-555-0101', isLink: true, hasTapAction: true, hasLongPressAction: true),
+      );
+      await tester.longPress(find.text('617-555-0101'));
+      await tester.pump();
+      expect(copied, ['617-555-0101']);
+      expect(find.text('Copied.'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('an ended chat can be read but not written in', (tester) async {

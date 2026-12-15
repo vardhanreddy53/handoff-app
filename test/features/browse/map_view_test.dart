@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../mocks.dart';
 import '../../services/maps_service_test.dart' show missionHill;
 import 'browse_test_data.dart';
+import '../../accessibility.dart';
 
 /// Arjun is moving into Unit 2; Unit 1 has a lamp, Unit 2 a desk and a bed frame.
 List<Item> building() => [
@@ -183,10 +184,11 @@ void main() {
 
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text) without layout errors (NFR-6)',
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text) without layout errors (NFR-6)',
             (tester) async {
           await pump(tester, dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }

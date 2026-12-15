@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 
 import '../../helpers.dart';
 import '../../mocks.dart';
+import '../../accessibility.dart';
 
 /// Maya asked Arjun for a $10 advance.
 Deal tenDollars({DealStatus status = DealStatus.awaitingConfirmation}) => testDeal(advanceCents: 1000, status: status);
@@ -143,9 +144,10 @@ void main() {
   group('Send an advance (wireframe 08)', () {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pump(tester, controllerFor(tenDollars()), const SendAdvanceScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }
@@ -218,9 +220,10 @@ void main() {
   group("The seller's advance page (FR-21)", () {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets('renders (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
+        testWidgets('renders and meets accessibility guidelines (${dark ? 'dark' : 'light'}, ${scale}x text)', (tester) async {
           await pump(tester, controllerFor(sent(), userId: 'u1'), const ConfirmAdvanceScreen(), dark: dark, scale: scale);
           expect(tester.takeException(), isNull);
+          await expectMeetsAccessibilityGuidelines(tester);
         });
       }
     }

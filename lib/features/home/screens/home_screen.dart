@@ -203,7 +203,6 @@ class _HandoffCard extends StatelessWidget {
                     IconButton(
                       tooltip: 'Delete this move',
                       icon: const Icon(Icons.delete_outline),
-                      visualDensity: VisualDensity.compact,
                       onPressed: () => _confirmDelete(context, place),
                     ),
                 ],
