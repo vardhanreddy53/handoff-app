@@ -19,7 +19,7 @@
 
 **Handoff** is a mobile marketplace that connects Northeastern University students **moving out** of an apartment building with students **moving into the same building**. Because buyers and sellers share an address, furniture either stays in the room or is carried down the hall. There are no trucks, no storage, and no curbside waste.
 
-About 70% of Boston leases turn over on **September 1**. Outgoing tenants have days to get rid of beds, desks, and AC units, and much of it ends up on the curb. Incoming tenants, many of them international students without a car, arrive to an empty room during the most expensive week of the year. Existing marketplaces match people by city or by school. Handoff matches them **by address and move date**.
+About 70% of Boston leases turn over on **September 1**. Outgoing tenants have days to get rid of beds, desks, and AC units, and much of it ends up on the curb. Incoming tenants, many of them international students without a car, arrive to an empty room during the most expensive week of the year. Existing marketplaces match people by city or by school. Handoff matches them **by address and move date** for northeastern students.
 
 ## Key features
 
